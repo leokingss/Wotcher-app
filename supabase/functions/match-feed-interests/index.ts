@@ -39,9 +39,13 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_ANON_KEY")!,
     { global: { headers: { Authorization: authHeader } } },
   );
-  const { data: userData, error: userErr } = await supabase.auth.getUser(authHeader.slice(7));
-  if (userErr || !userData?.user) return json({ error: "Sign in required" }, 401);
-  const userId = userData.user.id;
+  // Verifies the token's signature; the database then applies the member's own access rules.
+  const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(authHeader.slice(7));
+  const userId = claimsData?.claims?.sub;
+  if (claimsErr || !userId || claimsData.claims.role !== "authenticated") {
+    if (claimsErr) console.error("match-feed-interests: token rejected", claimsErr.message);
+    return json({ error: "Sign in required" }, 401);
+  }
 
   let raw: unknown;
   try {
