@@ -76,7 +76,7 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
     const ids = postRows.map((p) => p.id);
 
     const followingPromise = (mode === "algorithm" && user)
-      ? supabase.from("follows").select("following_id").eq("follower_id", user.id)
+      ? supabase.from("follows").select("following_id").eq("follower_id", user.id).eq("status", "accepted")
       : Promise.resolve({ data: [] as any[] });
 
     const [reactions, comments, mine, follows, listings] = await Promise.all([

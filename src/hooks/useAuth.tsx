@@ -10,6 +10,7 @@ interface Profile {
   avatar_url: string | null;
   account_type: "listener" | "artist";
   feed_mode: "live" | "popular" | "algorithm";
+  is_private: boolean;
 }
 
 interface AuthContextValue {
@@ -33,7 +34,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const loadProfile = async (uid: string) => {
     const { data } = await supabase
       .from("profiles")
-      .select("id, username, display_name, bio, avatar_url, account_type, feed_mode")
+      .select("id, username, display_name, bio, avatar_url, account_type, feed_mode, is_private")
       .eq("id", uid)
       .maybeSingle();
     setProfile((data as Profile | null) ?? null);

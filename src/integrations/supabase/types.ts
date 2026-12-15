@@ -749,17 +749,20 @@ export type Database = {
           created_at: string
           follower_id: string
           following_id: string
+          status: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
           following_id: string
+          status?: string
         }
         Update: {
           created_at?: string
           follower_id?: string
           following_id?: string
+          status?: string
         }
         Relationships: [
           {
@@ -1782,6 +1785,7 @@ export type Database = {
           feed_mode: string
           id: string
           invite_allowance: number
+          is_private: boolean
           location_id: string | null
           subscription_period_end: string | null
           subscription_status: string | null
@@ -1799,6 +1803,7 @@ export type Database = {
           feed_mode?: string
           id: string
           invite_allowance?: number
+          is_private?: boolean
           location_id?: string | null
           subscription_period_end?: string | null
           subscription_status?: string | null
@@ -1815,6 +1820,7 @@ export type Database = {
           feed_mode?: string
           id?: string
           invite_allowance?: number
+          is_private?: boolean
           location_id?: string | null
           subscription_period_end?: string | null
           subscription_status?: string | null
@@ -3539,6 +3545,10 @@ export type Database = {
         }
         Returns: number
       }
+      my_accepted_following: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       open_dispute: {
         Args: { _details: string; _order_id: string; _reason: string }
         Returns: {
@@ -3563,6 +3573,13 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      profile_follow_counts: {
+        Args: { _user_id: string }
+        Returns: {
+          followers: number
+          following: number
+        }[]
       }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }

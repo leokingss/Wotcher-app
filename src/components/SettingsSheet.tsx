@@ -95,7 +95,7 @@ interface SettingsGroup {
 
 const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
   const { theme, toggleTheme } = useTheme();
-  const { user, signOut, profile } = useAuth();
+  const { user, signOut, profile, refreshProfile } = useAuth();
   const [page, setPage] = useState<SettingsPage>("main");
   const [search, setSearch] = useState("");
   const [settingsFetchError, setSettingsFetchError] = useState<string | null>(null);
@@ -165,7 +165,14 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
   const [notifStories, setNotifStories] = useState(true);
   const [notifPause, setNotifPause] = useState(false);
 
-  const [privatePofile, setPrivateProfile] = useState(false);
+  const privateProfile = !!profile?.is_private;
+  const setPrivateProfile = async (value: boolean) => {
+    if (!user) return;
+    const { error } = await supabase.from("profiles").update({ is_private: value }).eq("id", user.id);
+    if (error) { toast.error("Could not save setting"); return; }
+    await refreshProfile();
+    toast.success(value ? "Your profile is now private" : "Your profile is now public");
+  };
   const [activityStatus, setActivityStatus] = useState(true);
   const [storyResharing, setStoryResharing] = useState(true);
   const [hideStoryFromOthers, setHideStoryFromOthers] = useState(false);
@@ -318,7 +325,7 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
     {
       title: "Account privacy",
       items: [
-        { icon: Lock, label: "Private account", sublabel: "Only approved followers see your posts", toggle: { value: privatePofile, onChange: setPrivateProfile } },
+        { icon: Lock, label: "Private account", sublabel: "Only approved followers see your posts", toggle: { value: privateProfile, onChange: setPrivateProfile } },
       ],
     },
     {

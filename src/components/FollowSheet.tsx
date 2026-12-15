@@ -30,7 +30,7 @@ const FollowSheet = ({ open, onOpenChange, type, userId }: FollowSheetProps) => 
     (async () => {
       const col = type === "followers" ? "follower_id" : "following_id";
       const filterCol = type === "followers" ? "following_id" : "follower_id";
-      const { data: rows } = await supabase.from("follows").select(`${col}`).eq(filterCol, userId);
+      const { data: rows } = await supabase.from("follows").select(`${col}`).eq(filterCol, userId).eq("status", "accepted");
       const ids = (rows ?? []).map((r: any) => r[col]).filter(Boolean);
       if (ids.length === 0) { setUsers([]); setLoading(false); return; }
       const { data: profiles } = await supabase

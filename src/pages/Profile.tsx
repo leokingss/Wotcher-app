@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings, ChevronDown, Menu, Plus, Grid3X3, Music, Film, UserSquare2, Link as LinkIcon, Bookmark, ChevronRight, Camera, Image, X, ZoomIn, ZoomOut, ShoppingBag, QrCode, Flag } from "lucide-react";
+import { Lock, Settings, ChevronDown, Menu, Plus, Grid3X3, Music, Film, UserSquare2, Link as LinkIcon, Bookmark, ChevronRight, Camera, Image, X, ZoomIn, ZoomOut, ShoppingBag, QrCode, Flag } from "lucide-react";
 import ProfileQRDialog from "@/components/ProfileQRDialog";
 import ReportDialog from "@/components/ReportDialog";
 import SettingsSheet from "@/components/SettingsSheet";
@@ -17,6 +17,8 @@ import ProfileSavedTab from "@/components/ProfileSavedTab";
 import PostContextMenu from "@/components/PostContextMenu";
 import ProfilePostDialog, { type MediaItem } from "@/components/ProfilePostDialog";
 import FollowSheet from "@/components/FollowSheet";
+import FollowRequestsSheet from "@/components/FollowRequestsSheet";
+import { canViewProfileContent, followButtonLabel, type FollowState } from "@/lib/profilePrivacy";
 import HighlightsRail from "@/components/stories/HighlightsRail";
 import AnthemBlock from "@/components/music/AnthemBlock";
 import TipButton from "@/components/wallet/TipButton";
@@ -79,7 +81,7 @@ const Profile = () => {
     setViewedLoading(true);
     supabase
       .from("profiles")
-      .select("id, username, display_name, bio, avatar_url, account_type")
+      .select("id, username, display_name, bio, avatar_url, account_type, is_private")
       .eq("username", routeUsername)
       .maybeSingle()
       .then(({ data }) => {
@@ -157,25 +159,42 @@ const Profile = () => {
   };
   const [followers, setFollowers] = useState(0);
   const [following, setFollowing] = useState(0);
-  const [isFollowing, setIsFollowing] = useState(false);
+  const [followState, setFollowState] = useState<FollowState>("none");
+  const [requestCount, setRequestCount] = useState(0);
+  const [requestsOpen, setRequestsOpen] = useState(false);
+  const isFollowing = followState !== "none";
+  // Private profiles show only name, picture and counts to people who aren't approved followers.
+  const locked = !canViewProfileContent({
+    isPrivate: !!profile?.is_private,
+    isOwner: !!isOwnProfile,
+    followState,
+  });
 
   useEffect(() => {
     if (!profileUserId) return;
     (async () => {
-      const [{ count: f1 }, { count: f2 }] = await Promise.all([
-        supabase.from("follows").select("*", { count: "exact", head: true }).eq("following_id", profileUserId),
-        supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", profileUserId),
-      ]);
-      setFollowers(f1 ?? 0);
-      setFollowing(f2 ?? 0);
+      // Counts come from the backend so they stay visible on a private profile.
+      const { data: counts } = await supabase.rpc("profile_follow_counts", { _user_id: profileUserId });
+      setFollowers(Number(counts?.[0]?.followers ?? 0));
+      setFollowing(Number(counts?.[0]?.following ?? 0));
       if (user && !isOwnProfile) {
         const { data } = await supabase
           .from("follows")
-          .select("follower_id")
+          .select("status")
           .eq("follower_id", user.id)
           .eq("following_id", profileUserId)
           .maybeSingle();
-        setIsFollowing(!!data);
+        setFollowState((data?.status as FollowState | undefined) ?? "none");
+      } else {
+        setFollowState("none");
+      }
+      if (user && isOwnProfile) {
+        const { count } = await supabase
+          .from("follows")
+          .select("follower_id", { count: "exact", head: true })
+          .eq("following_id", profileUserId)
+          .eq("status", "pending");
+        setRequestCount(count ?? 0);
       }
     })();
   }, [profileUserId, user, isOwnProfile]);
@@ -189,18 +208,28 @@ const Profile = () => {
       toast.error("Your session expired. Please sign in again.");
       return;
     }
-    if (isFollowing) {
+    if (followState !== "none") {
       const { error } = await supabase.from("follows").delete().eq("follower_id", liveUserId).eq("following_id", profileUserId);
       if (error) { toast.error(error.message); return; }
-      setIsFollowing(false);
-      setFollowers((c) => Math.max(0, c - 1));
-      toast.success("Unfollowed");
+      if (followState === "accepted") setFollowers((c) => Math.max(0, c - 1));
+      toast.success(followState === "pending" ? "Follow request cancelled" : "Unfollowed");
+      setFollowState("none");
     } else {
-      const { error } = await supabase.from("follows").insert({ follower_id: liveUserId, following_id: profileUserId });
+      // The backend decides the status: a private profile turns the follow into a request.
+      const { data, error } = await supabase
+        .from("follows")
+        .insert({ follower_id: liveUserId, following_id: profileUserId })
+        .select("status")
+        .single();
       if (error) { toast.error(error.message); return; }
-      setIsFollowing(true);
-      setFollowers((c) => c + 1);
-      toast.success(`Added to ${circle}`);
+      const status = data.status as FollowState;
+      setFollowState(status);
+      if (status === "accepted") {
+        setFollowers((c) => c + 1);
+        toast.success(`Added to ${circle}`);
+      } else {
+        toast.success("Follow request sent");
+      }
     }
   };
 
@@ -383,7 +412,7 @@ const Profile = () => {
         {/* Profile Stats - hero with grain texture */}
         <div className="grain-overlay rounded-3xl">
         <div className="flex items-center justify-center gap-8 py-6">
-          <button onClick={() => setFollowSheet("followers")} className="text-center group">
+          <button onClick={() => setFollowSheet("followers")} disabled={locked} className="text-center group">
             <p className="neo-button px-3 py-1.5 rounded-xl font-bold text-lg mb-1 group-hover:text-primary transition-colors">{followers}</p>
             <p className="text-xs text-muted-foreground">Followers</p>
           </button>
@@ -428,14 +457,14 @@ const Profile = () => {
             )}
           </div>
           
-          <button onClick={() => setFollowSheet("following")} className="text-center group">
+          <button onClick={() => setFollowSheet("following")} disabled={locked} className="text-center group">
             <p className="neo-button px-3 py-1.5 rounded-xl font-bold text-lg mb-1 group-hover:text-primary transition-colors">{following}</p>
             <p className="text-xs text-muted-foreground">Following</p>
           </button>
         </div>
 
         {/* Stats chips row */}
-        <div className="flex items-center justify-center gap-2 mb-3 flex-wrap">
+        <div className={locked ? "hidden" : "flex items-center justify-center gap-2 mb-3 flex-wrap"}>
           <span className="neo-card-inset px-3 py-1 rounded-full text-[11px] font-medium text-muted-foreground">
             <span className="text-foreground font-semibold">{userPosts.length + playlist.length + videos.length}</span> posts
           </span>
@@ -453,19 +482,19 @@ const Profile = () => {
             <span className="text-signature">{profile?.display_name ?? profile?.username ?? 'You'}</span>
             {isVerified && <VerifiedBadge size={18} />}
           </h2>
-          {profile?.bio && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{profile.bio}</p>}
+          {!locked && profile?.bio && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-line">{profile.bio}</p>}
         </div>
 
         {/* Profile Anthem (Phase 2) */}
-        <AnthemBlock
+        {!locked && <AnthemBlock
           username={profile?.username ?? "you"}
           displayName={profile?.display_name ?? undefined}
           isOwn={isOwnProfile}
-        />
+        />}
         </div>
 
         {/* Official account panel (Phase 5) */}
-        {isVerified && profile?.username && (
+        {!locked && isVerified && profile?.username && (
           <OfficialPanel username={profile.username} isOwn={isOwnProfile} />
         )}
 
@@ -481,7 +510,7 @@ const Profile = () => {
             <>
               {isFollowing ? (
                 <button onClick={() => handleFollow("")} className="neo-button px-5 py-2 rounded-full text-sm font-medium">
-                  Following
+                  {followButtonLabel(followState)}
                 </button>
               ) : (
                 <FriendCircleMenu
@@ -514,6 +543,28 @@ const Profile = () => {
           )}
         </div>
 
+        {isOwnProfile && requestCount > 0 && (
+          <div className="flex justify-center mb-6">
+            <button onClick={() => setRequestsOpen(true)} className="neo-button px-5 py-2 rounded-full text-sm font-medium">
+              Follow requests · {requestCount}
+            </button>
+          </div>
+        )}
+
+        {locked ? (
+          <div className="neo-card rounded-3xl p-8 flex flex-col items-center text-center gap-3" data-testid="private-profile">
+            <div className="neo-button-icon w-12 h-12 flex items-center justify-center">
+              <Lock className="w-5 h-5 text-primary" />
+            </div>
+            <p className="font-semibold">This profile is private</p>
+            <p className="text-sm text-muted-foreground">
+              {followState === "pending"
+                ? "Your follow request is waiting for approval."
+                : "Follow to ask to see their posts, music and more."}
+            </p>
+          </div>
+        ) : (
+        <>
         {/* Story Highlights — pinned past stories */}
         <HighlightsRail userId={profileUserId} isOwner={!!isOwnProfile} />
 
@@ -874,6 +925,8 @@ const Profile = () => {
           </motion.div>
         )}
         </AnimatePresence>
+        </>
+        )}
       </main>
 
       {/* Profile Photo Dialog */}
@@ -996,6 +1049,15 @@ const Profile = () => {
         </DialogContent>
       </Dialog>
 
+      <FollowRequestsSheet
+        open={requestsOpen}
+        onOpenChange={setRequestsOpen}
+        userId={profileUserId}
+        onResolved={(approved) => {
+          setRequestCount((c) => Math.max(0, c - 1));
+          if (approved) setFollowers((c) => c + 1);
+        }}
+      />
       <FollowSheet open={followSheet !== null} onOpenChange={(o) => !o && setFollowSheet(null)} type={followSheet} userId={profileUserId} />
       <ProfileQRDialog
         open={qrOpen}
