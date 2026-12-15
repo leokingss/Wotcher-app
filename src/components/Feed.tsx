@@ -7,6 +7,11 @@ import EmptyState from "./EmptyState";
 import { usePosts, FeedMode, FeedPost } from "@/hooks/usePosts";
 import { ImageIcon } from "lucide-react";
 import { FeedFilterState, DEFAULT_FILTER, SHOP_KEYWORDS } from "./FeedFilter";
+import FeedInterestsCard from "./FeedInterestsCard";
+import { useFeedInterests, useInterestMatches } from "@/hooks/useFeedInterests";
+import { rankByInterests, matchReasonFor, MATCH_THRESHOLD, InterestMatch } from "@/lib/feedInterests";
+
+const NO_MATCHES: InterestMatch[] = [];
 
 const THRESHOLD = 70;
 
@@ -18,7 +23,29 @@ interface FeedProps {
 const Feed = ({ mode = "live", filter = DEFAULT_FILTER }: FeedProps) => {
   const { posts, loading, refresh } = usePosts(undefined, mode);
 
-  const filteredPosts = useMemo(() => applyFilter(posts, filter), [posts, filter]);
+  // For You: posts that fit the member's described interests rise to the top.
+  const forYou = mode === "algorithm";
+  const { interests } = useFeedInterests();
+  const postIds = useMemo(() => posts.map((p) => p.id), [posts]);
+  const matchQuery = useInterestMatches(postIds, interests, forYou && !loading);
+  const matches = forYou && interests ? matchQuery.data ?? NO_MATCHES : NO_MATCHES;
+  const matchCount = matches.filter((m) => m.score >= MATCH_THRESHOLD).length;
+  const matchStatus = !interests
+    ? null
+    : matchQuery.isFetching
+      ? "Matching posts to your interests…"
+      : matchQuery.isError
+        ? (matchQuery.error as Error).message
+        : matchQuery.data
+          ? matchCount > 0
+            ? `${matchCount} matching ${matchCount === 1 ? "post" : "posts"} moved to the top`
+            : "No posts match yet — try describing broader interests"
+          : null;
+
+  const filteredPosts = useMemo(
+    () => applyFilter(rankByInterests(posts, matches), filter),
+    [posts, matches, filter],
+  );
   const pull = useMotionValue(0);
   const rotate = useTransform(pull, [0, THRESHOLD], [0, 180]);
   const opacity = useTransform(pull, [0, 30, THRESHOLD], [0, 0.6, 1]);
@@ -73,6 +100,8 @@ const Feed = ({ mode = "live", filter = DEFAULT_FILTER }: FeedProps) => {
         </motion.div>
       </motion.div>
 
+      {forYou && <FeedInterestsCard status={matchStatus} />}
+
       {loading ? (
         <div className="space-y-6 px-4 pt-2" aria-label="Loading feed">
           {[0, 1, 2].map((i) => (
@@ -111,7 +140,7 @@ const Feed = ({ mode = "live", filter = DEFAULT_FILTER }: FeedProps) => {
               variants={{ hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             >
-              <CloudPost post={post} onReactionChanged={refresh} />
+              <CloudPost post={post} onReactionChanged={refresh} matchReason={matchReasonFor(post.id, matches)} />
             </motion.div>
           ))}
         </motion.div>

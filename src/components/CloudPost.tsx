@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, HeartCrack, MessageCircle, Send, MoreHorizontal } from "lucide-react";
+import { Heart, HeartCrack, MessageCircle, Send, MoreHorizontal, Sparkles } from "lucide-react";
 import SaveButton from "./SaveButton";
 import TrackRepliesBar from "./music/TrackRepliesBar";
 import TipButton from "./wallet/TipButton";
@@ -18,9 +18,11 @@ import { useNavigate } from "react-router-dom";
 interface Props {
   post: FeedPost;
   onReactionChanged?: () => void;
+  /** Why AI matched this post to the member's interests (For You feed). */
+  matchReason?: string | null;
 }
 
-const CloudPost = ({ post, onReactionChanged }: Props) => {
+const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isLiked, setIsLiked] = useState(post.my_reaction === "like");
@@ -237,6 +239,15 @@ const CloudPost = ({ post, onReactionChanged }: Props) => {
             <SaveButton itemType="post" itemId={post.id} itemTitle={post.caption ?? undefined} className="p-2.5 rounded-full" />
 
           </div>
+
+          {matchReason && (
+            <p className="text-[11px] text-primary flex items-center gap-1.5" data-testid="interest-match">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="text-muted-foreground">
+                <span className="font-semibold text-primary">For you</span> · {matchReason}
+              </span>
+            </p>
+          )}
 
           {post.caption && (
             <p className="text-sm">
