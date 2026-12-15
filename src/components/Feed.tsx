@@ -9,7 +9,7 @@ import { ImageIcon } from "lucide-react";
 import { FeedFilterState, DEFAULT_FILTER, SHOP_KEYWORDS } from "./FeedFilter";
 import FeedInterestsCard from "./FeedInterestsCard";
 import { useFeedInterests, useInterestMatches } from "@/hooks/useFeedInterests";
-import { rankByInterests, matchReasonFor, MATCH_THRESHOLD, InterestMatch } from "@/lib/feedInterests";
+import { rankByInterests, matchReasonFor, InterestMatch } from "@/lib/feedInterests";
 
 const NO_MATCHES: InterestMatch[] = [];
 
@@ -29,7 +29,12 @@ const Feed = ({ mode = "live", filter = DEFAULT_FILTER }: FeedProps) => {
   const postIds = useMemo(() => posts.map((p) => p.id), [posts]);
   const matchQuery = useInterestMatches(postIds, interests, forYou && !loading);
   const matches = forYou && interests ? matchQuery.data ?? NO_MATCHES : NO_MATCHES;
-  const matchCount = matches.filter((m) => m.score >= MATCH_THRESHOLD).length;
+  const filteredPosts = useMemo(
+    () => applyFilter(rankByInterests(posts, matches), filter),
+    [posts, matches, filter],
+  );
+  // Count only matches the member can actually see: the feed filter may hide some.
+  const matchCount = filteredPosts.filter((p) => matchReasonFor(p.id, matches) !== null).length;
   const matchStatus = !interests
     ? null
     : matchQuery.isFetching
@@ -42,10 +47,6 @@ const Feed = ({ mode = "live", filter = DEFAULT_FILTER }: FeedProps) => {
             : "No posts match yet — try describing broader interests"
           : null;
 
-  const filteredPosts = useMemo(
-    () => applyFilter(rankByInterests(posts, matches), filter),
-    [posts, matches, filter],
-  );
   const pull = useMotionValue(0);
   const rotate = useTransform(pull, [0, THRESHOLD], [0, 180]);
   const opacity = useTransform(pull, [0, 30, THRESHOLD], [0, 0.6, 1]);
