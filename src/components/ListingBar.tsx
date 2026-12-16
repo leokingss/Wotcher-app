@@ -2,6 +2,7 @@ import { ShoppingBag, Gavel, Tag } from "lucide-react";
 import { Listing } from "@/hooks/useListings";
 import { useAuth } from "@/hooks/useAuth";
 import TimeLeft from "./TimeLeft";
+import { auctionPhase } from "@/lib/auctionSchedule";
 import VibeTrackBar from "./music/VibeTrackBar";
 import SocialProofBar from "./social/SocialProofBar";
 import GroupBuyCard from "./social/GroupBuyCard";
@@ -47,7 +48,7 @@ const ListingBar = ({ listing, onOpen }: Props) => {
           <div className="flex items-baseline gap-2">
             <span className="text-lg font-bold">{formatPrice(price)}</span>
             {isAuction && listing.ends_at && (
-              <span className="text-xs"><TimeLeft endsAt={listing.ends_at} /></span>
+              <span className="text-xs"><TimeLeft endsAt={listing.ends_at} startsAt={listing.starts_at} /></span>
             )}
           </div>
         </div>
@@ -56,7 +57,7 @@ const ListingBar = ({ listing, onOpen }: Props) => {
           className="action-button action-button-primary flex items-center gap-1.5 shrink-0"
         >
           <ShoppingBag className="w-4 h-4" />
-          {isAuction ? "Bid now" : "Buy now"}
+          {isAuction ? (auctionPhase(listing) === "scheduled" ? "View" : "Bid now") : "Buy now"}
         </button>
       </div>
       <SocialProofBar listingId={listing.id} isAuction={isAuction} />

@@ -78,6 +78,13 @@
       "when": 1797441380446,
       "tag": "0010_allow_authorised_drop_file_signing",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797442622237,
+      "tag": "0011_auction_start_time_and_bid_rules",
+      "breakpoints": true
     }
   ]
 }

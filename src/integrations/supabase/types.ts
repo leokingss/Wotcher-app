@@ -1151,6 +1151,7 @@ export type Database = {
           shipping_required: boolean
           sold_at: string | null
           starting_bid: number | null
+          starts_at: string | null
           status: Database["public"]["Enums"]["listing_status"]
           title: string
           type: Database["public"]["Enums"]["listing_type"]
@@ -1174,6 +1175,7 @@ export type Database = {
           shipping_required?: boolean
           sold_at?: string | null
           starting_bid?: number | null
+          starts_at?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
           title: string
           type: Database["public"]["Enums"]["listing_type"]
@@ -1196,6 +1198,7 @@ export type Database = {
           shipping_required?: boolean
           sold_at?: string | null
           starting_bid?: number | null
+          starts_at?: string | null
           status?: Database["public"]["Enums"]["listing_status"]
           title?: string
           type?: Database["public"]["Enums"]["listing_type"]
@@ -4125,6 +4128,7 @@ export type Database = {
           shipping_required: boolean
           sold_at: string | null
           starting_bid: number | null
+          starts_at: string | null
           status: Database["public"]["Enums"]["listing_status"]
           title: string
           type: Database["public"]["Enums"]["listing_type"]

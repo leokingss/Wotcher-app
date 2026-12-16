@@ -30,7 +30,8 @@ interface MediaFile {
   type: "image" | "video";
 }
 
-type AuctionDuration = "1d" | "3d" | "7d" | "custom";
+import { resolveAuctionWindow, formatAuctionTime, type AuctionLength } from "@/lib/auctionSchedule";
+type AuctionDuration = AuctionLength;
 
 const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => {
   const { user } = useAuth();
@@ -71,6 +72,8 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
   const [startingBid, setStartingBid] = useState("");
   const [duration, setDuration] = useState<AuctionDuration>("3d");
   const [customEnd, setCustomEnd] = useState("");
+  const [startNow, setStartNow] = useState(true);
+  const [startAt, setStartAt] = useState("");
   const [fulfillment, setFulfillment] = useState<"shipping" | "pickup">("shipping");
   const [returnPolicy, setReturnPolicy] = useState<"none" | "15_days" | "30_days">("none");
 
@@ -106,12 +109,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
     });
   };
 
-  const computeEndsAt = (): string | null => {
-    if (saleType !== "auction") return null;
-    if (duration === "custom") return customEnd ? new Date(customEnd).toISOString() : null;
-    const ms = duration === "1d" ? 86_400_000 : duration === "3d" ? 3 * 86_400_000 : 7 * 86_400_000;
-    return new Date(Date.now() + ms).toISOString();
-  };
+  const auctionWindow = () => resolveAuctionWindow({ startNow, startAt, length: duration, customEnd });
 
   const handlePost = async () => {
     if (!user) {
@@ -128,8 +126,11 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
       }
       if (!itemTitle.trim()) { toast.error("Add an item title"); return; }
       if (saleType === "fixed" && !(parseFloat(price) > 0)) { toast.error("Set a price"); return; }
-      if (saleType === "auction" && !(parseFloat(startingBid) >= 0)) { toast.error("Set a starting bid"); return; }
-      if (saleType === "auction" && duration === "custom" && !customEnd) { toast.error("Pick an end date"); return; }
+      if (saleType === "auction" && !(parseFloat(startingBid) > 0)) { toast.error("Set a starting bid above zero"); return; }
+      if (saleType === "auction") {
+        const w = auctionWindow();
+        if (w.ok === false) { toast.error(w.error); return; }
+      }
     }
     setPosting(true);
     try {
@@ -156,7 +157,8 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
       if (insErr) throw insErr;
 
       if (forSale && postRow) {
-        const endsAt = computeEndsAt();
+        const w = saleType === "auction" ? auctionWindow() : null;
+        if (w && w.ok === false) throw new Error(w.error);
         const { error: lErr } = await supabase.from("listings").insert({
           post_id: postRow.id,
           seller_id: user.id,
@@ -165,7 +167,8 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
           description: caption.trim() || null,
           price: saleType === "fixed" ? parseFloat(price) : null,
           starting_bid: saleType === "auction" ? parseFloat(startingBid) : null,
-          ends_at: endsAt,
+          starts_at: w && w.ok ? w.startsAt : null,
+          ends_at: w && w.ok ? w.endsAt : null,
           fulfillment,
           shipping_required: fulfillment === "shipping",
           return_policy: returnPolicy,
@@ -184,6 +187,8 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
       setPrice("");
       setStartingBid("");
       setCustomEnd("");
+      setStartNow(true);
+      setStartAt("");
       setTagged([]);
       setLocation(null);
       onOpenChange(false);
@@ -458,7 +463,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
                 </div>
 
                 <input type="text" value={itemTitle} onChange={(e) => setItemTitle(e.target.value)}
-                  placeholder="Item title (e.g. Vintage vinyl)"
+                  placeholder="Item title (e.g. Vintage vinyl)" aria-label="Item title"
                   className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm" />
 
                 {saleType === "fixed" ? (
@@ -468,8 +473,24 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
                 ) : (
                   <>
                     <input type="number" min="0" step="0.01" value={startingBid} onChange={(e) => setStartingBid(e.target.value)}
-                      placeholder="Starting bid (USD)"
+                      placeholder="Starting bid (USD)" aria-label="Starting bid"
                       className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm" />
+                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Bidding starts</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button type="button" onClick={() => setStartNow(true)}
+                        className={`py-1.5 rounded-lg text-[11px] font-medium ${startNow ? "neo-card-inset text-primary" : "neo-button"}`}>
+                        Now
+                      </button>
+                      <button type="button" onClick={() => setStartNow(false)}
+                        className={`py-1.5 rounded-lg text-[11px] font-medium ${!startNow ? "neo-card-inset text-primary" : "neo-button"}`}>
+                        Schedule
+                      </button>
+                    </div>
+                    {!startNow && (
+                      <input type="datetime-local" aria-label="Start date and time" value={startAt} onChange={(e) => setStartAt(e.target.value)}
+                        className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm" />
+                    )}
+                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Bidding ends</p>
                     <div className="grid grid-cols-4 gap-1.5">
                       {(["1d", "3d", "7d", "custom"] as AuctionDuration[]).map((d) => (
                         <button key={d} type="button" onClick={() => setDuration(d)}
@@ -479,9 +500,20 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
                       ))}
                     </div>
                     {duration === "custom" && (
-                      <input type="datetime-local" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)}
+                      <input type="datetime-local" aria-label="End date and time" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)}
                         className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm" />
                     )}
+                    {(() => {
+                      const w = auctionWindow();
+                      if (w.ok === false) return (startNow && duration !== "custom") ? null : (
+                        <p data-testid="auction-window" className="text-[11px] text-muted-foreground">{w.error}</p>
+                      );
+                      return (
+                        <p data-testid="auction-window" className="text-[11px] text-muted-foreground">
+                          Opens {w.startsAt ? formatAuctionTime(w.startsAt) : "as soon as you post"} · closes {formatAuctionTime(w.endsAt)}
+                        </p>
+                      );
+                    })()}
                   </>
                 )}
 

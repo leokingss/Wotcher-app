@@ -898,7 +898,7 @@ const Profile = () => {
                           </span>
                           {isAuction && l.ends_at && !sold && !ended && (
                             <span className="px-2 py-1 rounded-full text-[10px] font-semibold bg-background/80 backdrop-blur-md tabular-nums">
-                              <TimeLeft endsAt={l.ends_at} compact />
+                              <TimeLeft endsAt={l.ends_at} startsAt={l.starts_at} compact />
                             </span>
                           )}
                           {(ended && !sold) && (

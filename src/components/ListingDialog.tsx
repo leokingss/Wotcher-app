@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Gavel, ShoppingBag, Tag, History, MapPin, Star, ShieldCheck, CreditCard } from "lucide-react";
@@ -14,6 +14,7 @@ import ShippingAddressDialog from "./ShippingAddressDialog";
 import ReviewDialog from "./ReviewDialog";
 import ReportDialog from "./ReportDialog";
 import VibeTrackBar from "./music/VibeTrackBar";
+import { auctionPhase, minNextBid, formatAuctionTime } from "@/lib/auctionSchedule";
 
 interface Props {
   open: boolean;
@@ -34,6 +35,13 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
   const [busy, setBusy] = useState(false);
   const [addrOpen, setAddrOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  // Re-check the clock each second so bidding opens and closes on time without a reload.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    const t = setInterval(() => setTick((x) => x + 1), 1000);
+    return () => clearInterval(t);
+  }, [open]);
 
   if (!listing) {
     return (
@@ -49,7 +57,10 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
   const currentPrice = isAuction
     ? listing.current_bid ?? listing.starting_bid ?? 0
     : listing.price ?? 0;
-  const minBid = Number(currentPrice) + 1;
+  const minBid = isAuction ? minNextBid(listing.starting_bid, listing.current_bid) : 0;
+  const phase = auctionPhase(listing);
+  const scheduled = isAuction && phase === "scheduled";
+  const isTopBidder = !!user && listing.current_bidder_id === user.id;
   const isOwner = user?.id === listing.seller_id;
   const ended = listing.ends_at ? new Date(listing.ends_at).getTime() <= Date.now() : false;
   const inactive = listing.status !== "active" || ended;
@@ -67,6 +78,7 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
 
   const handleBid = async () => {
     if (!user) { toast.error("Sign in to bid"); return; }
+    if (scheduled) { toast.error("Bidding has not opened yet"); return; }
     if (!bidderApproved) {
       toast.error("Register as a bidder first");
       navigate("/bidder-registration");
@@ -80,7 +92,11 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
     setBusy(true);
     const { error } = await placeBid(listing.id, user.id, amt);
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(/row-level security/i.test(error.message) ? "You are not approved to bid this amount" : error.message);
+      refresh();
+      return;
+    }
     toast.success("Bid placed!");
     setBidAmount("");
     refresh();
@@ -158,13 +174,25 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
             </div>
             {isAuction && listing.ends_at && (
               <div className="flex items-baseline justify-between text-xs">
-                <span className="text-muted-foreground">Ends in</span>
-                <TimeLeft endsAt={listing.ends_at} />
+                <span className="text-muted-foreground">{scheduled ? "Bidding opens" : "Ends in"}</span>
+                <TimeLeft endsAt={listing.ends_at} startsAt={listing.starts_at} />
+              </div>
+            )}
+            {scheduled && (
+              <div className="flex items-baseline justify-between text-xs">
+                <span className="text-muted-foreground">Opens</span>
+                <span className="font-medium">{formatAuctionTime(listing.starts_at)}</span>
+              </div>
+            )}
+            {isAuction && listing.ends_at && (
+              <div className="flex items-baseline justify-between text-xs">
+                <span className="text-muted-foreground">Closes</span>
+                <span className="font-medium">{formatAuctionTime(listing.ends_at)}</span>
               </div>
             )}
             <div className="flex items-baseline justify-between text-xs">
               <span className="text-muted-foreground">Status</span>
-              <span className="font-medium capitalize">{ended && listing.status === "active" ? "ended" : listing.status}</span>
+              <span className="font-medium capitalize">{ended && listing.status === "active" ? "ended" : scheduled ? "scheduled" : listing.status}</span>
             </div>
             <div className="flex items-baseline justify-between text-xs">
               <span className="text-muted-foreground">Delivery</span>
@@ -210,6 +238,16 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
             </button>
           )}
 
+          {scheduled && !inactive && !isOwner && (
+            <p data-testid="bidding-not-open" className="text-xs text-muted-foreground text-center">
+              Bidding opens {formatAuctionTime(listing.starts_at)}.
+            </p>
+          )}
+
+          {isTopBidder && !inactive && (
+            <p data-testid="top-bidder" className="text-xs font-semibold text-primary text-center">You are the highest bidder</p>
+          )}
+
           {!inactive && !isOwner && isAuction && !bidderApproved && (
             <button
               onClick={() => navigate("/bidder-registration")}
@@ -220,13 +258,26 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
             </button>
           )}
 
-          {!inactive && !isOwner && isAuction && bidderApproved && (
+          {!inactive && !scheduled && !isOwner && isAuction && bidderApproved && (
             <div className="space-y-1">
+              <div className="grid grid-cols-3 gap-1.5">
+                {[0, 5, 10].map((extra) => (
+                  <button
+                    key={extra}
+                    type="button"
+                    onClick={() => setBidAmount(String(minBid + extra))}
+                    className="neo-button py-1.5 rounded-lg text-[11px] font-medium tabular-nums"
+                  >
+                    {formatPrice(minBid + extra)}
+                  </button>
+                ))}
+              </div>
               <div className="flex gap-2">
                 <input
                   type="number"
                   min={minBid}
                   step="0.01"
+                  aria-label="Your bid"
                   placeholder={`Min ${formatPrice(minBid)}`}
                   value={bidAmount}
                   onChange={(e) => setBidAmount(e.target.value)}
@@ -290,7 +341,7 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
           {bids.length > 0 && (
             <div className="space-y-2">
               <p className="text-xs uppercase tracking-wide text-muted-foreground font-semibold flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5" /> Bid history
+                <History className="w-3.5 h-3.5" /> Bid history · {bids.length}
               </p>
               <div className="max-h-48 overflow-y-auto space-y-1.5">
                 {bids.map((b) => (

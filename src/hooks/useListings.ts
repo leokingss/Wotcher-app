@@ -7,9 +7,9 @@ export type ListingStatus = "active" | "sold" | "ended" | "cancelled";
 
 /** Listing fields the app may read; buyer delivery details are never requested here. */
 export const LISTING_COLUMNS =
-  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id";
+  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, starts_at, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id";
 export const LISTING_WITH_IMAGE =
-  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id, posts:post_id(image_url)";
+  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, starts_at, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id, posts:post_id(image_url)";
 
 export interface Listing {
   id: string;
@@ -22,6 +22,7 @@ export interface Listing {
   starting_bid: number | null;
   current_bid: number | null;
   current_bidder_id: string | null;
+  starts_at?: string | null;
   ends_at: string | null;
   status: ListingStatus;
   created_at: string;
@@ -177,7 +178,6 @@ export const useListing = (listingId?: string | null) => {
       setLoading(false);
       return;
     }
-    setLoading(true);
     const [{ data: l }, { data: b }] = await Promise.all([
       supabase.from("listings").select(LISTING_COLUMNS).eq("id", listingId).maybeSingle(),
       supabase
@@ -204,6 +204,17 @@ export const useListing = (listingId?: string | null) => {
   }, [listingId]);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  // New bids from other members arrive live while the item is open.
+  useEffect(() => {
+    if (!listingId || SAMPLE_AUCTIONS.some((s) => s.id === listingId)) return;
+    const channel = supabase
+      .channel(`bids-${listingId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "bids", filter: `listing_id=eq.${listingId}` }, () => refresh())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [listingId, refresh]);
+
   return { listing, bids, loading, refresh };
 };
 

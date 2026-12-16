@@ -7,6 +7,7 @@ import { SAMPLE_AUCTIONS, LISTING_WITH_IMAGE } from "@/hooks/useListings";
 import SaveButton from "@/components/SaveButton";
 import TimeLeft from "@/components/TimeLeft";
 import AuctionReminderButton from "@/components/AuctionReminderButton";
+import { auctionPhase } from "@/lib/auctionSchedule";
 
 
 const fmt = (n?: number | null) =>
@@ -49,7 +50,8 @@ const AuctionsView = ({ onOpenListing }: Props) => {
     const upcoming: Listing[] = [];
     auctions.forEach((l) => {
       const ends = l.ends_at ? new Date(l.ends_at).getTime() : 0;
-      if (ends - now <= HOT_WINDOW_MS) hot.push(l);
+      // Auctions that have not opened yet are never "happening now".
+      if (auctionPhase(l, now) === "live" && ends - now <= HOT_WINDOW_MS) hot.push(l);
       else upcoming.push(l);
     });
     return { hot, upcoming };
@@ -145,7 +147,7 @@ const AuctionHero = ({ listing: l, onOpen }: { listing: Listing; onOpen: () => v
             </span>
             {l.ends_at && (
               <span className="px-2 py-1 rounded-full text-[10px] font-semibold bg-background/80 backdrop-blur-md tabular-nums">
-                <TimeLeft endsAt={l.ends_at} compact />
+                <TimeLeft endsAt={l.ends_at} startsAt={l.starts_at} compact />
               </span>
             )}
           </div>
@@ -197,7 +199,7 @@ const AuctionCard = ({ listing: l, onOpen }: { listing: Listing; onOpen: () => v
             {l.ends_at && (
               <span className="px-2 py-1 rounded-full text-[10px] font-semibold bg-background/80 backdrop-blur-md tabular-nums flex items-center gap-1">
                 <Clock className="w-3 h-3" />
-                <TimeLeft endsAt={l.ends_at} compact />
+                <TimeLeft endsAt={l.ends_at} startsAt={l.starts_at} compact />
               </span>
             )}
           </div>
