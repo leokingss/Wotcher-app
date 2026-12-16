@@ -16,6 +16,14 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
+  // Only the trusted scheduler may settle auctions or deliver reminders.
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey || req.headers.get("Authorization") !== `Bearer ${serviceKey}`) {
+    return new Response(JSON.stringify({ error: "Forbidden" }), {
+      status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   const now = new Date().toISOString();
   const inOneHour = new Date(Date.now() + 60 * 60 * 1000).toISOString();
   const inOneHourMinusMin = new Date(Date.now() + 59 * 60 * 1000).toISOString();

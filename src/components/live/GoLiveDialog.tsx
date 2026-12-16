@@ -112,7 +112,7 @@ const GoLiveDialog = ({ open, onOpenChange }: Props) => {
       navigate(`/live/${data.id}`);
       return;
     }
-    if (kind !== "together" && !title.trim()) {
+    if (!title.trim()) {
       toast.error("Add a stream title");
       return;
     }
@@ -155,7 +155,7 @@ const GoLiveDialog = ({ open, onOpenChange }: Props) => {
     addRoom({
       id,
       kind,
-      title: kind === "together" ? "Hang Out" : title.trim(),
+      title: title.trim(),
       host,
       cover: kind === "auction" && itemImage
         ? itemImage
@@ -167,7 +167,7 @@ const GoLiveDialog = ({ open, onOpenChange }: Props) => {
         ? { id: `item-${id}`, title: itemTitle.trim(), image: itemImage!, startingBid: startBid, topBid: startBid }
         : undefined,
       bidders_avatars: [],
-      autoJoin: kind === "together" ? autoJoin : undefined,
+      autoJoin: undefined,
       description: description.trim() || undefined,
     });
     handleClose(false);

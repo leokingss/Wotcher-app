@@ -304,7 +304,7 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
 
   const publishState = useCallback((next: PeerState) => {
     stateRef.current = next;
-    [...peers.current.keys()].forEach((id) => send(id, "state", next));
+    [...peers.current.keys()].forEach((id) => send(id, "state", { ...next }));
   }, [send]);
 
   const toggleMute = useCallback(() => {
