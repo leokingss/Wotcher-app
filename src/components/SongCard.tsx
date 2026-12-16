@@ -9,7 +9,7 @@ import CommentComposer from "./CommentComposer";
 import VoiceNotePlayer from "./VoiceNotePlayer";
 import { useTargetComments } from "@/hooks/useTargetComments";
 import { useAuth } from "@/hooks/useAuth";
-import { usePlayer } from "@/hooks/usePlayer";
+import { usePlayer, type PlayerTrack } from "@/hooks/usePlayer";
 import { formatRelative } from "@/lib/time";
 
 interface SongCardProps {
@@ -18,6 +18,10 @@ interface SongCardProps {
   artist: string;
   duration: string;
   cover: string;
+  /** Playable address of the uploaded song. */
+  audioUrl?: string | null;
+  /** Songs that keep playing after this one, in order. */
+  queue?: PlayerTrack[];
   likes: number;
   comments: number;
   isCommentsOpen: boolean;
@@ -26,7 +30,7 @@ interface SongCardProps {
   showAddToTop10?: boolean;
 }
 
-const SongCard = ({ id, title, artist, duration, cover, likes, comments, isCommentsOpen, onToggleComments, showAddToTop10 = false }: SongCardProps) => {
+const SongCard = ({ id, title, artist, duration, cover, audioUrl, queue, likes, comments, isCommentsOpen, onToggleComments, showAddToTop10 = false }: SongCardProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [isLiked, setIsLiked] = useState(false);
@@ -110,7 +114,7 @@ const SongCard = ({ id, title, artist, duration, cover, likes, comments, isComme
         <div className="relative">
           <img src={cover} alt={title} className="w-12 h-12 rounded-lg object-cover" />
           <button
-            onClick={() => toggle({ id, title, artist, cover })}
+            onClick={() => toggle({ id, title, artist, cover, audioUrl }, queue)}
             aria-label={isPlaying ? "Pause" : "Play"}
             className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-lg"
           >

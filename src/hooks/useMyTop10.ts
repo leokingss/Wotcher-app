@@ -31,7 +31,7 @@ export const useMyTop10 = (): { songs: PlaylistItem[]; loading: boolean } => {
       setLoading(true);
       const { data: rawSaves } = await supabase
         .from("track_saves")
-        .select("top10_rank, tracks:track_id ( id, title, cover_url, duration_seconds, artist_id, profiles:artist_id ( username, display_name ) )")
+        .select("top10_rank, tracks:track_id ( id, title, audio_url, cover_url, duration_seconds, artist_id, profiles:artist_id ( username, display_name ) )")
         .eq("user_id", user.id)
         .not("top10_rank", "is", null)
         .order("top10_rank", { ascending: true });
@@ -45,6 +45,7 @@ export const useMyTop10 = (): { songs: PlaylistItem[]; loading: boolean } => {
           artist: r.tracks.profiles?.display_name ?? r.tracks.profiles?.username ?? "Artist",
           duration: fmt(r.tracks.duration_seconds),
           cover: r.tracks.cover_url ?? FALLBACK_COVER,
+          audioUrl: r.tracks.audio_url,
           likes: 0,
           comments: 0,
         }));

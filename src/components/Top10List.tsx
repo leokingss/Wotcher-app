@@ -3,7 +3,7 @@ import { Plus, Play, Pause, GripVertical } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SongCard from "./SongCard";
 import { PlaylistItem } from "@/data/mockProfile";
-import { usePlayer } from "@/hooks/usePlayer";
+import { usePlayer, type PlayerTrack } from "@/hooks/usePlayer";
 import VinylCounter from "./VinylCounter";
 
 interface Top10ListProps {
@@ -18,6 +18,8 @@ const Top10List = ({ songs, openCommentsId, onToggleComments, onAddSong, isOwnPr
   const top = songs.slice(0, 10);
   const remainingSlots = 10 - top.length;
   const { playingId, toggle } = usePlayer();
+  // Playing any song continues down the chart from there.
+  const queue: PlayerTrack[] = top.map((s) => ({ id: s.id, title: s.title, artist: s.artist, cover: s.cover, audioUrl: s.audioUrl }));
 
   // The currently expanded song (defaults to #1). Clicking another row promotes it.
   const [expandedId, setExpandedId] = useState<string | number | null>(top[0]?.id ?? null);
@@ -69,6 +71,7 @@ const Top10List = ({ songs, openCommentsId, onToggleComments, onAddSong, isOwnPr
                   <div className="ring-2 ring-primary/40 rounded-xl">
                     <SongCard
                       {...song}
+                      queue={queue}
                       isCommentsOpen={openCommentsId === song.id}
                       onToggleComments={() => onToggleComments(song.id)}
                       showAddToTop10={!isOwnProfile}
@@ -93,14 +96,14 @@ const Top10List = ({ songs, openCommentsId, onToggleComments, onAddSong, isOwnPr
                 <div
                   onClick={(e) => {
                     e.stopPropagation();
-                    toggle({ id: song.id, title: song.title, artist: song.artist, cover: song.cover });
+                    toggle(queue[idx], queue);
                   }}
                   className="relative shrink-0 group cursor-pointer"
                   role="button"
                   aria-label={isPlaying ? "Pause" : "Play"}
                 >
                   <img src={song.cover} alt={song.title} className="w-10 h-10 rounded-md object-cover" />
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-md opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className={`absolute inset-0 flex items-center justify-center bg-black/40 rounded-md transition-opacity ${isPlaying ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
                     {isPlaying ? <Pause className="w-4 h-4 text-white fill-white" /> : <Play className="w-4 h-4 text-white fill-white" />}
                   </span>
                 </div>

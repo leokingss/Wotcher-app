@@ -278,11 +278,20 @@ const Profile = () => {
   };
 
   const player = usePlayer();
+  // Only one song at a time: a featured row goes quiet when the player moves on.
+  const playerTrackId = player.track?.id ?? null;
+  useEffect(() => {
+    setPlayingSongId((cur) => (cur != null && cur !== playerTrackId ? null : cur));
+  }, [playerTrackId]);
   const handleTogglePlay = (songId: string | number) => {
     const next = playingSongId === songId ? null : songId;
     setPlayingSongId(next);
     const song = featuredSongs.find((s) => s.id === songId) ?? playlist.find((s) => s.id === songId);
-    if (song) player.toggle({ id: song.id, title: song.title, artist: song.artist, cover: song.cover });
+    // Featured rows play their own sound; the player only shows what is on.
+    if (song) {
+      if (next === null) player.stop();
+      else player.play({ id: song.id, title: song.title, artist: song.artist, cover: song.cover, external: true });
+    }
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {

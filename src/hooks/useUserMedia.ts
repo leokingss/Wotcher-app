@@ -61,6 +61,7 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
         artist: name,
         duration: formatDuration(t.duration_seconds),
         cover: t.cover_url ?? FALLBACK_COVER,
+        audioUrl: t.audio_url,
         likes: 0,
         comments: 0,
       }));

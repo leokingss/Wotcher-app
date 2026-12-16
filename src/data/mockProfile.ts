@@ -10,6 +10,8 @@ export interface PlaylistItem {
   id: string | number;
   title: string;
   artist: string;
+  /** Playable address of the uploaded song, when it has one. */
+  audioUrl?: string | null;
   duration: string;
   cover: string;
   likes: number;

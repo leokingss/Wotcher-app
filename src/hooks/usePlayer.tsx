@@ -1,34 +1,159 @@
-import { createContext, useCallback, useContext, useMemo, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
+import { toast } from "sonner";
+import { isLibraryTrackId, nextInQueue } from "@/lib/playerQueue";
+import { fetchTrackAudio } from "@/lib/trackAudio";
 
 export interface PlayerTrack {
   id: string | number;
   title: string;
   artist: string;
   cover: string;
+  /** Playable address. Uploaded songs without one are looked up by id. */
+  audioUrl?: string | null;
+  /** The caller plays the sound itself; the player only shows what is on. */
+  external?: boolean;
 }
 
 interface PlayerContextValue {
   track: PlayerTrack | null;
+  /** Id of the song that is playing right now (null while paused). */
   playingId: string | number | null;
-  play: (track: PlayerTrack) => void;
-  toggle: (track: PlayerTrack) => void;
+  isPlaying: boolean;
+  /** True when the player itself is producing sound for the current song. */
+  hasAudio: boolean;
+  hasNext: boolean;
+  play: (track: PlayerTrack, queue?: PlayerTrack[]) => void;
+  toggle: (track: PlayerTrack, queue?: PlayerTrack[]) => void;
+  pause: () => void;
+  resume: () => void;
+  next: () => void;
   stop: () => void;
+  /** The shared audio element, for progress and seeking. */
+  getAudio: () => HTMLAudioElement;
 }
 
 const PlayerContext = createContext<PlayerContextValue | null>(null);
 
 export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const [track, setTrack] = useState<PlayerTrack | null>(null);
+  const [queue, setQueue] = useState<PlayerTrack[]>([]);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [hasAudio, setHasAudio] = useState(false);
 
-  const play = useCallback((t: PlayerTrack) => setTrack(t), []);
-  const stop = useCallback(() => setTrack(null), []);
-  const toggle = useCallback((t: PlayerTrack) => {
-    setTrack((prev) => (prev?.id === t.id ? null : t));
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const tokenRef = useRef(0);
+  const live = useRef({ track, queue, hasAudio, isPlaying });
+  live.current = { track, queue, hasAudio, isPlaying };
+
+  const getAudio = useCallback(() => {
+    if (!audioRef.current) {
+      const a = new Audio();
+      a.preload = "auto";
+      audioRef.current = a;
+    }
+    return audioRef.current;
   }, []);
 
+  const silence = useCallback(() => {
+    const audio = getAudio();
+    audio.pause();
+    audio.removeAttribute("src");
+  }, [getAudio]);
+
+  const stop = useCallback(() => {
+    tokenRef.current++;
+    silence();
+    setTrack(null);
+    setQueue([]);
+    setIsPlaying(false);
+    setHasAudio(false);
+  }, [silence]);
+
+  const fail = useCallback(() => {
+    toast.error("This song can't be played right now");
+    stop();
+  }, [stop]);
+
+  const play = useCallback((t: PlayerTrack, q?: PlayerTrack[]) => {
+    const audio = getAudio();
+    const token = ++tokenRef.current;
+    silence();
+    setTrack(t);
+    setQueue(q ?? []);
+    setIsPlaying(true);
+    setHasAudio(false);
+
+    const begin = (url: string) => {
+      if (token !== tokenRef.current) return;
+      setHasAudio(true);
+      audio.src = url;
+      audio.play().catch((err) => {
+        if (token !== tokenRef.current || err?.name === "AbortError") return;
+        // The browser wants a tap first: keep the song ready in the player.
+        if (err?.name === "NotAllowedError") setIsPlaying(false);
+        else fail();
+      });
+    };
+
+    if (t.external) return;
+    if (t.audioUrl) return begin(t.audioUrl);
+    if (!isLibraryTrackId(t.id)) return; // sample content: shown, not heard
+    fetchTrackAudio(t.id).then((url) => {
+      if (token !== tokenRef.current) return;
+      if (url) begin(url);
+      else fail();
+    });
+  }, [getAudio, silence, fail]);
+
+  const pause = useCallback(() => {
+    if (live.current.hasAudio) getAudio().pause();
+    setIsPlaying(false);
+  }, [getAudio]);
+
+  const resume = useCallback(() => {
+    if (!live.current.track) return;
+    if (live.current.hasAudio) getAudio().play().catch(() => setIsPlaying(false));
+    setIsPlaying(true);
+  }, [getAudio]);
+
+  const toggle = useCallback((t: PlayerTrack, q?: PlayerTrack[]) => {
+    const cur = live.current;
+    if (cur.track?.id !== t.id) return play(t, q);
+    if (!cur.hasAudio) return stop();
+    if (cur.isPlaying) pause();
+    else resume();
+  }, [play, stop, pause, resume]);
+
+  const next = useCallback(() => {
+    const { queue: q, track: cur } = live.current;
+    const following = nextInQueue(q, cur?.id);
+    if (following) play(following, q);
+    else stop();
+  }, [play, stop]);
+
+  useEffect(() => {
+    const audio = getAudio();
+    const onEnded = () => next();
+    const onError = () => { if (audio.getAttribute("src") && live.current.hasAudio) fail(); };
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
+    return () => {
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
+      audio.pause();
+    };
+  }, [getAudio, next, fail]);
+
+  const hasNext = !!nextInQueue(queue, track?.id);
+
   const value = useMemo(
-    () => ({ track, playingId: track?.id ?? null, play, toggle, stop }),
-    [track, play, toggle, stop]
+    () => ({
+      track,
+      playingId: isPlaying ? track?.id ?? null : null,
+      isPlaying, hasAudio, hasNext,
+      play, toggle, pause, resume, next, stop, getAudio,
+    }),
+    [track, isPlaying, hasAudio, hasNext, play, toggle, pause, resume, next, stop, getAudio]
   );
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
