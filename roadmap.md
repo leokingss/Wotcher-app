@@ -1,6 +1,6 @@
 # Current work
-- [x] Public/private profile setting and approval-based follows.
-- [x] Protect profile content and follower lists in Lovable Cloud.
-- [x] Verify owner, pending follower, approved follower and visitor flows; check security findings.
-- [x] Per-post audience (circle) for posts, tracks and videos.
-- [ ] Protect existing media file links — waiting for the owner’s choice because old direct links would stop working.
+- [x] Protect photo, song and video files so direct links follow post privacy.
+- [x] Check group and private-account privacy for photos, songs and videos.
+- [x] Fix item loading on feed, shop and auction screens.
+- [x] Auction reminders saved to the account and delivered as notifications.
+- [x] Real Hang Out rooms: join requests, host approval, camera and microphone, chat, remove and report.
