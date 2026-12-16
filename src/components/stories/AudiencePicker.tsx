@@ -6,6 +6,8 @@ import { CIRCLE_THEMES } from "@/lib/circleTheme";
 interface AudiencePickerProps {
   value: FriendCircleEnum | null;
   onChange: (v: FriendCircleEnum | null) => void;
+  /** What is being shared, used in the helper line. */
+  noun?: string;
 }
 
 const ICONS: Record<FriendCircleEnum, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
@@ -17,7 +19,7 @@ const ICONS: Record<FriendCircleEnum, React.ComponentType<React.SVGProps<SVGSVGE
 
 const ORDER: FriendCircleEnum[] = ["private", "family", "friends", "groups"];
 
-const AudiencePicker = ({ value, onChange }: AudiencePickerProps) => {
+const AudiencePicker = ({ value, onChange, noun = "story" }: AudiencePickerProps) => {
   const { counts } = useFriendCircles();
   const totalCircled = counts.private + counts.family + counts.friends + counts.groups;
 
@@ -99,7 +101,7 @@ const AudiencePicker = ({ value, onChange }: AudiencePickerProps) => {
           <span className="font-semibold" style={{ color: `hsl(${CIRCLE_THEMES[value].hsl})` }}>
             {CIRCLE_THEMES[value].label.toLowerCase()}
           </span>{" "}
-          circle will see this story.
+          circle will see this {noun}.
         </p>
       )}
       {value === null && totalCircled === 0 && (

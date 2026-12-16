@@ -36,6 +36,13 @@
       "when": 1797430203078,
       "tag": "0004_apply_profile_privacy_to_stories",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797431033890,
+      "tag": "0005_post_audiences",
+      "breakpoints": true
     }
   ]
 }

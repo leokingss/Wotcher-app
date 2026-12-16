@@ -1776,6 +1776,7 @@ export type Database = {
       }
       posts: {
         Row: {
+          audience_circle: Database["public"]["Enums"]["friend_circle"] | null
           caption: string | null
           created_at: string
           id: string
@@ -1787,6 +1788,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          audience_circle?: Database["public"]["Enums"]["friend_circle"] | null
           caption?: string | null
           created_at?: string
           id?: string
@@ -1797,6 +1799,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          audience_circle?: Database["public"]["Enums"]["friend_circle"] | null
           caption?: string | null
           created_at?: string
           id?: string
@@ -2990,6 +2993,7 @@ export type Database = {
       tracks: {
         Row: {
           artist_id: string
+          audience_circle: Database["public"]["Enums"]["friend_circle"] | null
           audio_url: string
           cover_url: string | null
           created_at: string
@@ -3002,6 +3006,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           artist_id: string
+          audience_circle?: Database["public"]["Enums"]["friend_circle"] | null
           audio_url: string
           cover_url?: string | null
           created_at?: string
@@ -3013,6 +3018,7 @@ export type Database = {
         }
         Update: {
           artist_id?: string
+          audience_circle?: Database["public"]["Enums"]["friend_circle"] | null
           audio_url?: string
           cover_url?: string | null
           created_at?: string
@@ -3158,6 +3164,7 @@ export type Database = {
       videos: {
         Row: {
           artist_id: string
+          audience_circle: Database["public"]["Enums"]["friend_circle"] | null
           created_at: string
           duration_seconds: number | null
           id: string
@@ -3170,6 +3177,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           artist_id: string
+          audience_circle?: Database["public"]["Enums"]["friend_circle"] | null
           created_at?: string
           duration_seconds?: number | null
           id?: string
@@ -3181,6 +3189,7 @@ export type Database = {
         }
         Update: {
           artist_id?: string
+          audience_circle?: Database["public"]["Enums"]["friend_circle"] | null
           created_at?: string
           duration_seconds?: number | null
           id?: string

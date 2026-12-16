@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import AudiencePicker from "@/components/stories/AudiencePicker";
+import type { FriendCircleEnum } from "@/hooks/useFriendCircles";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, Music, Video, X, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,11 +23,13 @@ const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [audience, setAudience] = useState<FriendCircleEnum | null>(null);
   const mediaRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
 
   const reset = () => {
     setTitle("");
+    setAudience(null);
     setReleaseType("single");
     setMediaFile(null);
     setCoverFile(null);
@@ -65,6 +69,7 @@ const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
           audio_url: mediaUrl,
           cover_url: coverUrl,
           release_type: releaseType,
+          audience_circle: audience,
         });
         if (error) throw error;
       } else {
@@ -73,6 +78,7 @@ const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
           title: title.trim(),
           video_url: mediaUrl,
           thumbnail_url: coverUrl,
+          audience_circle: audience,
         });
         if (error) throw error;
       }
@@ -136,6 +142,8 @@ const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
               ))}
             </div>
           )}
+
+          <AudiencePicker value={audience} onChange={setAudience} noun={mode === "track" ? "track" : "video"} />
 
           {/* Media file */}
           <button

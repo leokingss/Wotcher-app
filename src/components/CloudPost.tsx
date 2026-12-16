@@ -8,6 +8,7 @@ import CloudCommentSection from "./CloudCommentSection";
 import PostContextMenu from "./PostContextMenu";
 import ListingBar from "./ListingBar";
 import { LocationLabel } from "./LocationLabel";
+import { CIRCLE_THEMES } from "@/lib/circleTheme";
 import { FeedPost, togglePostReaction } from "@/hooks/usePosts";
 import { Listing } from "@/hooks/useListings";
 import { supabase } from "@/integrations/supabase/client";
@@ -117,6 +118,15 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
                 <LocationLabel location={post.tagged_location} />
               ) : (
                 post.location && <p className="text-xs text-muted-foreground">{post.location}</p>
+              )}
+              {post.audience_circle && (
+                <p
+                  data-testid="post-audience"
+                  className="text-[11px] font-semibold"
+                  style={{ color: `hsl(${CIRCLE_THEMES[post.audience_circle].hsl})` }}
+                >
+                  {CIRCLE_THEMES[post.audience_circle].label} only
+                </p>
               )}
             </div>
           </div>

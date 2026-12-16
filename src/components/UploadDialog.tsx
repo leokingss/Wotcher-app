@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import AudiencePicker from "@/components/stories/AudiencePicker";
+import type { FriendCircleEnum } from "@/hooks/useFriendCircles";
 import { useNavigate } from "react-router-dom";
 import { X, Image, Film, Plus, ChevronLeft, ChevronRight, Loader2, ShoppingBag, AlertCircle, Camera, Video, Radio } from "lucide-react";
 import GoLiveDialog from "@/components/live/GoLiveDialog";
@@ -37,6 +39,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
   const [currentSlide, setCurrentSlide] = useState(0);
   const [caption, setCaption] = useState("");
   const [posting, setPosting] = useState(false);
+  const [audience, setAudience] = useState<FriendCircleEnum | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraPhotoRef = useRef<HTMLInputElement>(null);
   const cameraVideoRef = useRef<HTMLInputElement>(null);
@@ -148,6 +151,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
         media_type: first.type,
         location: location?.name ?? geoLocation?.name ?? null,
         location_id: geoLocation?.id ?? null,
+        audience_circle: audience,
       }).select("id").single();
       if (insErr) throw insErr;
 
@@ -173,6 +177,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
       toast.success(forSale ? "Posted & listed for sale!" : "Posted!");
       setMediaFiles([]);
       setCaption("");
+      setAudience(null);
       setCurrentSlide(0);
       setForSale(false);
       setItemTitle("");
@@ -193,6 +198,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
   const handleClose = () => {
     setMediaFiles([]);
     setCaption("");
+    setAudience(null);
     setCurrentSlide(0);
     setForSale(false);
     setTagged([]);
@@ -395,6 +401,8 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
               rows={2}
             />
           </div>
+
+          <AudiencePicker value={audience} onChange={setAudience} noun="post" />
 
           {/* Tag people + location */}
           <TagAndLocationPicker

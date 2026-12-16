@@ -7,3 +7,4 @@
 - Profile content visibility is enforced by row policies using approved follows, not client-side hiding; raw private profiles are restricted and `profile_directory` projects their safe identity. Why: shared links and direct requests must respect privacy.
 - Follow inserts use `set_follow_status` to assign pending/accepted; only the target can approve status. Follow counts and lists use scoped database functions. Why: counts remain public without leaking private relationships.
 - `src/lib/profilePrivacy.ts` defines the UI visibility and follow-state rules, with tests beside it; `FollowRequestsSheet` is the owner's approval inbox. Why: private-profile behaviour stays consistent.
+- Posts, tracks and videos carry a nullable `audience_circle`; restrictive row policies using `is_in_circle` enforce it, and listings follow their post. `AudiencePicker` is the one audience UI. Why: a circle-only item must stay hidden on every path, not just in the feed.
