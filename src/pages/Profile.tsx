@@ -4,7 +4,6 @@ import { Lock, Settings, ChevronDown, Menu, Plus, Grid3X3, Music, Film, UserSqua
 import ProfileQRDialog from "@/components/ProfileQRDialog";
 import ReportDialog from "@/components/ReportDialog";
 import SettingsSheet from "@/components/SettingsSheet";
-import BottomNav from "@/components/BottomNav";
 import SongCard from "@/components/SongCard";
 import MusicFilterChips, { MusicFilter } from "@/components/MusicFilterChips";
 import Top10List from "@/components/Top10List";
@@ -1081,7 +1080,6 @@ const Profile = () => {
         onIndexChange={setOpenPostIndex}
       />
 
-      <BottomNav />
     </div>
   );
 };

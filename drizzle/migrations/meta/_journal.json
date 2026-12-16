@@ -64,6 +64,20 @@
       "when": 1797432228801,
       "tag": "0008_real_hangout_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797441223375,
+      "tag": "0009_bind_media_access_to_uploader",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797441380446,
+      "tag": "0010_allow_authorised_drop_file_signing",
+      "breakpoints": true
     }
   ]
 }

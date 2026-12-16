@@ -1,7 +1,6 @@
 import { reminderNotificationText } from "@/lib/auctionReminders";
 import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useState } from "react";
-import BottomNav from "@/components/BottomNav";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useWallet } from "@/hooks/useWallet";
@@ -364,7 +363,6 @@ const Activity = () => {
         )}
       </main>
 
-      <BottomNav />
     </div>
   );
 };

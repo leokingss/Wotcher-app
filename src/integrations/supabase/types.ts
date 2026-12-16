@@ -3630,6 +3630,7 @@ export type Database = {
         }[]
       }
       can_bid: { Args: { _amount: number; _user_id: string }; Returns: boolean }
+      can_view_drop_media_object: { Args: { _name: string }; Returns: boolean }
       can_view_list: {
         Args: { _list: string; _viewer: string }
         Returns: boolean
