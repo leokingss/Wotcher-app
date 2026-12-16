@@ -40,7 +40,7 @@ const FollowRequestsSheet = ({ open, onOpenChange, userId, onResolved }: FollowR
       const ids = (rows ?? []).map((r) => r.follower_id);
       if (ids.length === 0) { setRequesters([]); setLoading(false); return; }
       const { data: profiles } = await supabase
-        .from("profiles")
+        .from("profile_directory")
         .select("id, username, display_name, avatar_url")
         .in("id", ids);
       setRequesters(profiles ?? []);

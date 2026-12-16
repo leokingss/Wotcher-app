@@ -80,7 +80,7 @@ const Profile = () => {
     if (!routeUsername) { setViewedProfile(null); return; }
     setViewedLoading(true);
     supabase
-      .from("profiles")
+      .from("profile_directory")
       .select("id, username, display_name, bio, avatar_url, account_type, is_private")
       .eq("username", routeUsername)
       .maybeSingle()

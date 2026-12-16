@@ -28,16 +28,8 @@ const FollowSheet = ({ open, onOpenChange, type, userId }: FollowSheetProps) => 
     if (!open || !type || !userId) return;
     setLoading(true);
     (async () => {
-      const col = type === "followers" ? "follower_id" : "following_id";
-      const filterCol = type === "followers" ? "following_id" : "follower_id";
-      const { data: rows } = await supabase.from("follows").select(`${col}`).eq(filterCol, userId).eq("status", "accepted");
-      const ids = (rows ?? []).map((r: any) => r[col]).filter(Boolean);
-      if (ids.length === 0) { setUsers([]); setLoading(false); return; }
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, username, display_name, avatar_url")
-        .in("id", ids);
-      setUsers(profiles ?? []);
+      const { data, error } = await supabase.rpc("profile_follow_list", { _user_id: userId, _type: type });
+      setUsers(error ? [] : data ?? []);
       setLoading(false);
     })();
   }, [open, type, userId]);
