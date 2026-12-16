@@ -157,8 +157,8 @@ const Profile = () => {
     const i = mediaItems.findIndex((m) => m.id === id);
     if (i >= 0) setOpenPostIndex(i);
   };
-  const [followers, setFollowers] = useState(0);
-  const [following, setFollowing] = useState(0);
+  const [followers, setFollowers] = useState<number | null>(null);
+  const [following, setFollowing] = useState<number | null>(null);
   const [followState, setFollowState] = useState<FollowState>("none");
   const [requestCount, setRequestCount] = useState(0);
   const [requestsOpen, setRequestsOpen] = useState(false);
@@ -172,9 +172,13 @@ const Profile = () => {
 
   useEffect(() => {
     if (!profileUserId) return;
+    let cancelled = false;
+    setFollowers(null);
+    setFollowing(null);
     (async () => {
       // Counts come from the backend so they stay visible on a private profile.
       const { data: counts } = await supabase.rpc("profile_follow_counts", { _user_id: profileUserId });
+      if (cancelled) return;
       setFollowers(Number(counts?.[0]?.followers ?? 0));
       setFollowing(Number(counts?.[0]?.following ?? 0));
       if (user && !isOwnProfile) {
@@ -197,6 +201,7 @@ const Profile = () => {
         setRequestCount(count ?? 0);
       }
     })();
+    return () => { cancelled = true; };
   }, [profileUserId, user, isOwnProfile]);
 
   const handleFollow = async (circle: string) => {
@@ -211,7 +216,7 @@ const Profile = () => {
     if (followState !== "none") {
       const { error } = await supabase.from("follows").delete().eq("follower_id", liveUserId).eq("following_id", profileUserId);
       if (error) { toast.error(error.message); return; }
-      if (followState === "accepted") setFollowers((c) => Math.max(0, c - 1));
+      if (followState === "accepted") setFollowers((c) => Math.max(0, (c ?? 0) - 1));
       toast.success(followState === "pending" ? "Follow request cancelled" : "Unfollowed");
       setFollowState("none");
     } else {
@@ -225,7 +230,7 @@ const Profile = () => {
       const status = data.status as FollowState;
       setFollowState(status);
       if (status === "accepted") {
-        setFollowers((c) => c + 1);
+        setFollowers((c) => (c ?? 0) + 1);
         toast.success(`Added to ${circle}`);
       } else {
         toast.success("Follow request sent");
@@ -413,7 +418,7 @@ const Profile = () => {
         <div className="grain-overlay rounded-3xl">
         <div className="flex items-center justify-center gap-8 py-6">
           <button onClick={() => setFollowSheet("followers")} disabled={locked} className="text-center group">
-            <p className="neo-button px-3 py-1.5 rounded-xl font-bold text-lg mb-1 group-hover:text-primary transition-colors">{followers}</p>
+            <p className="neo-button px-3 py-1.5 rounded-xl font-bold text-lg mb-1 group-hover:text-primary transition-colors">{followers ?? "…"}</p>
             <p className="text-xs text-muted-foreground">Followers</p>
           </button>
           
@@ -458,7 +463,7 @@ const Profile = () => {
           </div>
           
           <button onClick={() => setFollowSheet("following")} disabled={locked} className="text-center group">
-            <p className="neo-button px-3 py-1.5 rounded-xl font-bold text-lg mb-1 group-hover:text-primary transition-colors">{following}</p>
+            <p className="neo-button px-3 py-1.5 rounded-xl font-bold text-lg mb-1 group-hover:text-primary transition-colors">{following ?? "…"}</p>
             <p className="text-xs text-muted-foreground">Following</p>
           </button>
         </div>
@@ -1054,8 +1059,8 @@ const Profile = () => {
         onOpenChange={setRequestsOpen}
         userId={profileUserId}
         onResolved={(approved) => {
-          setRequestCount((c) => Math.max(0, c - 1));
-          if (approved) setFollowers((c) => c + 1);
+          setRequestCount((c) => Math.max(0, (c ?? 0) - 1));
+          if (approved) setFollowers((c) => (c ?? 0) + 1);
         }}
       />
       <FollowSheet open={followSheet !== null} onOpenChange={(o) => !o && setFollowSheet(null)} type={followSheet} userId={profileUserId} />

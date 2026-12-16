@@ -103,7 +103,7 @@ const ShopView = ({ onOpenListing }: Props) => {
       }
       const ids = rows.map((r: any) => r.seller_id);
       const { data: profs } = await supabase
-        .from("profiles")
+        .from("profile_directory")
         .select("id, username, display_name, avatar_url")
         .in("id", ids);
       const pm = new Map((profs ?? []).map((p: any) => [p.id, p]));
@@ -136,7 +136,7 @@ const ShopView = ({ onOpenListing }: Props) => {
       const followingIds = await supabase
         .from("follows")
         .select("following_id")
-        .eq("follower_id", user.id)
+        .eq("follower_id", user.id).eq("status", "accepted")
         .then((r) => (r.data ?? []).map((x: any) => x.following_id));
       if (followingIds.length === 0) {
         setFromFollowing({ loading: false, data: [] });
@@ -198,7 +198,7 @@ const ShopView = ({ onOpenListing }: Props) => {
         savedIds.length
           ? supabase.from("listings").select("title, seller_id").in("id", savedIds)
           : Promise.resolve({ data: [] as any[] }),
-        supabase.from("follows").select("following_id").eq("follower_id", user.id),
+        supabase.from("follows").select("following_id").eq("follower_id", user.id).eq("status", "accepted"),
       ]);
 
       const likedTagCounts = new Map<string, number>();

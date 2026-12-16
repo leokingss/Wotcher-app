@@ -157,11 +157,11 @@ export const CreateListDialog = ({ open, onOpenChange, onCreated }: CreateProps)
       const { data: rows } = await supabase
         .from("follows")
         .select("follower_id")
-        .eq("following_id", user.id);
+        .eq("following_id", user.id).eq("status", "accepted");
       const ids = (rows ?? []).map((r: any) => r.follower_id);
       if (ids.length === 0) { setFollowers([]); return; }
       const { data: profs } = await supabase
-        .from("profiles")
+        .from("profile_directory")
         .select("id, username, display_name, avatar_url")
         .in("id", ids);
       setFollowers((profs ?? []) as FollowerOption[]);

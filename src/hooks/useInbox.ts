@@ -103,7 +103,7 @@ export const getOrCreateDM = async (otherUserId: string): Promise<string> => {
 };
 
 export const startDMByUsername = async (username: string): Promise<string | null> => {
-  const { data: p } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+  const { data: p } = await supabase.from("profile_directory").select("id").eq("username", username).maybeSingle();
   if (!p) return null;
   return await getOrCreateDM(p.id);
 };
