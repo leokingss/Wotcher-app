@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { mockLiveRooms, mockScheduledAuctions, sampleBidderNames, sampleChatLines, LiveRoom, ScheduledAuction } from "@/data/mockLive";
 
 export type FeedEvent =
@@ -13,6 +14,7 @@ interface LiveStore {
   placeBid: (roomId: string, amount: number, user?: { name: string; avatar: string }) => void;
   sendChat: (roomId: string, text: string, user?: { name: string; avatar: string }) => void;
   addRoom: (room: LiveRoom) => void;
+  refreshRooms: () => Promise<void>;
   scheduledAuctions: ScheduledAuction[];
   addScheduledAuction: (s: ScheduledAuction) => void;
 }
@@ -20,14 +22,61 @@ interface LiveStore {
 const Ctx = createContext<LiveStore | null>(null);
 
 const AV = (s: string) => `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(s)}`;
+export const HANGOUT_STALE_MS = 2 * 60 * 1000;
+const DEFAULT_HANGOUT_COVER = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=900&h=1200&fit=crop";
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
-  const [rooms, setRooms] = useState<LiveRoom[]>(mockLiveRooms);
+  const [demoRooms, setRooms] = useState<LiveRoom[]>(mockLiveRooms);
+  const [realRooms, setRealRooms] = useState<LiveRoom[]>([]);
+
+  // Real Hang Out rooms that members have opened (hosts refresh them while live).
+  const refreshRooms = useCallback(async () => {
+    const fresh = new Date(Date.now() - HANGOUT_STALE_MS).toISOString();
+    const { data } = await supabase
+      .from("live_rooms")
+      .select("id, host_id, title, cover_url, viewer_count, auto_join")
+      .eq("kind", "together")
+      .eq("status", "live")
+      .gt("updated_at", fresh)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    const rows = data ?? [];
+    const hostIds = [...new Set(rows.map((r) => r.host_id))];
+    const { data: hosts } = hostIds.length
+      ? await supabase.from("profile_directory").select("id, username, display_name, avatar_url").in("id", hostIds)
+      : { data: [] as any[] };
+    const hostMap = new Map((hosts ?? []).map((h: any) => [h.id, h]));
+    setRealRooms(rows.map((r) => {
+      const h: any = hostMap.get(r.host_id);
+      const name = h?.username ?? "member";
+      return {
+        id: r.id,
+        kind: "together" as const,
+        title: r.title,
+        host: { id: r.host_id, name, avatar: h?.avatar_url ?? AV(name) },
+        cover: r.cover_url ?? h?.avatar_url ?? DEFAULT_HANGOUT_COVER,
+        viewers: Math.max(1, r.viewer_count ?? 1),
+        bidders: 0,
+        endsAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        bidders_avatars: [],
+        autoJoin: r.auto_join,
+        real: true,
+      };
+    }));
+  }, []);
+
+  useEffect(() => {
+    refreshRooms();
+    const t = setInterval(refreshRooms, 30_000);
+    return () => clearInterval(t);
+  }, [refreshRooms]);
+
+  const rooms = useMemo(() => [...realRooms, ...demoRooms], [realRooms, demoRooms]);
   const [scheduledAuctions, setScheduledAuctions] = useState<ScheduledAuction[]>(mockScheduledAuctions);
   const [feed, setFeed] = useState<Record<string, FeedEvent[]>>({});
   const roomsRef = useRef(rooms);
-  roomsRef.current = rooms;
+  roomsRef.current = demoRooms;
 
   const pushEvent = useCallback((roomId: string, ev: FeedEvent) => {
     setFeed((prev) => {
@@ -98,9 +147,10 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     placeBid,
     sendChat,
     addRoom: (r) => setRooms((prev) => [r, ...prev]),
+    refreshRooms,
     scheduledAuctions,
     addScheduledAuction: (s) => setScheduledAuctions((prev) => [s, ...prev]),
-  }), [rooms, feed, placeBid, sendChat, scheduledAuctions]);
+  }), [rooms, feed, placeBid, sendChat, scheduledAuctions, refreshRooms]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 };

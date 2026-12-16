@@ -1,3 +1,5 @@
+import { reminderNotificationText } from "@/lib/auctionReminders";
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { MessageCircle, Video, Camera, Grid3X3, Trash2, Heart, HeartCrack, Play, Music, Loader2, Bell, UserPlus, AtSign, Gavel, Trophy, Tag, Sparkles, Clock, Gift, PartyPopper } from "lucide-react";
@@ -155,7 +157,7 @@ const ActivityView = () => {
   const hydrateComments = async (rows: CommentRow[]): Promise<CommentRow[]> => {
     const postIds = [...new Set(rows.map((c) => c.post_id))];
     if (postIds.length === 0) return rows;
-    const { data: previews } = await supabase.from("posts").select("id, image_url").in("id", postIds);
+    const { data: previews } = await signedQuery(supabase.from("posts").select("id, image_url").in("id", postIds));
     const map = new Map((previews ?? []).map((p: any) => [p.id, { image_url: p.image_url }]));
     return rows.map((c) => ({ ...c, postPreview: map.get(c.post_id) ?? null }));
   };
@@ -186,7 +188,7 @@ const ActivityView = () => {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100);
-    setNotifs((data ?? []) as any);
+    setNotifs((await signMediaDeep(data ?? [])) as any);
   }, [user]);
 
   useEffect(() => {
@@ -194,10 +196,10 @@ const ActivityView = () => {
     (async () => {
       setLoading(true);
       const [postsRes, commentsRes, commentsCount, videosRes] = await Promise.all([
-        supabase.from("posts").select("id, image_url, caption, media_type, created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
+        signedQuery(supabase.from("posts").select("id, image_url, caption, media_type, created_at").eq("user_id", user.id).order("created_at", { ascending: false })),
         supabase.from("comments").select("id, text, created_at, post_id").eq("user_id", user.id).order("created_at", { ascending: false }).range(0, COMMENTS_PAGE - 1),
         supabase.from("comments").select("id", { count: "exact", head: true }).eq("user_id", user.id),
-        supabase.from("videos").select("id, title, thumbnail_url, created_at, duration_seconds").eq("artist_id", user.id).order("created_at", { ascending: false }),
+        signedQuery(supabase.from("videos").select("id, title, thumbnail_url, created_at, duration_seconds").eq("artist_id", user.id).order("created_at", { ascending: false })),
       ]);
       setPosts((postsRes.data ?? []) as PostRow[]);
       const firstPage = (commentsRes.data ?? []) as CommentRow[];
@@ -491,7 +493,7 @@ const ActivityView = () => {
                             <button onClick={() => n.actor?.username && navigate(`/profile/${n.actor.username}`)} className="font-semibold hover:underline">
                               @{n.actor?.username ?? "someone"}
                             </button>{" "}
-                            <span className="text-muted-foreground">{actionText[n.type]}</span>
+                            <span className="text-muted-foreground">{n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before) : actionText[n.type]}</span>
                             {n.listing?.title && (
                               <span className="text-foreground font-medium"> · {n.listing.title}</span>
                             )}

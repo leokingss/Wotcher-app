@@ -1,8 +1,9 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useState } from "react";
 import { Gavel, Flame, Clock, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Listing } from "@/hooks/useListings";
-import { SAMPLE_AUCTIONS } from "@/hooks/useListings";
+import { SAMPLE_AUCTIONS, LISTING_WITH_IMAGE } from "@/hooks/useListings";
 import SaveButton from "@/components/SaveButton";
 import TimeLeft from "@/components/TimeLeft";
 import AuctionReminderButton from "@/components/AuctionReminderButton";
@@ -25,14 +26,14 @@ const AuctionsView = ({ onOpenListing }: Props) => {
     const nowIso = new Date().toISOString();
     supabase
       .from("listings")
-      .select("*, posts:post_id(image_url)")
+      .select(LISTING_WITH_IMAGE)
       .eq("status", "active")
       .eq("type", "auction")
       .gt("ends_at", nowIso)
       .order("ends_at", { ascending: true })
       .limit(60)
-      .then(({ data }) => {
-        const mapped = (data ?? []).map((l: any) => ({
+      .then(async ({ data }) => {
+        const mapped = (await signMediaDeep((data ?? []) as any[])).map((l: any) => ({
           ...l,
           image_url: l.posts?.image_url ?? null,
         })) as Listing[];

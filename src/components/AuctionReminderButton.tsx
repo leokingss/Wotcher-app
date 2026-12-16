@@ -1,29 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Bell, BellRing, Check } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "@/hooks/use-toast";
+import { useAuctionReminders } from "@/hooks/useAuctionReminders";
+import { REMINDER_PRESETS, canSetReminder, formatLead } from "@/lib/auctionReminders";
 
-const STORAGE_KEY = "auction-reminders-v1";
-
-// Minutes before ends_at
-const PRESETS: { label: string; minutes: number }[] = [
-  { label: "10 min", minutes: 10 },
-  { label: "15 min", minutes: 15 },
-  { label: "30 min", minutes: 30 },
-  { label: "1 hr", minutes: 60 },
-  { label: "2 hr", minutes: 120 },
-  { label: "6 hr", minutes: 360 },
-  { label: "12 hr", minutes: 720 },
-  { label: "1 day", minutes: 1440 },
-];
-
-type Store = Record<string, number>; // listingId -> reminder timestamp (ms)
-
-const readStore = (): Store => {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
-  catch { return {}; }
-};
-const writeStore = (s: Store) => localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+const PRESETS = REMINDER_PRESETS;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Props {
   listingId: string;
@@ -32,60 +16,49 @@ interface Props {
   className?: string;
 }
 
-const AuctionReminderButton = ({ listingId, title, endsAt, className }: Props) => {
+const AuctionReminderButton = ({ listingId, endsAt, className }: Props) => {
   const [open, setOpen] = useState(false);
-  const [remindAt, setRemindAt] = useState<number | null>(null);
+  const navigate = useNavigate();
+  const { signedIn, byListing, save, remove } = useAuctionReminders();
+  const reminder = byListing.get(listingId);
 
-  // Load existing reminder
-  useEffect(() => {
-    const store = readStore();
-    setRemindAt(store[listingId] ?? null);
-  }, [listingId]);
-
-  // Schedule in-session toast at the reminder time
-  useEffect(() => {
-    if (!remindAt) return;
-    const ms = remindAt - Date.now();
-    if (ms <= 0) return;
-    const t = setTimeout(() => {
-      toast({
-        title: "Auction ending soon",
-        description: `"${title}" is wrapping up — last chance to bid.`,
-      });
-    }, Math.min(ms, 2147483000)); // setTimeout cap
-    return () => clearTimeout(t);
-  }, [remindAt, title]);
-
-  const setReminder = (minutes: number) => {
-    if (!endsAt) return;
-    const ends = new Date(endsAt).getTime();
-    const when = ends - minutes * 60_000;
-    if (when <= Date.now()) {
-      toast({ title: "Too late", description: `Auction ends in less than ${minutes} minutes.` });
-      setOpen(false);
+  const setReminder = async (minutes: number) => {
+    setOpen(false);
+    if (!signedIn) {
+      toast({ title: "Sign in to set a reminder" });
+      navigate("/auth");
       return;
     }
-    const store = readStore();
-    store[listingId] = when;
-    writeStore(store);
-    setRemindAt(when);
-    setOpen(false);
-    toast({
-      title: "Reminder set",
-      description: `We'll ping you ${minutes < 60 ? `${minutes} min` : `${minutes / 60} hr`} before it ends.`,
-    });
+    if (!UUID_RE.test(listingId)) {
+      toast({ title: "Sample auction", description: "Reminders can be set on real auctions." });
+      return;
+    }
+    if (!canSetReminder(endsAt, minutes)) {
+      toast({ title: "Too late", description: `Auction ends in less than ${formatLead(minutes)}.` });
+      return;
+    }
+    try {
+      await save.mutateAsync({ listingId, minutes });
+      toast({
+        title: "Reminder set",
+        description: `We'll notify you ${formatLead(minutes)} before it ends.`,
+      });
+    } catch {
+      toast({ title: "Couldn't save the reminder", description: "Please try again." });
+    }
   };
 
-  const clearReminder = () => {
-    const store = readStore();
-    delete store[listingId];
-    writeStore(store);
-    setRemindAt(null);
+  const clearReminder = async () => {
     setOpen(false);
-    toast({ title: "Reminder removed" });
+    try {
+      await remove.mutateAsync(listingId);
+      toast({ title: "Reminder removed" });
+    } catch {
+      toast({ title: "Couldn't remove the reminder", description: "Please try again." });
+    }
   };
 
-  const active = remindAt != null && remindAt > Date.now();
+  const active = !!reminder && new Date(reminder.remind_at).getTime() > Date.now();
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -95,7 +68,7 @@ const AuctionReminderButton = ({ listingId, title, endsAt, className }: Props) =
           className={`neo-button-icon flex items-center justify-center ${
             active ? "!text-primary" : "text-white"
           } ${className ?? ""}`}
-          aria-label="Set bid reminder"
+          aria-label={active ? "Reminder set" : "Set bid reminder"}
         >
           {active ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
         </button>
@@ -111,14 +84,14 @@ const AuctionReminderButton = ({ listingId, title, endsAt, className }: Props) =
         </p>
         <div className="grid grid-cols-2 gap-1.5">
           {PRESETS.map((p) => {
-            const ends = endsAt ? new Date(endsAt).getTime() : 0;
-            const tooLate = ends - p.minutes * 60_000 <= Date.now();
+            const tooLate = !canSetReminder(endsAt, p.minutes);
+            const chosen = active && reminder?.minutes_before === p.minutes;
             return (
               <button
                 key={p.minutes}
                 disabled={tooLate}
                 onClick={() => setReminder(p.minutes)}
-                className="text-xs font-medium py-2 rounded-xl neo-button-icon disabled:opacity-30 disabled:cursor-not-allowed hover:!text-primary transition-colors"
+                className={`text-xs font-medium py-2 rounded-xl neo-button-icon disabled:opacity-30 disabled:cursor-not-allowed hover:!text-primary transition-colors ${chosen ? "!text-primary" : ""}`}
               >
                 {p.label}
               </button>

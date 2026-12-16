@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
@@ -57,9 +58,9 @@ export const useStoryHighlights = (userId: string | undefined | null) => {
         .select("*")
         .in("highlight_id", ids)
         .order("position", { ascending: true });
-      items = data ?? [];
+      items = await signMediaDeep(data ?? []);
     }
-    const grouped: StoryHighlight[] = (hs ?? []).map((h: any) => ({
+    const grouped: StoryHighlight[] = (await signMediaDeep((hs ?? []) as any[])).map((h: any) => ({
       ...h,
       items: items.filter((it) => it.highlight_id === h.id),
     }));

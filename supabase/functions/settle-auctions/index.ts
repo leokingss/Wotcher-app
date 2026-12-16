@@ -20,7 +20,12 @@ Deno.serve(async (req) => {
   const inOneHour = new Date(Date.now() + 60 * 60 * 1000).toISOString();
   const inOneHourMinusMin = new Date(Date.now() + 59 * 60 * 1000).toISOString();
 
-  const result = { settled_sold: 0, settled_ended: 0, ending_soon_notified: 0 };
+  const result = { settled_sold: 0, settled_ended: 0, ending_soon_notified: 0, reminders_sent: 0 };
+
+  // 0. Deliver member-set auction reminders that are due
+  const { data: reminded, error: remErr } = await supabase.rpc("deliver_due_auction_reminders");
+  if (remErr) console.error("reminders failed", remErr.message);
+  else result.reminders_sent = Number(reminded ?? 0);
 
   // 1. Find expired active auctions
   const { data: expired, error: exErr } = await supabase

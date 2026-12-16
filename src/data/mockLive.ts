@@ -24,6 +24,7 @@ export interface LiveRoom {
   item?: LiveItem; // present for auctions
   bidders_avatars: string[];
   autoJoin?: boolean; // for together/hangout rooms
+  real?: boolean; // a real room saved in the backend (not demo data)
   description?: string; // optional; required to appear in search
   country?: { code: string; name: string; flag: string };
 }
@@ -111,18 +112,6 @@ export const mockLiveRooms: LiveRoom[] = [
     endsAt: new Date(Date.now() + 45 * 60 * 1000).toISOString(),
     bidders_avatars: [],
     country: { code: "JP", name: "Tokyo, Japan", flag: "🇯🇵" },
-  },
-  {
-    id: "live-4",
-    kind: "together",
-    title: "Live Together: Pink Floyd — DSOTM",
-    host: { id: "iris", name: "Iris", avatar: AV("iris") },
-    cover: COVERS[3],
-    viewers: 98,
-    bidders: 0,
-    endsAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
-    bidders_avatars: [],
-    country: { code: "DE", name: "Berlin, Germany", flag: "🇩🇪" },
   },
   {
     id: "live-5",

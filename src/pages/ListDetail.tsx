@@ -1,10 +1,11 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Globe, Lock, Users, Trash2, Bookmark, Gavel, Tag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useSavedLists, SavedList, SavedItem, ListVisibility } from "@/hooks/useSavedLists";
-import { Listing } from "@/hooks/useListings";
+import { Listing, LISTING_WITH_IMAGE } from "@/hooks/useListings";
 import ListingDialog from "@/components/ListingDialog";
 import EmptyState from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -43,10 +44,10 @@ const ListDetail = () => {
 
       const [pRes, lRes] = await Promise.all([
         postIds.length
-          ? supabase.from("posts").select("id, image_url, caption").in("id", postIds)
+          ? signedQuery(supabase.from("posts").select("id, image_url, caption").in("id", postIds))
           : Promise.resolve({ data: [] as any[] }),
         listingIds.length
-          ? supabase.from("listings").select("*, posts:post_id(image_url)").in("id", listingIds)
+          ? signedQuery(supabase.from("listings").select(LISTING_WITH_IMAGE).in("id", listingIds))
           : Promise.resolve({ data: [] as any[] }),
       ]);
       setPosts(pRes.data ?? []);

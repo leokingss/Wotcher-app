@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
@@ -28,12 +29,13 @@ export const useMyTop10 = (): { songs: PlaylistItem[]; loading: boolean } => {
 
     const load = async () => {
       setLoading(true);
-      const { data } = await supabase
+      const { data: rawSaves } = await supabase
         .from("track_saves")
         .select("top10_rank, tracks:track_id ( id, title, cover_url, duration_seconds, artist_id, profiles:artist_id ( username, display_name ) )")
         .eq("user_id", user.id)
         .not("top10_rank", "is", null)
         .order("top10_rank", { ascending: true });
+      const data = await signMediaDeep((rawSaves ?? []) as any[]);
       if (cancelled) return;
       const items: PlaylistItem[] = (data ?? [])
         .filter((r: any) => r.tracks)

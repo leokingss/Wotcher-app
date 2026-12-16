@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bookmark, Heart, Clock, ArrowDownAZ } from "lucide-react";
@@ -64,7 +65,7 @@ const SavedPostsView = () => {
       });
       const ids = [...latestAdded.keys()];
       const [{ data: postRows }, { data: reactions }] = await Promise.all([
-        supabase.from("posts").select("id, image_url, caption, media_type, created_at").in("id", ids),
+        signedQuery(supabase.from("posts").select("id, image_url, caption, media_type, created_at").in("id", ids)),
         supabase.from("post_reactions").select("post_id, reaction").in("post_id", ids),
       ]);
       const likeCounts: Record<string, number> = {};

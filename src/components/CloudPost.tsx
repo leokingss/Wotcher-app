@@ -10,7 +10,7 @@ import ListingBar from "./ListingBar";
 import { LocationLabel } from "./LocationLabel";
 import { CIRCLE_THEMES } from "@/lib/circleTheme";
 import { FeedPost, togglePostReaction } from "@/hooks/usePosts";
-import { Listing } from "@/hooks/useListings";
+import { Listing, LISTING_COLUMNS } from "@/hooks/useListings";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -40,7 +40,7 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
     let active = true;
     supabase
       .from("listings")
-      .select("*")
+      .select(LISTING_COLUMNS)
       .eq("post_id", post.id)
       .in("status", ["active", "sold", "ended"])
       .order("created_at", { ascending: false })

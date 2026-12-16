@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
@@ -68,7 +69,8 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
       q = q.limit(50);
     }
 
-    const { data: postRows } = await q;
+    const { data: rawPostRows } = await q;
+    const postRows = rawPostRows ? await signMediaDeep(rawPostRows) : rawPostRows;
     if (!postRows) {
       setPosts([]);
       setLoading(false);

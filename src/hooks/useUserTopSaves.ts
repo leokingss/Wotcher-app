@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { FeaturedSong } from "@/data/mockProfile";
@@ -15,13 +16,14 @@ export const useUserTopSaves = (userId?: string | null, limit = 2): FeaturedSong
     if (!userId) { setSongs([]); return; }
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
+      const { data: rawSaves } = await supabase
         .from("track_saves")
         .select("top10_rank, tracks:track_id ( id, title, audio_url, cover_url, artist_id, profiles:artist_id ( username, display_name ) )")
         .eq("user_id", userId)
         .not("top10_rank", "is", null)
         .order("top10_rank", { ascending: true })
         .limit(limit);
+      const data = await signMediaDeep((rawSaves ?? []) as any[]);
       if (cancelled) return;
       const items: FeaturedSong[] = (data ?? [])
         .filter((r: any) => r.tracks)

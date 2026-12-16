@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -56,7 +57,7 @@ export const SavedListsProvider = ({ children }: { children: ReactNode }) => {
       .select("*")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: false });
-    const myL = (lists ?? []) as SavedList[];
+    const myL = (await signMediaDeep(lists ?? [])) as SavedList[];
     setMyLists(myL);
 
     if (myL.length > 0) {

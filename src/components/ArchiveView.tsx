@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Archive, Heart, ArchiveRestore } from "lucide-react";
@@ -64,11 +65,11 @@ const ArchiveView = () => {
         return;
       }
       const [{ data: postRows }, { data: reactions }] = await Promise.all([
-        supabase
+        signedQuery(supabase
           .from("posts")
           .select("id, image_url, caption, media_type, created_at")
           .in("id", ids)
-          .eq("user_id", user.id),
+          .eq("user_id", user.id)),
         supabase.from("post_reactions").select("post_id, reaction").in("post_id", ids),
       ]);
       const likeCounts: Record<string, number> = {};

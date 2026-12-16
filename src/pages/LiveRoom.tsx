@@ -11,6 +11,7 @@ import { useWallet } from "@/hooks/useWallet";
 import { toast } from "sonner";
 
 const QUICK_BIDS = [5, 10, 25];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const LiveRoom = () => {
   const { id = "" } = useParams();
@@ -46,6 +47,10 @@ const LiveRoom = () => {
     return null;
   }, [events, room?.item?.topBidderId]);
 
+  if (UUID_RE.test(id)) {
+    return <HangOutRoom roomId={id} />;
+  }
+
   if (!room) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 p-6">
@@ -57,9 +62,6 @@ const LiveRoom = () => {
     );
   }
 
-  if (room.kind === "together") {
-    return <HangOutRoom room={room} />;
-  }
 
   if (!room.item) {
     return (

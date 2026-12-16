@@ -1,7 +1,8 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useState } from "react";
 import { Gavel, Tag, Clock, Sparkles, Users, Star, ShoppingBag, Bookmark } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Listing } from "@/hooks/useListings";
+import { Listing, LISTING_WITH_IMAGE } from "@/hooks/useListings";
 import TimeLeft from "@/components/TimeLeft";
 import { useAuth } from "@/hooks/useAuth";
 import { useSavedLists } from "@/hooks/useSavedLists";
@@ -70,22 +71,22 @@ const ShopView = ({ onOpenListing }: Props) => {
     // Ending soon
     supabase
       .from("listings")
-      .select("*, posts:post_id(image_url)")
+      .select(LISTING_WITH_IMAGE)
       .eq("status", "active")
       .eq("type", "auction")
       .gt("ends_at", nowIso)
       .order("ends_at", { ascending: true })
       .limit(10)
-      .then(({ data }) => setEndingSoon({ loading: false, data: mapImg(data ?? []) }));
+      .then(async ({ data }) => setEndingSoon({ loading: false, data: mapImg(await signMediaDeep((data ?? []) as any[])) }));
 
     // Just listed
     supabase
       .from("listings")
-      .select("*, posts:post_id(image_url)")
+      .select(LISTING_WITH_IMAGE)
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .limit(10)
-      .then(({ data }) => setJustListed({ loading: false, data: mapImg(data ?? []) }));
+      .then(async ({ data }) => setJustListed({ loading: false, data: mapImg(await signMediaDeep((data ?? []) as any[])) }));
 
     // Featured sellers
     (async () => {
@@ -144,12 +145,12 @@ const ShopView = ({ onOpenListing }: Props) => {
       }
       const { data } = await supabase
         .from("listings")
-        .select("*, posts:post_id(image_url)")
+        .select(LISTING_WITH_IMAGE)
         .eq("status", "active")
         .in("seller_id", followingIds)
         .order("created_at", { ascending: false })
         .limit(10);
-      setFromFollowing({ loading: false, data: mapImg(data ?? []) });
+      setFromFollowing({ loading: false, data: mapImg(await signMediaDeep((data ?? []) as any[])) });
     })();
   }, [user?.id]);
 
@@ -162,10 +163,10 @@ const ShopView = ({ onOpenListing }: Props) => {
     (async () => {
       const { data } = await supabase
         .from("listings")
-        .select("*, posts:post_id(image_url)")
+        .select(LISTING_WITH_IMAGE)
         .in("id", Array.from(savedListingIds))
         .order("created_at", { ascending: false });
-      setSaved({ loading: false, data: mapImg(data ?? []) });
+      setSaved({ loading: false, data: mapImg(await signMediaDeep((data ?? []) as any[])) });
     })();
   }, [user?.id, savedLoaded, savedListingIds]);
 
@@ -181,7 +182,7 @@ const ShopView = ({ onOpenListing }: Props) => {
       // Candidate pool: recent active listings
       const { data: candidatesRaw } = await supabase
         .from("listings")
-        .select("*, posts:post_id(image_url)")
+        .select(LISTING_WITH_IMAGE)
         .eq("status", "active")
         .neq("seller_id", user.id)
         .order("created_at", { ascending: false })

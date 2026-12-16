@@ -1,3 +1,4 @@
+import { reminderNotificationText } from "@/lib/auctionReminders";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -155,7 +156,7 @@ export const useNotificationToasts = () => {
           }
 
           const Icon = typeIcon[n.type] ?? Bell;
-          const action = actionText[n.type] ?? "new activity";
+          const action = (n as any).metadata?.reminder ? reminderNotificationText((n as any).metadata.minutes_before) : actionText[n.type] ?? "new activity";
           const isMessage = n.type === "message";
           const preview: string | undefined = n.metadata?.preview;
 

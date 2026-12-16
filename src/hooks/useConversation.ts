@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -29,7 +30,7 @@ export const useConversation = (conversationId: string | undefined) => {
       .eq("conversation_id", conversationId)
       .order("created_at", { ascending: true })
       .limit(200);
-    setMessages((msgs ?? []) as any);
+    setMessages((await signMediaDeep(msgs ?? [])) as any);
     seenIds.current = new Set((msgs ?? []).map((m: any) => m.id));
 
     const { data: parts } = await supabase
@@ -57,7 +58,7 @@ export const useConversation = (conversationId: string | undefined) => {
           const m = payload.new as DMMessage;
           if (seenIds.current.has(m.id)) return;
           seenIds.current.add(m.id);
-          setMessages((prev) => [...prev, m]);
+          signMediaDeep(m).then((signed) => setMessages((prev) => [...prev, signed]));
           if (user && m.sender_id !== user.id) {
             supabase.from("conversation_participants")
               .update({ last_read_at: new Date().toISOString() })

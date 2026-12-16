@@ -1,3 +1,5 @@
+import { reminderNotificationText } from "@/lib/auctionReminders";
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useState } from "react";
 import BottomNav from "@/components/BottomNav";
 import { supabase } from "@/integrations/supabase/client";
@@ -103,7 +105,7 @@ const Activity = () => {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(100);
-    setNotifs((data ?? []) as any);
+    setNotifs((await signMediaDeep(data ?? [])) as any);
   };
 
   const markAllRead = async () => {
@@ -319,7 +321,7 @@ const Activity = () => {
                             <button onClick={() => n.actor?.username && navigate(`/profile/${n.actor.username}`)} className="font-semibold hover:underline">
                               @{n.actor?.username ?? "someone"}
                             </button>{" "}
-                            <span className="text-muted-foreground">{actionText[n.type]}</span>
+                            <span className="text-muted-foreground">{n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before) : actionText[n.type]}</span>
                             {n.listing?.title && (
                               <span className="text-foreground font-medium"> · {n.listing.title}</span>
                             )}

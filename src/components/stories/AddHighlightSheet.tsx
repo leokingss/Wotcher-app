@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState } from "react";
 import { X, Check, Image as ImageIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,7 +40,7 @@ const AddHighlightSheet = ({ open, onOpenChange, preselectedHighlightId }: Props
         .eq("user_id", user.id)
         .gt("expires_at", new Date().toISOString())
         .order("created_at", { ascending: true });
-      setActive((data ?? []) as any);
+      setActive((await signMediaDeep(data ?? [])) as any);
     })();
   }, [open, user, preselectedHighlightId]);
 

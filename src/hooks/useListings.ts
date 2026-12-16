@@ -1,8 +1,15 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export type ListingType = "fixed" | "auction";
 export type ListingStatus = "active" | "sold" | "ended" | "cancelled";
+
+/** Listing fields the app may read; buyer delivery details are never requested here. */
+export const LISTING_COLUMNS =
+  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id";
+export const LISTING_WITH_IMAGE =
+  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id, posts:post_id(image_url)";
 
 export interface Listing {
   id: string;
@@ -120,7 +127,7 @@ export const useListingsByPosts = (postIds: string[]) => {
     if (postIds.length === 0) { setMap({}); return; }
     const { data } = await supabase
       .from("listings")
-      .select("*")
+      .select(LISTING_COLUMNS)
       .in("post_id", postIds)
       .eq("status", "active");
     const next: Record<string, Listing> = {};
@@ -142,10 +149,10 @@ export const useSellerListings = (sellerId?: string | null) => {
     setLoading(true);
     const { data } = await supabase
       .from("listings")
-      .select("*, posts:post_id(image_url)")
+      .select(LISTING_WITH_IMAGE)
       .eq("seller_id", sellerId)
       .order("created_at", { ascending: false });
-    const rows = (data ?? []).map((l: any) => ({ ...l, image_url: l.posts?.image_url ?? null })) as Listing[];
+    const rows = (await signMediaDeep((data ?? []) as any[])).map((l: any) => ({ ...l, image_url: l.posts?.image_url ?? null })) as Listing[];
     setListings(rows);
     setLoading(false);
   }, [sellerId]);
@@ -172,7 +179,7 @@ export const useListing = (listingId?: string | null) => {
     }
     setLoading(true);
     const [{ data: l }, { data: b }] = await Promise.all([
-      supabase.from("listings").select("*").eq("id", listingId).maybeSingle(),
+      supabase.from("listings").select(LISTING_COLUMNS).eq("id", listingId).maybeSingle(),
       supabase
         .from("bids")
         .select("id, listing_id, bidder_id, amount, created_at")

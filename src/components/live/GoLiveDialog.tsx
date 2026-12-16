@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Radio, X, Gavel, Headphones, Users, ChevronLeft, Lock, Unlock, Camera, Clock } from "lucide-react";
 import { useLive } from "@/hooks/useLiveStore";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { LiveKind } from "@/data/mockLive";
 
@@ -41,7 +42,7 @@ const TYPES: TypeOption[] = [
 ];
 
 const GoLiveDialog = ({ open, onOpenChange }: Props) => {
-  const { addRoom, addScheduledAuction } = useLive();
+  const { addRoom, addScheduledAuction, refreshRooms } = useLive();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [kind, setKind] = useState<LiveKind | null>(null);
@@ -88,8 +89,29 @@ const GoLiveDialog = ({ open, onOpenChange }: Props) => {
     setItemImage(URL.createObjectURL(f));
   };
 
-  const start = () => {
+  const start = async () => {
     if (!kind) return;
+    // Hang Out is a real room: other members connect by camera and microphone.
+    if (kind === "together") {
+      if (!user) {
+        toast.error("Sign in to start a Hang Out");
+        navigate("/auth");
+        return;
+      }
+      const { data, error } = await supabase
+        .from("live_rooms")
+        .insert({ host_id: user.id, kind: "together", title: title.trim() || "Hang Out", auto_join: autoJoin })
+        .select("id")
+        .single();
+      if (error || !data) {
+        toast.error("Couldn't start the Hang Out. Please try again.");
+        return;
+      }
+      handleClose(false);
+      refreshRooms();
+      navigate(`/live/${data.id}`);
+      return;
+    }
     if (kind !== "together" && !title.trim()) {
       toast.error("Add a stream title");
       return;

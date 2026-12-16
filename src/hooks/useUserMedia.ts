@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { FeaturedSong, PlaylistItem, VideoItem } from "@/data/mockProfile";
@@ -37,7 +38,7 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
     let cancelled = false;
     setLoading(true);
     (async () => {
-      const [{ data: tracks }, { data: vids }] = await Promise.all([
+      const [{ data: rawTracks }, { data: rawVids }] = await Promise.all([
         supabase
           .from("tracks")
           .select("id, title, audio_url, cover_url, duration_seconds, release_type, created_at")
@@ -49,6 +50,8 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
           .eq("artist_id", userId)
           .order("created_at", { ascending: false }),
       ]);
+      const tracks = await signMediaDeep(rawTracks ?? []);
+      const vids = await signMediaDeep(rawVids ?? []);
       if (cancelled) return;
 
       const name = artistName ?? "Artist";

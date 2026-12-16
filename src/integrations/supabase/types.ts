@@ -134,6 +134,59 @@ export type Database = {
           },
         ]
       }
+      auction_reminders: {
+        Row: {
+          created_at: string
+          id: string
+          listing_id: string
+          minutes_before: number
+          remind_at: string
+          sent_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          listing_id: string
+          minutes_before: number
+          remind_at: string
+          sent_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          listing_id?: string
+          minutes_before?: number
+          remind_at?: string
+          sent_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_reminders_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auction_reminders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "auction_reminders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bidder_registrations: {
         Row: {
           address_line1: string
@@ -1218,8 +1271,123 @@ export type Database = {
           },
         ]
       }
+      live_room_guests: {
+        Row: {
+          created_at: string
+          room_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          room_id: string
+          status: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          room_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_room_guests_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "live_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_room_guests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_room_guests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_room_signals: {
+        Row: {
+          created_at: string
+          from_user: string
+          id: number
+          kind: string
+          payload: NonNullable<Json>
+          room_id: string
+          to_user: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          from_user: string
+          id?: never
+          kind: string
+          payload?: NonNullable<Json>
+          room_id: string
+          to_user: string
+        }
+        Update: {
+          created_at?: string
+          from_user?: string
+          id?: never
+          kind?: string
+          payload?: NonNullable<Json>
+          room_id?: string
+          to_user?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_room_signals_from_user_fkey"
+            columns: ["from_user"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_room_signals_from_user_fkey"
+            columns: ["from_user"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_room_signals_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "live_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_room_signals_to_user_fkey"
+            columns: ["to_user"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_room_signals_to_user_fkey"
+            columns: ["to_user"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       live_rooms: {
         Row: {
+          auto_join: boolean
           bidder_count: number
           cover_url: string | null
           created_at: string
@@ -1237,6 +1405,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          auto_join?: boolean
           bidder_count?: number
           cover_url?: string | null
           created_at?: string
@@ -1253,6 +1422,7 @@ export type Database = {
           viewer_count?: number
         }
         Update: {
+          auto_join?: boolean
           bidder_count?: number
           cover_url?: string | null
           created_at?: string
@@ -3464,6 +3634,7 @@ export type Database = {
         Args: { _list: string; _viewer: string }
         Returns: boolean
       }
+      can_view_media_object: { Args: { _name: string }; Returns: boolean }
       claim_invite: {
         Args: { _code: string }
         Returns: {
@@ -3573,6 +3744,10 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
+      deliver_due_auction_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       email_queue_dispatch: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -3627,6 +3802,14 @@ export type Database = {
         Args: { _cid: string; _uid: string }
         Returns: boolean
       }
+      is_hangout_host: {
+        Args: { _room: string; _user: string }
+        Returns: boolean
+      }
+      is_hangout_participant: {
+        Args: { _room: string; _user: string }
+        Returns: boolean
+      }
       is_in_circle: {
         Args: {
           _circle: Database["public"]["Enums"]["friend_circle"]
@@ -3641,6 +3824,7 @@ export type Database = {
       }
       is_seller_suspended: { Args: { _user_id: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      leave_hangout: { Args: { _room: string }; Returns: undefined }
       lift_seller_suspension: {
         Args: { _notes: string; _suspension_id: string }
         Returns: {
@@ -3828,6 +4012,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      media_ref_matches: {
+        Args: { _name: string; _url: string }
+        Returns: boolean
+      }
       move_to_dlq: {
         Args: {
           dlq_name: string
@@ -3913,6 +4101,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      remove_hangout_guest: {
+        Args: { _room: string; _user: string }
+        Returns: undefined
+      }
       remove_listing: {
         Args: { _listing_id: string; _reason: string }
         Returns: {
@@ -3944,6 +4136,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      request_hangout_seat: { Args: { _room: string }; Returns: string }
       resolve_report: {
         Args: {
           _notes: string
@@ -3973,6 +4166,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      respond_hangout_request: {
+        Args: { _approve: boolean; _room: string; _user: string }
+        Returns: string
       }
       revoke_invite: {
         Args: { _invite_id: string }

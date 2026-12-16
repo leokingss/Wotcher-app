@@ -1,3 +1,4 @@
+import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
@@ -50,7 +51,7 @@ export const useStories = () => {
       )
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: true });
-    setRows((data ?? []) as any);
+    setRows((await signMediaDeep(data ?? [])) as any);
     setLoading(false);
   }, []);
 
