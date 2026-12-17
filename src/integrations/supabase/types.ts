@@ -3951,6 +3951,7 @@ export type Database = {
         Args: { _room: string; _user: string }
         Returns: boolean
       }
+      is_hangout_open: { Args: { _room: string }; Returns: boolean }
       is_hangout_participant: {
         Args: { _room: string; _user: string }
         Returns: boolean

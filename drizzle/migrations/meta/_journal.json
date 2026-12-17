@@ -134,6 +134,34 @@
       "when": 1797520665022,
       "tag": "0018_scope_locations_and_live_rooms_read",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797520796301,
+      "tag": "0019_scope_reactions_reviews_payout_settings_and_file_listing",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797520825163,
+      "tag": "0020_group_buys_follow_listing_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797520897709,
+      "tag": "0021_hide_guest_lists_of_ended_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797520923953,
+      "tag": "0022_fix_guest_list_rule_recursion",
+      "breakpoints": true
     }
   ]
 }
