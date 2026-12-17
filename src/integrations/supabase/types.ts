@@ -2636,6 +2636,91 @@ export type Database = {
         }
         Relationships: []
       }
+      seller_verifications: {
+        Row: {
+          address_line1: string
+          address_line2: string | null
+          city: string
+          country: string
+          created_at: string
+          date_of_birth: string
+          id: string
+          id_document_back_path: string | null
+          id_document_path: string
+          legal_name: string
+          phone: string
+          postal_code: string
+          proof_of_address_path: string
+          region: string | null
+          reviewed_at: string | null
+          reviewer_id: string | null
+          reviewer_notes: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address_line1: string
+          address_line2?: string | null
+          city: string
+          country: string
+          created_at?: string
+          date_of_birth: string
+          id?: string
+          id_document_back_path?: string | null
+          id_document_path: string
+          legal_name: string
+          phone: string
+          postal_code: string
+          proof_of_address_path: string
+          region?: string | null
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          reviewer_notes?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address_line1?: string
+          address_line2?: string | null
+          city?: string
+          country?: string
+          created_at?: string
+          date_of_birth?: string
+          id?: string
+          id_document_back_path?: string | null
+          id_document_path?: string
+          legal_name?: string
+          phone?: string
+          postal_code?: string
+          proof_of_address_path?: string
+          region?: string | null
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          reviewer_notes?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_verifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_verifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seller_warnings: {
         Row: {
           acknowledged_at: string | null
@@ -3688,6 +3773,7 @@ export type Database = {
         }[]
       }
       can_bid: { Args: { _amount: number; _user_id: string }; Returns: boolean }
+      can_list_items: { Args: { _user_id: string }; Returns: boolean }
       can_view_drop_media_object: { Args: { _name: string }; Returns: boolean }
       can_view_list: {
         Args: { _list: string; _viewer: string }
@@ -4283,6 +4369,37 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      review_seller_verification: {
+        Args: { _approve: boolean; _notes: string; _verification_id: string }
+        Returns: {
+          address_line1: string
+          address_line2: string | null
+          city: string
+          country: string
+          created_at: string
+          date_of_birth: string
+          id: string
+          id_document_back_path: string | null
+          id_document_path: string
+          legal_name: string
+          phone: string
+          postal_code: string
+          proof_of_address_path: string
+          region: string | null
+          reviewed_at: string | null
+          reviewer_id: string | null
+          reviewer_notes: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "seller_verifications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       revoke_invite: {
         Args: { _invite_id: string }
         Returns: {
@@ -4365,6 +4482,50 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "bidder_registrations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      submit_seller_verification: {
+        Args: {
+          _address_line1: string
+          _address_line2: string
+          _city: string
+          _country: string
+          _date_of_birth: string
+          _id_document_back_path: string
+          _id_document_path: string
+          _legal_name: string
+          _phone: string
+          _postal_code: string
+          _proof_of_address_path: string
+          _region: string
+        }
+        Returns: {
+          address_line1: string
+          address_line2: string | null
+          city: string
+          country: string
+          created_at: string
+          date_of_birth: string
+          id: string
+          id_document_back_path: string | null
+          id_document_path: string
+          legal_name: string
+          phone: string
+          postal_code: string
+          proof_of_address_path: string
+          region: string | null
+          reviewed_at: string | null
+          reviewer_id: string | null
+          reviewer_notes: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "seller_verifications"
           isOneToOne: true
           isSetofReturn: false
         }

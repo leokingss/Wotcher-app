@@ -56,3 +56,13 @@ export function earningLabel(o: EarningOrder): string {
 
 export const formatCents = (cents: number) =>
   `$${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export type PayoutGroup = "pending" | "history" | "none";
+
+/** Paid sales still on their way to the seller are pending payouts; released ones are history. */
+export function payoutGroup(o: EarningOrder): PayoutGroup {
+  const stage = earningStage(o);
+  if (stage === "paid_out") return "history";
+  if (stage === "awaiting_payment" || stage === "refunded" || stage === "cancelled") return "none";
+  return "pending";
+}

@@ -156,6 +156,15 @@ const HeaderDropdown = ({ activeTab, onTabChange }: HeaderDropdownProps) => {
                     <ShieldCheck className="w-5 h-5 text-primary" />
                   </button>
                 )}
+                {isAdmin && (
+                  <button
+                    onClick={() => { setIsOpen(false); navigate("/admin/seller-verification"); }}
+                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl neo-button-inset hover:text-primary transition-all"
+                  >
+                    <span>Review sellers</span>
+                    <ShieldCheck className="w-5 h-5 text-primary" />
+                  </button>
+                )}
                 <button
                   onClick={() => { setIsOpen(false); navigate("/orders"); }}
                   className="w-full flex items-center justify-between px-4 py-3 rounded-xl neo-button-inset hover:text-primary transition-all"

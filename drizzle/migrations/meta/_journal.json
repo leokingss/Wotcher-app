@@ -120,6 +120,13 @@
       "when": 1797519041064,
       "tag": "0016_message_listing_ref",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797519663864,
+      "tag": "0017_seller_verifications",
+      "breakpoints": true
     }
   ]
 }

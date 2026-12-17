@@ -10,6 +10,7 @@ const NAV = [
   { to: "/admin/orders", label: "Orders & Payouts", icon: Wallet },
   { to: "/admin/sellers", label: "Sellers", icon: Users },
   { to: "/admin/bidders", label: "Buyer verification", icon: ShieldAlert },
+  { to: "/admin/seller-verification", label: "Seller verification", icon: ShieldAlert },
   { to: "/admin/emails", label: "Emails", icon: Mail },
 ];
 

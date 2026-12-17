@@ -3,7 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
-import { SellerEarnings } from "@/components/payouts/SellerEarnings";
+import { Link } from "react-router-dom";
+import { PayoutLedger } from "@/components/payouts/PayoutLedger";
+import { useSellerAccess } from "@/hooks/useSellerAccess";
+import { SELLER_VERIFICATION_COPY, sellerVerificationState } from "@/lib/sellerVerification";
 import { getStripeEnvironment, paymentsConfigured, PAYOUTS_CLOSED_MESSAGE } from "@/lib/stripe";
 import {
   Loader2,
@@ -39,6 +42,8 @@ const SellerPayouts = () => {
   const [unavailable, setUnavailable] = useState(false);
   const [bankUnavailable, setBankUnavailable] = useState(false);
   const [closed, setClosed] = useState(false);
+  const access = useSellerAccess(user?.id);
+  const verification = sellerVerificationState(access.data?.verification);
 
   const refresh = async () => {
     // Payments switched off: nothing to ask, just show the notice and earnings.
@@ -113,11 +118,25 @@ const SellerPayouts = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground p-6 max-w-2xl mx-auto pb-24">
-      <h1 className="text-2xl font-bold mb-2">Seller payouts</h1>
+      <Link to="/seller" className="text-sm text-primary font-semibold" data-testid="back-to-dashboard">← Seller dashboard</Link>
+      <h1 className="text-2xl font-bold mb-2 mt-2">Seller payouts</h1>
       <p className="text-muted-foreground mb-6">
-        Two quick steps to start selling: confirm your identity, then connect a bank.
+        Your balance, the payouts still to come and the ones already sent.
         Wotchers keeps 12% of each sale; the rest is sent to your bank account.
       </p>
+
+      <div className="p-5 rounded-xl border bg-card mb-4 text-sm" data-testid="payouts-verification">
+        <div className="font-semibold mb-1">Seller verification</div>
+        <p className="text-muted-foreground">
+          <span className="text-foreground font-medium" data-testid="payouts-verification-status">{SELLER_VERIFICATION_COPY[verification].label}</span>
+          {" — "}{SELLER_VERIFICATION_COPY[verification].detail}
+        </p>
+        {SELLER_VERIFICATION_COPY[verification].action && (
+          <Link to="/seller-verification" className="text-primary font-semibold inline-block mt-2">{SELLER_VERIFICATION_COPY[verification].action}</Link>
+        )}
+      </div>
+
+      <h2 className="text-lg font-semibold mb-2">Bank account</h2>
 
       {unavailable && !loading && (
         <div className="flex items-start gap-2 text-sm text-yellow-500 mb-4" data-testid="payouts-unavailable">
@@ -234,7 +253,7 @@ const SellerPayouts = () => {
         </div>
       )}
 
-      {user && <SellerEarnings userId={user.id} accountReady={payoutsReady} />}
+      {user && <div className="mt-8"><PayoutLedger userId={user.id} /></div>}
     </div>
   );
 };

@@ -9,9 +9,12 @@
 - [ ] Owner to disconnect the test payments account in the Payments tab (only they can).
 - [ ] Real seller payouts (owner asked 17 Dec 2026): waits on the owner claiming the Stripe account, completing go-live and switching on seller payouts (Connect); then test bank setup and a payout end to end.
 - [x] Shop feed (Search → Shop): newest buy-now items with all their photos, price and a Buy now button; posts keep up to 10 photos.
-- [x] Who may list items: the owner kept the bank-account rule, so listing opens once payments are added.
+- [x] Who may list items: approved sellers (replaced the bank-account rule on 17 Dec 2026).
 - [x] Marketplace page (/marketplace, opened from Search → Shop): all items and auctions, filtered by category, price range and kind of sale; sellers pick a category when listing. Buy-now prices and auction bids appear side by side, with new bids updating without a reload.
 - [x] Buyer profile (menu → Buyer profile): name and contact, verification status, delivery address, and bids, purchases and saved items. Verification is needed for auction bidding only (owner's choice) and always waits for staff review.
 - [x] Buyer verification reviewer: the owner's L Kings account has admin rights; staff reach the review screen from menu → Review buyers. Approve and reject checked on the screen.
 - [x] Seller dashboard (/seller, from the menu and Search → Shop): list an item, see bids per auction, mark paid sales as sent, see earnings. Buyer confirms delivery (owner confirmed).
 - [x] Buyer–seller chat: Message seller on items and orders opens the private chat with the item attached to the first message.
+- [x] Seller verification (documents, staff review) now unlocks listing without a bank account (owner's choice); enforced in the database. Review screen at menu → Review sellers.
+- [x] Seller payouts screen: verification status, bank connection, balance, pending payouts and payout history, linked with the Seller dashboard.
+- [ ] Owner to name a second reviewer account, which then approves the owner's own seller verification (nobody can review their own).

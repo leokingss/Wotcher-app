@@ -10,7 +10,8 @@ import { formatItemPrice } from "@/lib/shopFeed";
 import { earningLabel, formatCents } from "@/lib/sellerEarnings";
 import { ITEM_STATE_LABEL, itemState, parseDashboardTab, saleStep, showsInShop, type DashboardTab } from "@/lib/sellerDashboard";
 import { formatAuctionTime } from "@/lib/auctionSchedule";
-import { paymentsConfigured } from "@/lib/stripe";
+import { useSellerAccess } from "@/hooks/useSellerAccess";
+import { SELLER_VERIFICATION_COPY, sellerVerificationState } from "@/lib/sellerVerification";
 import { SellerEarnings } from "@/components/payouts/SellerEarnings";
 import { ShipDialog, type Order } from "@/pages/Orders";
 import UploadDialog from "@/components/UploadDialog";
@@ -45,16 +46,9 @@ const SellerDashboard = () => {
     queryClient.invalidateQueries({ queryKey: ["marketplace"] });
   };
 
-  const canListQuery = useQuery({
-    queryKey: ["seller-dashboard", "can-list", uid],
-    enabled: !!uid,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("seller_stripe_accounts").select("charges_enabled").eq("user_id", uid!).maybeSingle();
-      if (error) throw error;
-      return !!data?.charges_enabled;
-    },
-  });
-  const canList = canListQuery.data === true;
+  const canListQuery = useSellerAccess(uid);
+  const canList = canListQuery.data?.canList === true;
+  const verification = sellerVerificationState(canListQuery.data?.verification);
 
   const itemsQuery = useQuery({
     queryKey: ["seller-dashboard", "items", uid],
@@ -158,10 +152,15 @@ const SellerDashboard = () => {
       {canListQuery.isSuccess && !canList && (
         <p className="flex items-start gap-2 text-sm text-muted-foreground" data-testid="listing-closed">
           <AlertCircle className="w-4 h-4 text-yellow-500 mt-0.5 shrink-0" />
-          {paymentsConfigured() ? (
-            <span>You need a connected payout account before you can list items. <Link to="/payouts" className="text-primary font-semibold">Set up payouts</Link></span>
+          {verification === "pending" ? (
+            <span>Your seller verification is waiting for review. You can list items once it's approved.</span>
+          ) : verification === "approved" ? (
+            <span>Your selling is paused at the moment, so you can't list items.</span>
           ) : (
-            <span>Listing opens once payments are switched on for the app. Your dashboard is ready for when they are.</span>
+            <span>
+              {verification === "none" ? "Get verified as a seller before you list items." : "Your seller verification wasn't approved."}{" "}
+              <Link to="/seller-verification" className="text-primary font-semibold">{SELLER_VERIFICATION_COPY[verification].action}</Link>
+            </span>
           )}
         </p>
       )}
@@ -308,8 +307,9 @@ const SellerDashboard = () => {
 
       {tab === "earnings" && uid && (
         <section className="neo-card rounded-3xl p-5">
-          <SellerEarnings userId={uid} accountReady={canList} hideHeading
-            setupNote={<>Finish <Link to="/payouts" className="underline">payout setup</Link> so this money can be sent to your bank.</>} />
+          <SellerEarnings userId={uid} accountReady={false} hideHeading
+            setupNote={<>Connect a bank account on the <Link to="/payouts" className="underline">payouts screen</Link> so this money can be sent to you.</>} />
+          <Link to="/payouts" className="block text-sm text-primary font-semibold pt-3" data-testid="open-payouts">Balance, pending payouts and payout history</Link>
         </section>
       )}
 
