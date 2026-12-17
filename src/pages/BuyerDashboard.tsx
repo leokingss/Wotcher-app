@@ -150,7 +150,7 @@ const BuyerDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground p-4 sm:p-6 max-w-2xl mx-auto pb-28 space-y-4">
-      <header>
+      <header data-tour="buyer-dashboard">
         <h1 className="text-2xl font-bold mb-1 flex items-center gap-2"><ShoppingCart className="w-6 h-6 text-primary" /> Buyer dashboard</h1>
         <p className="text-muted-foreground text-sm">Follow the auctions you're bidding on, what you've bought and your chats with sellers.</p>
       </header>

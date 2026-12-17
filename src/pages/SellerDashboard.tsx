@@ -138,7 +138,7 @@ const SellerDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background text-foreground p-4 sm:p-6 max-w-2xl mx-auto pb-28 space-y-4">
-      <header className="flex items-start gap-3">
+      <header className="flex items-start gap-3" data-tour="seller-dashboard">
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl font-bold mb-1 flex items-center gap-2"><Store className="w-6 h-6 text-primary" /> Seller dashboard</h1>
           <p className="text-muted-foreground text-sm">List items, follow bids, send what you sold and see what you've earned.</p>

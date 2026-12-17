@@ -86,6 +86,7 @@ const Feed = ({ mode = "live", filter = DEFAULT_FILTER }: FeedProps) => {
   return (
     <div
       className="max-w-lg mx-auto pb-24 relative"
+      data-tour="feed-posts"
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}

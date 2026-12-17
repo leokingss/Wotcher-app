@@ -47,6 +47,8 @@ const BottomNav = () => {
                 <button
                   key={item.label}
                   onClick={() => requireAuth(null) && setUploadDialogOpen(true)}
+                  aria-label="Create"
+                  data-tour="create-post"
                   className="neo-button-icon w-11 h-11 flex items-center justify-center rounded-full transition-all text-muted-foreground hover:text-primary hover:scale-105"
                 >
                   <Icon className="w-5 h-5" />

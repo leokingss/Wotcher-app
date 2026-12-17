@@ -7,6 +7,7 @@ import {
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import { useLive } from "@/hooks/useLiveStore";
 import { mockFollowingIds, mockFollowerIds } from "@/data/mockLive";
+import GoLiveDialog from "@/components/live/GoLiveDialog";
 
 type TabId = "all" | "auction" | "following" | "followers" | "world" | "map";
 
@@ -31,6 +32,7 @@ const LiveIndex = () => {
   const [tab, setTab] = useState<TabId>("all");
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
+  const [hangoutOpen, setHangoutOpen] = useState(false);
 
   // Pick a single random "around the world" auction for the World tab.
   // Reshuffles every 12s for a discovery feel.
@@ -102,13 +104,23 @@ const LiveIndex = () => {
           <h1 className="font-semibold flex items-center gap-2">
             <Radio className="w-4 h-4 text-destructive animate-pulse" /> Live now
           </h1>
-          <button
-            onClick={() => setShowSearch((s) => !s)}
-            className={`neo-button-icon p-2 ${showSearch ? "text-primary" : ""}`}
-            aria-label="Search lives"
-          >
-            <Search className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setHangoutOpen(true)}
+              className="neo-button-icon p-2 text-primary"
+              aria-label="Start a Hang Out"
+              data-tour="start-hangout"
+            >
+              <Users className="w-5 h-5" />
+            </button>
+            <button
+              onClick={() => setShowSearch((s) => !s)}
+              className={`neo-button-icon p-2 ${showSearch ? "text-primary" : ""}`}
+              aria-label="Search lives"
+            >
+              <Search className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Search bar */}
@@ -187,6 +199,7 @@ const LiveIndex = () => {
           )}
         </motion.main>
       </AnimatePresence>
+      <GoLiveDialog open={hangoutOpen} onOpenChange={setHangoutOpen} initialKind="together" />
     </div>
   );
 };

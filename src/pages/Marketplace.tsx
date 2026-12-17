@@ -162,7 +162,7 @@ const Marketplace = () => {
         </div>
 
         {/* Kind of sale */}
-        <div className="grid grid-cols-3 gap-2 mt-4" role="group" aria-label="Kind of sale">
+        <div className="grid grid-cols-3 gap-2 mt-4" role="group" aria-label="Kind of sale" data-tour="marketplace-catalogue">
           {TYPES.map((t) => (
             <button key={t.id} onClick={() => update({ type: t.id === "all" ? null : t.id })} aria-pressed={filters.type === t.id} className={chip(filters.type === t.id)}>
               {t.label}

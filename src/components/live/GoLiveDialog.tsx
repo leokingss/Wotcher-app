@@ -25,7 +25,7 @@ const CURRENCIES = [
 ];
 const CURRENCY_KEY = "golive:currency";
 
-interface Props { open: boolean; onOpenChange: (o: boolean) => void; }
+interface Props { open: boolean; onOpenChange: (o: boolean) => void; initialKind?: LiveKind | null; }
 
 type TypeOption = {
   kind: LiveKind;
@@ -41,11 +41,11 @@ const TYPES: TypeOption[] = [
   { kind: "together", label: "Hang Out", desc: "Casual live room with your circle", Icon: Users, accent: "text-foreground" },
 ];
 
-const GoLiveDialog = ({ open, onOpenChange }: Props) => {
+const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
   const { addRoom, addScheduledAuction, refreshRooms } = useLive();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [kind, setKind] = useState<LiveKind | null>(null);
+  const [kind, setKind] = useState<LiveKind | null>(initialKind);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [itemTitle, setItemTitle] = useState("");
@@ -67,7 +67,7 @@ const GoLiveDialog = ({ open, onOpenChange }: Props) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const reset = () => {
-    setKind(null);
+    setKind(initialKind);
     setTitle("");
     setDescription("");
     setItemTitle("");

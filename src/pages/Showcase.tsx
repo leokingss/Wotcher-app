@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Volume2, VolumeX } from "lucide-react";
+import { Compass, Volume2, VolumeX } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { useAppTour } from "@/hooks/useAppTour";
 import PhoneScene from "@/components/showcase/PhoneScene";
 import { CHAPTERS, CHAPTER_SECONDS } from "@/components/showcase/chapters";
 import { ShowcaseAudio } from "@/lib/showcaseAudio";
@@ -37,6 +40,9 @@ const buildCues = () => {
 };
 
 const Showcase = () => {
+  const { user } = useAuth();
+  const { startTour } = useAppTour();
+  const navigate = useNavigate();
   const bootRef = useRef(performance.now());
   const [, setTick] = useState(0);
   const [sound, setSound] = useState(false);
@@ -110,6 +116,15 @@ const Showcase = () => {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
+      <button
+        onClick={() => user ? startTour() : navigate("/auth")}
+        aria-label={user ? "Tour the real app" : "Sign in to explore the real app"}
+        className="neo-button absolute left-5 top-5 z-40 flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold"
+      >
+        <Compass className="h-4 w-4 text-primary" />
+        <span className="hidden sm:inline">{user ? "Tour the real app" : "Sign in to explore"}</span>
+      </button>
+
       {/* sound toggle */}
       <button
         onClick={toggleSound}

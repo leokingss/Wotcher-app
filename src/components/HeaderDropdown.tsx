@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Menu, X, Sun, Moon, LogOut, LogIn, Mic2, Upload, BadgeCheck, FlaskConical, Package, Wallet, UserPlus, Check, ShoppingBag, ShoppingCart, ShieldCheck, Store } from "lucide-react";
+import { Menu, X, Sun, Moon, LogOut, LogIn, Mic2, Upload, BadgeCheck, FlaskConical, Package, Wallet, UserPlus, Check, ShoppingBag, ShoppingCart, ShieldCheck, Store, Compass } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,7 @@ import { useIsStaff } from "@/hooks/useIsStaff";
 import BecomeArtistDialog from "./BecomeArtistDialog";
 import ArtistUploadDialog from "./ArtistUploadDialog";
 import { FEED_MODES } from "@/lib/feedModes";
+import { useAppTour } from "@/hooks/useAppTour";
 
 interface HeaderDropdownProps {
   activeTab: number;
@@ -21,6 +22,7 @@ const HeaderDropdown = ({ activeTab, onTabChange }: HeaderDropdownProps) => {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
   const { isAdmin } = useIsStaff();
+  const { startTour } = useAppTour();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const isArtist = profile?.account_type === "artist";
 
@@ -40,12 +42,14 @@ const HeaderDropdown = ({ activeTab, onTabChange }: HeaderDropdownProps) => {
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className="neo-button-icon p-2"
+        aria-label="Feed and app menu"
+        data-tour="feed-menu"
       >
         {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-12 z-50 neo-dropdown min-w-[280px] p-5 rounded-3xl animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute right-0 top-12 z-50 neo-dropdown min-w-[280px] p-5 rounded-3xl animate-in fade-in slide-in-from-top-2 duration-200" data-tour-floating="open">
           <div className="mb-5">
             <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1 font-semibold">Your feed, your rules</p>
             <p className="text-[11px] text-muted-foreground mb-3">Others decide what you see. We let you decide.</p>
@@ -199,6 +203,13 @@ const HeaderDropdown = ({ activeTab, onTabChange }: HeaderDropdownProps) => {
                 >
                   <span>Invite friends</span>
                   <UserPlus className="w-5 h-5 text-primary" />
+                </button>
+                <button
+                  onClick={() => { setIsOpen(false); startTour(); }}
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl neo-button-inset hover:text-primary transition-all"
+                >
+                  <span>Take the app tour</span>
+                  <Compass className="w-5 h-5 text-primary" />
                 </button>
               </>
             )}

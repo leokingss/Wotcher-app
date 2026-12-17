@@ -247,6 +247,14 @@ const Profile = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams.get("listing")]);
+
+  const requestedTab = searchParams.get("tab");
+  useEffect(() => {
+    if (requestedTab && ["posts", "music", "videos", "photos", "links", "shop", "saved"].includes(requestedTab)) {
+      setActiveTab(requestedTab);
+    }
+  }, [requestedTab]);
+
   const [musicFilter, setMusicFilter] = useState<MusicFilter>("top10");
   const isArtist = profile?.account_type === "artist";
   const { isOfficial } = useOfficial();
@@ -582,7 +590,7 @@ const Profile = () => {
         <HighlightsRail userId={profileUserId} isOwner={!!isOwnProfile} />
 
         {/* Featured Songs - stacked vertically */}
-        <div className="flex flex-col gap-0.5 mb-4">
+        <div className="flex flex-col gap-0.5 mb-4" data-tour="profile-featured-music">
           {featuredSongs.map((song) => (
             <FeaturedSongRow
               key={song.id}
@@ -710,7 +718,7 @@ const Profile = () => {
         )}
 
         {activeTab === "music" && (
-          <motion.div key="music" {...tabFade} className="space-y-3">
+          <motion.div key="music" {...tabFade} className="space-y-3" data-tour="profile-music-library">
             <MusicFilterChips
               active={musicFilter}
               onChange={setMusicFilter}

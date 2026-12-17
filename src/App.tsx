@@ -61,6 +61,8 @@ import AdminInvites from "./pages/AdminInvites";
 import { useNotificationToasts } from "@/hooks/useNotificationToasts";
 import ErrorBanner from "@/components/ErrorBanner";
 import DevPanel from "@/components/DevPanel";
+import { AppTourProvider } from "@/hooks/useAppTour";
+import AppTourOverlay from "@/components/AppTourOverlay";
 
 export const queryClient = new QueryClient();
 
@@ -135,8 +137,9 @@ const App = () => (
     <ThemeProvider>
       <BrowserRouter>
         <AuthProvider>
-          <PlayerProvider>
-            <SavedListsProvider>
+          <AppTourProvider>
+            <PlayerProvider>
+              <SavedListsProvider>
               <ChartsProvider>
                 <MusicMetaProvider>
                   <LiveProvider>
@@ -151,6 +154,7 @@ const App = () => (
                                 <NotificationToastManager />
                                 <AnimatedRoutes />
                                 <DevPanel />
+                                <AppTourOverlay />
                                 <MiniPlayer />
                               </TooltipProvider>
                             </PredictProvider>
@@ -161,8 +165,9 @@ const App = () => (
                   </LiveProvider>
                 </MusicMetaProvider>
               </ChartsProvider>
-            </SavedListsProvider>
-          </PlayerProvider>
+              </SavedListsProvider>
+            </PlayerProvider>
+          </AppTourProvider>
         </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>

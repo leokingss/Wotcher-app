@@ -79,7 +79,7 @@ const Charts = () => {
     <div className="min-h-screen bg-background pb-24">
       {/* Sticky tab bar */}
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/40">
-        <div className="max-w-lg mx-auto px-4 pt-3 pb-2">
+        <div className="max-w-lg mx-auto px-4 pt-3 pb-2" data-tour="music-charts">
           <h1 className="text-xl font-bold mb-3">Charts</h1>
           <div className="neo-card-inset p-1 rounded-full flex gap-1">
             {([
