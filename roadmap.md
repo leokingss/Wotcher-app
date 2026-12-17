@@ -13,3 +13,4 @@
 - [x] Marketplace page (/marketplace, opened from Search → Shop): all items and auctions, filtered by category, price range and kind of sale; sellers pick a category when listing. Buy-now prices and auction bids appear side by side, with new bids updating without a reload.
 - [x] Buyer profile (menu → Buyer profile): name and contact, verification status, delivery address, and bids, purchases and saved items. Verification is needed for auction bidding only (owner's choice) and always waits for staff review.
 - [x] Buyer verification reviewer: the owner's L Kings account has admin rights; staff reach the review screen from menu → Review buyers. Approve and reject checked on the screen.
+- [x] Seller dashboard (/seller, from the menu and Search → Shop): list an item, see bids per auction, mark paid sales as sent, see earnings. Buyer confirms delivery (owner asked whether sellers should instead — open).

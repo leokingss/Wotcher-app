@@ -23,6 +23,8 @@ interface UploadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUploaded?: () => void;
+  /** Open with "List this item for sale" already switched on. */
+  startForSale?: boolean;
 }
 
 interface MediaFile {
@@ -36,7 +38,7 @@ import { MAX_EXTRA_PHOTOS } from "@/lib/shopFeed";
 import { resolveAuctionWindow, formatAuctionTime, type AuctionLength } from "@/lib/auctionSchedule";
 type AuctionDuration = AuctionLength;
 
-const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => {
+const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDialogProps) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([]);
@@ -70,6 +72,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
   // Marketplace state
   const [forSale, setForSale] = useState(false);
   const [saleType, setSaleType] = useState<"fixed" | "auction">("fixed");
+  useEffect(() => { if (open && startForSale) setForSale(true); }, [open, startForSale]);
   const [itemTitle, setItemTitle] = useState("");
   const [price, setPrice] = useState("");
   // null until the seller picks one; until then it follows the title.

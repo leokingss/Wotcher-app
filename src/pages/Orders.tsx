@@ -13,7 +13,7 @@ import {
   Loader2, Package, Truck, CheckCircle2, Clock, XCircle, ExternalLink, AlertTriangle, Undo2,
 } from "lucide-react";
 
-interface Order {
+export interface Order {
   id: string;
   listing_id: string;
   buyer_id: string;
@@ -350,7 +350,7 @@ const Timeline = ({ order }: { order: Order }) => {
   );
 };
 
-const ShipDialog = ({ order, onClose, onShipped }: {
+export const ShipDialog = ({ order, onClose, onShipped }: {
   order: Order | null; onClose: () => void; onShipped: () => void;
 }) => {
   const [carrier, setCarrier] = useState("");

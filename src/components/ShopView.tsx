@@ -291,6 +291,15 @@ const ShopView = ({ onOpenListing }: Props) => {
         </span>
         <ChevronRight className="w-5 h-5 text-primary shrink-0" />
       </Link>
+      {user && (
+        <Link to="/seller" className="neo-button w-full flex items-center justify-between gap-3 rounded-2xl px-4 py-3" data-testid="open-seller-dashboard">
+          <span className="text-left">
+            <span className="block text-sm font-semibold">Seller dashboard</span>
+            <span className="block text-[11px] text-muted-foreground">List items, follow bids, send sales and see your earnings</span>
+          </span>
+          <ChevronRight className="w-5 h-5 text-primary shrink-0" />
+        </Link>
+      )}
       <ShopFeed onOpenListing={onOpenListing} />
       {user && (
         <Section icon={Sparkles} title="For you" subtitle="AI picks based on your taste & activity">

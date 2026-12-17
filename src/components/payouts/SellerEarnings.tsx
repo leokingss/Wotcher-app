@@ -85,15 +85,15 @@ async function loadEarnings(userId: string) {
   };
 }
 
-export const SellerEarnings = ({ userId, accountReady }: { userId: string; accountReady: boolean }) => {
+export const SellerEarnings = ({ userId, accountReady, setupNote, hideHeading }: { userId: string; accountReady: boolean; setupNote?: React.ReactNode; hideHeading?: boolean }) => {
   const { data, isLoading, error } = useQuery({
     queryKey: ["seller-earnings", userId],
     queryFn: () => loadEarnings(userId),
   });
 
   return (
-    <section className="mt-8" data-testid="seller-earnings">
-      <h2 className="text-lg font-semibold mb-1">Your earnings</h2>
+    <section className={hideHeading ? "" : "mt-8"} data-testid="seller-earnings">
+      {!hideHeading && <h2 className="text-lg font-semibold mb-1">Your earnings</h2>}
       <p className="text-sm text-muted-foreground mb-4">
         When an auction ends, the winner pays, you send the item, and your share goes to your bank
         account by itself after the buyer confirms delivery and a short safety hold.
@@ -115,7 +115,7 @@ export const SellerEarnings = ({ userId, accountReady }: { userId: string; accou
 
           {!accountReady && (data!.awaiting > 0 || data!.onTheWay > 0) && (
             <p className="text-sm text-yellow-500 mb-4">
-              Finish the steps above so this money can be sent to your bank.
+              {setupNote ?? "Finish the steps above so this money can be sent to your bank."}
             </p>
           )}
 
