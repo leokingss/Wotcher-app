@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import { toast } from "sonner";
-import { isLibraryTrackId, nextInQueue } from "@/lib/playerQueue";
+import { isLibraryTrackId, nextInQueue, previousInQueue } from "@/lib/playerQueue";
 import { fetchTrackAudio } from "@/lib/trackAudio";
 
 export interface PlayerTrack {
@@ -27,6 +27,8 @@ interface PlayerContextValue {
   pause: () => void;
   resume: () => void;
   next: () => void;
+  /** Back one song, or to the start of this one. */
+  previous: () => void;
   stop: () => void;
   /** The shared audio element, for progress and seeking. */
   getAudio: () => HTMLAudioElement;
@@ -131,6 +133,19 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     else stop();
   }, [play, stop]);
 
+  const previous = useCallback(() => {
+    const { queue: q, track: cur, hasAudio: sounding } = live.current;
+    if (!cur) return;
+    const audio = getAudio();
+    const target = previousInQueue(q, cur.id, sounding ? audio.currentTime || 0 : 0);
+    if (target !== "restart") return play(target, q);
+    if (sounding) {
+      audio.currentTime = 0;
+      audio.play().catch(() => setIsPlaying(false));
+      setIsPlaying(true);
+    }
+  }, [getAudio, play]);
+
   useEffect(() => {
     const audio = getAudio();
     const onEnded = () => next();
@@ -151,9 +166,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
       track,
       playingId: isPlaying ? track?.id ?? null : null,
       isPlaying, hasAudio, hasNext,
-      play, toggle, pause, resume, next, stop, getAudio,
+      play, toggle, pause, resume, next, previous, stop, getAudio,
     }),
-    [track, isPlaying, hasAudio, hasNext, play, toggle, pause, resume, next, stop, getAudio]
+    [track, isPlaying, hasAudio, hasNext, play, toggle, pause, resume, next, previous, stop, getAudio]
   );
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;

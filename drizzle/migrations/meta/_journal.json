@@ -183,6 +183,13 @@
       "when": 1797546540835,
       "tag": "0025_profile_welcome_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797546910887,
+      "tag": "0026_fix_invite_code_generation",
+      "breakpoints": true
     }
   ]
 }

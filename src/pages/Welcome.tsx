@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Compass, Gavel, Music, SlidersHorizontal, Users } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useAppTour } from "@/hooks/useAppTour";
 import { APP_TOUR_STEPS } from "@/lib/appTour";
 import WotcherMark from "@/components/WotcherMark";
+import { consumeInvite } from "@/hooks/useInvites";
+
+const INVITE_STORAGE_KEY = "pending_invite_code";
 
 const HIGHLIGHTS = [
   { Icon: SlidersHorizontal, text: "Choose Latest, Popular or For You — you set the feed rules" },
@@ -14,9 +17,18 @@ const HIGHLIGHTS = [
 
 /** Shown once to a new member, before their first feed. */
 const Welcome = () => {
-  const { profile, markWelcomed } = useAuth();
+  const { user, profile, markWelcomed } = useAuth();
   const { startTour } = useAppTour();
   const [busy, setBusy] = useState(false);
+
+  // The confirmation email lands here, not on the sign-in page, so the invite
+  // the member joined with is marked as used here (also on another device).
+  useEffect(() => {
+    if (!user) return;
+    const code = localStorage.getItem(INVITE_STORAGE_KEY) ?? (user.user_metadata?.invite_code as string | undefined);
+    if (!code) return;
+    consumeInvite(code).catch(() => {}).finally(() => localStorage.removeItem(INVITE_STORAGE_KEY));
+  }, [user]);
 
   const go = async (tour: boolean) => {
     setBusy(true);

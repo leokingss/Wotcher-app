@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Pause, Play, SkipForward, X } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { usePlayer } from "@/hooks/usePlayer";
 import { formatClock } from "@/lib/playerQueue";
 import StrandWave from "./StrandWave";
 
 const MiniPlayer = () => {
-  const { track, stop, isPlaying, hasAudio, hasNext, pause, resume, next, getAudio } = usePlayer();
+  const { track, stop, isPlaying, hasAudio, hasNext, pause, resume, next, previous, getAudio } = usePlayer();
   const [time, setTime] = useState({ current: 0, total: 0 });
 
   useEffect(() => {
@@ -53,6 +53,15 @@ const MiniPlayer = () => {
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
+                {hasAudio && (
+                  <button
+                    onClick={previous}
+                    aria-label="Previous song"
+                    className="neo-button-icon w-9 h-9 flex items-center justify-center"
+                  >
+                    <SkipBack className="w-4 h-4 fill-foreground" />
+                  </button>
+                )}
                 <button
                   onClick={hasAudio ? (isPlaying ? pause : resume) : stop}
                   aria-label={isPlaying ? "Pause" : "Play"}

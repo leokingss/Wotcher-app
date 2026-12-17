@@ -760,6 +760,7 @@ const Profile = () => {
                     <SongCard
                       key={song.id}
                       {...song}
+                      queue={filtered.map((t) => ({ id: t.id, title: t.title, artist: t.artist, cover: t.cover, audioUrl: t.audioUrl }))}
                       isCommentsOpen={openCommentsId === song.id}
                       onToggleComments={() => handleToggleComments(song.id)}
                       showAddToTop10={!isOwnProfile}

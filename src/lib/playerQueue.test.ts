@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatClock, isLibraryTrackId, nextInQueue } from "./playerQueue";
+import { formatClock, isLibraryTrackId, nextInQueue, previousInQueue } from "./playerQueue";
 
 const top10 = [{ id: "a" }, { id: "b" }, { id: "c" }];
 
@@ -30,5 +30,19 @@ describe("formatClock", () => {
     expect(formatClock(0)).toBe("0:00");
     expect(formatClock(65)).toBe("1:05");
     expect(formatClock(NaN)).toBe("0:00");
+  });
+});
+
+describe("previous song", () => {
+  const queue = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  it("goes back one song near the start of a song", () => {
+    expect(previousInQueue(queue, "b", 1)).toEqual({ id: "a" });
+  });
+  it("restarts the song once it has played for a few seconds", () => {
+    expect(previousInQueue(queue, "b", 10)).toBe("restart");
+  });
+  it("restarts the first song and a song played on its own", () => {
+    expect(previousInQueue(queue, "a", 0)).toBe("restart");
+    expect(previousInQueue([], "a", 0)).toBe("restart");
   });
 });

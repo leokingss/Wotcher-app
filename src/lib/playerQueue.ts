@@ -16,6 +16,23 @@ export const nextInQueue = <T extends { id: string | number }>(
   return queue[idx + 1];
 };
 
+/** Seconds into a song after which "previous" restarts it instead of going back. */
+export const RESTART_AFTER_SECONDS = 3;
+
+/**
+ * What the previous button does: go back one song, or start the current one
+ * again when it is the first in the list or has played for a few seconds.
+ */
+export const previousInQueue = <T extends { id: string | number }>(
+  queue: T[],
+  currentId: string | number | null | undefined,
+  positionSeconds: number,
+): T | "restart" => {
+  const idx = queue.findIndex((t) => t.id === currentId);
+  if (idx <= 0 || positionSeconds > RESTART_AFTER_SECONDS) return "restart";
+  return queue[idx - 1];
+};
+
 /** "m:ss" for a position in seconds. */
 export const formatClock = (seconds: number): string => {
   if (!Number.isFinite(seconds) || seconds <= 0) return "0:00";
