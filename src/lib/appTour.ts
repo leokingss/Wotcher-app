@@ -107,5 +107,9 @@ export const APP_TOUR_STEPS: AppTourStep[] = [
   },
 ];
 
+/** A new member sees the welcome screen once, before their first feed. */
+export const needsWelcome = (profile: { welcomed_at: string | null } | null | undefined) =>
+  !!profile && !profile.welcomed_at;
+
 export const clampTourIndex = (index: number): number =>
   Math.min(APP_TOUR_STEPS.length - 1, Math.max(0, Math.trunc(index) || 0));

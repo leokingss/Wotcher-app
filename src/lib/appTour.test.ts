@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_TOUR_STEPS, clampTourIndex } from "./appTour";
+import { APP_TOUR_STEPS, clampTourIndex, needsWelcome } from "./appTour";
 
 describe("app tour steps", () => {
   it("has unique steps with valid app routes and highlight targets", () => {
@@ -9,6 +9,12 @@ describe("app tour steps", () => {
       expect(step.route.startsWith("/")).toBe(true);
       if (step.id !== "finish") expect(step.target).toBeTruthy();
     }
+  });
+
+  it("welcomes a new member once, and never an existing or signed-out one", () => {
+    expect(needsWelcome({ welcomed_at: null })).toBe(true);
+    expect(needsWelcome({ welcomed_at: "2026-12-17T22:00:00Z" })).toBe(false);
+    expect(needsWelcome(null)).toBe(false);
   });
 
   it("keeps navigation between the first and last steps", () => {

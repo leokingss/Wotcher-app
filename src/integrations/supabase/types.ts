@@ -2177,6 +2177,7 @@ export type Database = {
           subscription_tier: string
           updated_at: string
           username: string
+          welcomed_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2195,6 +2196,7 @@ export type Database = {
           subscription_tier?: string
           updated_at?: string
           username: string
+          welcomed_at?: string | null
         }
         Update: {
           account_type?: Database["public"]["Enums"]["account_type"]
@@ -2212,6 +2214,7 @@ export type Database = {
           subscription_tier?: string
           updated_at?: string
           username?: string
+          welcomed_at?: string | null
         }
         Relationships: [
           {

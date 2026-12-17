@@ -176,6 +176,13 @@
       "when": 1797545992380,
       "tag": "0024_live_auction_rooms_use_own_listing",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797546540835,
+      "tag": "0025_profile_welcome_seen",
+      "breakpoints": true
     }
   ]
 }

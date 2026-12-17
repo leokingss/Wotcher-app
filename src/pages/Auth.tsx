@@ -6,15 +6,17 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
 import { validateInviteCode, claimInvite, consumeInvite } from "@/hooks/useInvites";
+import WotcherMark from "@/components/WotcherMark";
 
 const INVITE_STORAGE_KEY = "pending_invite_code";
 
-const Auth = () => {
+/** `join` is the Join wotcher page: the same sign-up, opened ready to create an account. */
+const Auth = ({ join = false }: { join?: boolean }) => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { user, loading } = useAuth();
   const [mode, setMode] = useState<"signin" | "signup">(
-    params.get("mode") === "signup" ? "signup" : "signin"
+    join || params.get("mode") === "signup" ? "signup" : "signin"
   );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,6 +26,7 @@ const Auth = () => {
   const [invite, setInvite] = useState(params.get("invite") ?? localStorage.getItem(INVITE_STORAGE_KEY) ?? "");
   const [inviteCheck, setInviteCheck] = useState<{ valid: boolean; reason?: string; inviter?: string | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const MIN_AGE = 16;
   const getAge = (iso: string) => {
@@ -110,6 +113,7 @@ const Auth = () => {
         localStorage.setItem(INVITE_STORAGE_KEY, code);
         try { await claimInvite(code); } catch {}
         toast.success("Check your email to verify your account");
+        setSentTo(email);
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -156,16 +160,38 @@ const Auth = () => {
   const inviteOk = mode !== "signup" || (inviteCheck?.valid ?? false);
   const signupReady = mode !== "signup" || (inviteOk && ageOk && ageConfirmed && !!dob);
 
+  if (sentTo) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
+        <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-5 text-center" data-testid="join-check-email">
+          <WotcherMark className="w-24" />
+          <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
+          <p className="text-sm text-muted-foreground">
+            We sent a link to <span className="font-semibold text-foreground">{sentTo}</span>. Open it to confirm your
+            account — you'll get a short tour of wotcher before your feed.
+          </p>
+          <button onClick={() => { setSentTo(null); setMode("signin"); }} className="text-sm text-primary font-medium">
+            Back to sign in
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 bg-background">
+    <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
       <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-6">
         <div className="text-center space-y-1">
+          {join && <WotcherMark className="w-28 mb-4" />}
           <h1 className="text-2xl font-bold tracking-tight">
-            {mode === "signin" ? "Welcome back" : "Create account"}
+            {mode === "signin" ? "Welcome back" : join ? "Join wotcher" : "Create account"}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {mode === "signin" ? "Sign in to continue" : "This app is invite-only"}
+            {mode === "signin" ? "Sign in to continue" : join ? "Others decide what you see. Here, you decide." : "This app is invite-only"}
           </p>
+          {join && mode === "signup" && (
+            <p className="text-xs text-muted-foreground pt-1">wotcher is invite-only for now.</p>
+          )}
         </div>
 
         {mode === "signup" && (

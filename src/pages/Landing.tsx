@@ -57,7 +57,7 @@ const Landing = () => {
 
         <motion.button
           whileTap={{ scale: 0.96 }}
-          onClick={() => navigate("/auth?mode=signup")}
+          onClick={() => navigate("/join")}
           className="flex-1 py-3.5 text-base font-semibold transition-all duration-200"
           style={{
             borderRadius: "0.5rem 2rem 0.5rem 2rem",

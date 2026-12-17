@@ -69,12 +69,13 @@ export const queryClient = new QueryClient();
 const AnimatedRoutes = () => {
   const location = useLocation();
   const { user } = useAuth();
-  const hideNav = !user || location.pathname === "/auth" || location.pathname === "/reset-password" || location.pathname === "/showcase" || location.pathname.startsWith("/live/");
+  const hideNav = !user || location.pathname === "/auth" || location.pathname === "/join" || location.pathname === "/reset-password" || location.pathname === "/showcase" || location.pathname.startsWith("/live/");
   return (
     <AnimatePresence mode="wait" initial={false}>
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<PageTransition><Root /></PageTransition>} />
         <Route path="/auth" element={<PageTransition><Auth /></PageTransition>} />
+        <Route path="/join" element={<PageTransition><Auth join /></PageTransition>} />
         <Route path="/reset-password" element={<PageTransition><ResetPassword /></PageTransition>} />
         <Route path="/profile" element={<PageTransition><ProtectedRoute><Profile /></ProtectedRoute></PageTransition>} />
         <Route path="/profile/:username" element={<PageTransition><Profile /></PageTransition>} />

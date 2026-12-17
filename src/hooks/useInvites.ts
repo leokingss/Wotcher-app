@@ -24,7 +24,7 @@ export interface Invite {
 const ALLOWANCE_DEFAULT = 17;
 
 export const inviteUrl = (code: string) =>
-  `${window.location.origin}/auth?mode=signup&invite=${encodeURIComponent(code)}`;
+  `${window.location.origin}/join?invite=${encodeURIComponent(code)}`;
 
 export const useInvites = () => {
   const { user } = useAuth();
