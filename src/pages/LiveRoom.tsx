@@ -7,11 +7,27 @@ import LiveCountdown from "@/components/live/LiveCountdown";
 import FloatingHearts from "@/components/live/FloatingHearts";
 import TipButton from "@/components/wallet/TipButton";
 import HangOutRoom from "@/components/live/HangOutRoom";
+import LiveAuctionRoom from "@/components/live/LiveAuctionRoom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useWallet } from "@/hooks/useWallet";
 import { toast } from "sonner";
 
 const QUICK_BIDS = [5, 10, 25];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A saved room is either a real live auction or a Hang Out. */
+const RealRoom = ({ id }: { id: string }) => {
+  const { data: kind, isLoading } = useQuery({
+    queryKey: ["live-room-kind", id],
+    queryFn: async () => {
+      const { data } = await supabase.from("live_rooms").select("kind").eq("id", id).maybeSingle();
+      return data?.kind ?? null;
+    },
+  });
+  if (isLoading) return <div className="fixed inset-0 bg-black z-50" />;
+  return kind === "auction" ? <LiveAuctionRoom roomId={id} /> : <HangOutRoom roomId={id} />;
+};
 
 const LiveRoom = () => {
   const { id = "" } = useParams();
@@ -48,7 +64,7 @@ const LiveRoom = () => {
   }, [events, room?.item?.topBidderId]);
 
   if (UUID_RE.test(id)) {
-    return <HangOutRoom roomId={id} />;
+    return <RealRoom id={id} />;
   }
 
   if (!room) {

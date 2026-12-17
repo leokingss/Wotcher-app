@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { mockLiveRooms, mockScheduledAuctions, sampleBidderNames, sampleChatLines, LiveRoom, ScheduledAuction } from "@/data/mockLive";
 import { useAuth } from "@/hooks/useAuth";
 import { hangoutOccupancy, isHangoutMembershipActivity } from "@/lib/hangout";
+import { isAuctionRoomOpen } from "@/lib/liveAuction";
+import { signMediaDeep } from "@/lib/mediaUrl";
 
 export type FeedEvent =
   | { id: string; kind: "chat"; user: string; avatar: string; text: string; at: number }
@@ -28,14 +30,64 @@ export const HANGOUT_STALE_MS = 2 * 60 * 1000;
 const DEFAULT_HANGOUT_COVER = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=900&h=1200&fit=crop";
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+/** Real live auctions: rooms a seller opened on one of their own running auctions. */
+const fetchAuctionRooms = async (): Promise<LiveRoom[] | null> => {
+  const { data, error } = await supabase
+    .from("live_rooms")
+    .select("id, host_id, title, status, listing_id, listings:listing_id(id, title, starting_bid, current_bid, starts_at, ends_at, status, posts:post_id(image_url))")
+    .eq("kind", "auction")
+    .eq("status", "live")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) return null;
+  const rows = ((await signMediaDeep((data ?? []) as any[])) as any[]).filter((r) => isAuctionRoomOpen(r.status, r.listings));
+  if (!rows.length) return [];
+  const [{ data: hosts }, { data: bids }] = await Promise.all([
+    supabase.from("profile_directory").select("id, username, avatar_url").in("id", [...new Set(rows.map((r) => r.host_id))]),
+    supabase.from("bids").select("listing_id, bidder_id").in("listing_id", rows.map((r) => r.listing_id)).limit(1000),
+  ]);
+  const hostMap = new Map(((await signMediaDeep((hosts ?? []) as any[])) as any[]).map((h) => [h.id, h]));
+  const bidders = new Map<string, Set<string>>();
+  (bids ?? []).forEach((b) => bidders.set(b.listing_id, (bidders.get(b.listing_id) ?? new Set()).add(b.bidder_id)));
+  return rows.map((r) => {
+    const h: any = hostMap.get(r.host_id);
+    const name = h?.username ?? "seller";
+    const l = r.listings;
+    const image = l.posts?.image_url ?? DEFAULT_HANGOUT_COVER;
+    const count = bidders.get(l.id)?.size ?? 0;
+    return {
+      id: r.id,
+      kind: "auction" as const,
+      title: r.title,
+      host: { id: r.host_id, name, avatar: h?.avatar_url ?? AV(name) },
+      cover: image,
+      viewers: 1 + count,
+      bidders: count,
+      endsAt: l.ends_at,
+      item: {
+        id: l.id,
+        title: l.title,
+        image,
+        startingBid: Number(l.starting_bid ?? 0),
+        topBid: Number(l.current_bid ?? l.starting_bid ?? 0),
+      },
+      bidders_avatars: [],
+      real: true,
+    };
+  });
+};
+
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   const userId = user?.id;
   const [demoRooms, setRooms] = useState<LiveRoom[]>(mockLiveRooms);
-  const [realRooms, setRealRooms] = useState<LiveRoom[]>([]);
+  const [hangoutRooms, setRealRooms] = useState<LiveRoom[]>([]);
+  const [auctionRooms, setAuctionRooms] = useState<LiveRoom[]>([]);
+  const realRooms = useMemo(() => [...auctionRooms, ...hangoutRooms], [auctionRooms, hangoutRooms]);
 
-  // Real Hang Out rooms that members have opened (hosts refresh them while live).
+  // Real rooms that members have opened: live auctions, and Hang Outs (hosts refresh those while live).
   const refreshRooms = useCallback(async () => {
+    fetchAuctionRooms().then((found) => { if (found) setAuctionRooms(found); });
     const fresh = new Date(Date.now() - HANGOUT_STALE_MS).toISOString();
     const { data, error } = await supabase
       .from("live_rooms")
@@ -104,8 +156,8 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     };
     const channel = supabase
       .channel(`hangout-list-rooms-${uid()}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_rooms", filter: "kind=eq.together" }, ring)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_rooms", filter: "kind=eq.together" }, ring)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_rooms" }, ring)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_rooms" }, ring)
       .subscribe();
     return () => {
       window.clearTimeout(timer);
@@ -113,7 +165,29 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [refreshRooms]);
 
-  const realRoomKey = useMemo(() => realRooms.map((r) => r.id).join(","), [realRooms]);
+  const realRoomKey = useMemo(() => hangoutRooms.map((r) => r.id).join(","), [hangoutRooms]);
+
+  // A new bid on a live auction updates its price on every open room list.
+  const auctionItemKey = useMemo(() => auctionRooms.map((r) => r.item?.id).filter(Boolean).join(","), [auctionRooms]);
+  useEffect(() => {
+    if (!userId || !auctionItemKey) return;
+    let timer: number | undefined;
+    const channel = supabase
+      .channel(`live-auction-list-bids-${uid()}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "bids", filter: `listing_id=in.(${auctionItemKey})` },
+        () => {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(refreshRooms, 120);
+        },
+      )
+      .subscribe();
+    return () => {
+      window.clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [userId, auctionItemKey, refreshRooms]);
 
   // Join/leave chat entries are readable by room viewers, unlike old guest rows.
   // They act as a doorbell so other people's departures refresh the seat count too.

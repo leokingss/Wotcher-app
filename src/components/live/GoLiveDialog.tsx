@@ -1,29 +1,16 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { Radio, X, Gavel, Headphones, Users, ChevronLeft, Lock, Unlock, Camera, Clock } from "lucide-react";
+import { Radio, X, Gavel, Headphones, Users, ChevronLeft, Lock, Unlock, Check } from "lucide-react";
 import { useLive } from "@/hooks/useLiveStore";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { LiveKind } from "@/data/mockLive";
-
-const CURRENCIES = [
-  { code: "USD", symbol: "$" },
-  { code: "EUR", symbol: "€" },
-  { code: "GBP", symbol: "£" },
-  { code: "JPY", symbol: "¥" },
-  { code: "CAD", symbol: "C$" },
-  { code: "AUD", symbol: "A$" },
-  { code: "BRL", symbol: "R$" },
-  { code: "MXN", symbol: "Mex$" },
-  { code: "INR", symbol: "₹" },
-  { code: "KRW", symbol: "₩" },
-  { code: "CNY", symbol: "¥" },
-  { code: "CHF", symbol: "Fr" },
-];
-const CURRENCY_KEY = "golive:currency";
+import { useSellerListings } from "@/hooks/useListings";
+import { isAuctionRoomOpen } from "@/lib/liveAuction";
+import { formatItemPrice } from "@/lib/shopFeed";
 
 interface Props { open: boolean; onOpenChange: (o: boolean) => void; initialKind?: LiveKind | null; }
 
@@ -36,57 +23,38 @@ type TypeOption = {
 };
 
 const TYPES: TypeOption[] = [
-  { kind: "auction", label: "Auction", desc: "Sell an item live with timed bids", Icon: Gavel, accent: "text-destructive" },
+  { kind: "auction", label: "Auction", desc: "Take one of your auctions live for bidders", Icon: Gavel, accent: "text-destructive" },
   { kind: "sync", label: "Listening Party", desc: "Spin tracks together in sync", Icon: Headphones, accent: "text-primary" },
   { kind: "together", label: "Hang Out", desc: "Casual live room with your circle", Icon: Users, accent: "text-foreground" },
 ];
 
 const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
-  const { addRoom, addScheduledAuction, refreshRooms } = useLive();
+  const { addRoom, refreshRooms } = useLive();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [kind, setKind] = useState<LiveKind | null>(initialKind);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [itemTitle, setItemTitle] = useState("");
-  const [startingBid, setStartingBid] = useState("10");
   const [minutes, setMinutes] = useState("15");
   const [autoJoin, setAutoJoin] = useState(false);
-  // Auction scheduling — 0 means "Go live now"
-  const [startInMin, setStartInMin] = useState<0 | 5 | 15 | 30 | 60>(0);
-  const [itemImage, setItemImage] = useState<string | null>(null);
-  const [currency, setCurrencyState] = useState<string>(() => {
-    if (typeof window === "undefined") return "USD";
-    return localStorage.getItem(CURRENCY_KEY) || "USD";
-  });
-  const setCurrency = (c: string) => {
-    setCurrencyState(c);
-    try { localStorage.setItem(CURRENCY_KEY, c); } catch {}
-  };
-  const currencySymbol = CURRENCIES.find((c) => c.code === currency)?.symbol ?? "$";
-  const fileRef = useRef<HTMLInputElement | null>(null);
+  // A live auction is always one of the seller's own running auctions.
+  const [listingId, setListingId] = useState<string | null>(null);
+  const { listings: myListings, loading: listingsLoading } = useSellerListings(open && kind === "auction" ? user?.id : null);
+  const myAuctions = myListings.filter((l) => l.type === "auction" && isAuctionRoomOpen("live", l));
+  const chosen = myAuctions.find((l) => l.id === listingId) ?? (myAuctions.length === 1 ? myAuctions[0] : null);
 
   const reset = () => {
     setKind(initialKind);
     setTitle("");
     setDescription("");
-    setItemTitle("");
-    setStartingBid("10");
     setMinutes("15");
     setAutoJoin(false);
-    setStartInMin(0);
-    setItemImage(null);
+    setListingId(null);
   };
 
   const handleClose = (o: boolean) => {
     if (!o) reset();
     onOpenChange(o);
-  };
-
-  const onPickImage = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setItemImage(URL.createObjectURL(f));
   };
 
   const start = async () => {
@@ -112,16 +80,43 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
       navigate(`/live/${data.id}`);
       return;
     }
+    // A live auction is a real room on the seller's own auction: bids go to that item.
+    if (kind === "auction") {
+      if (!user) {
+        toast.error("Sign in to go live");
+        navigate("/auth");
+        return;
+      }
+      if (!chosen) {
+        toast.error("Choose the auction to take live");
+        return;
+      }
+      const { data: existing } = await supabase
+        .from("live_rooms")
+        .select("id")
+        .eq("listing_id", chosen.id)
+        .eq("status", "live")
+        .maybeSingle();
+      let roomId = existing?.id;
+      if (!roomId) {
+        const { data, error } = await supabase
+          .from("live_rooms")
+          .insert({ host_id: user.id, kind: "auction", listing_id: chosen.id, title: title.trim() || chosen.title })
+          .select("id")
+          .single();
+        if (error || !data) {
+          toast.error("Couldn't start the live auction. Please try again.");
+          return;
+        }
+        roomId = data.id;
+      }
+      handleClose(false);
+      refreshRooms();
+      navigate(`/live/${roomId}`);
+      return;
+    }
     if (!title.trim()) {
       toast.error("Add a stream title");
-      return;
-    }
-    if (kind === "auction" && !itemTitle.trim()) {
-      toast.error("Add the item up for auction");
-      return;
-    }
-    if (kind === "auction" && !itemImage) {
-      toast.error("Add a photo of the item");
       return;
     }
     const host = {
@@ -131,41 +126,17 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
       verified: true,
     };
 
-    // Scheduled auction announcement
-    if (kind === "auction" && startInMin > 0) {
-      const sid = `sched-${Math.random().toString(36).slice(2, 8)}`;
-      addScheduledAuction({
-        id: sid,
-        title: title.trim(),
-        itemImage: itemImage!,
-        host,
-        startsAt: new Date(Date.now() + startInMin * 60_000).toISOString(),
-        startingBid: parseFloat(startingBid) || 0,
-        description: description.trim() || undefined,
-      });
-      handleClose(false);
-      toast.success(`Auction scheduled in ${startInMin}m`);
-      navigate("/live");
-      return;
-    }
-
     const id = `live-${Math.random().toString(36).slice(2, 8)}`;
-    const startBid = parseFloat(startingBid) || 0;
     const mins = parseInt(minutes) || 15;
     addRoom({
       id,
       kind,
       title: title.trim(),
       host,
-      cover: kind === "auction" && itemImage
-        ? itemImage
-        : "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=900&h=1200&fit=crop",
+      cover: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=900&h=1200&fit=crop",
       viewers: 1,
       bidders: 0,
       endsAt: new Date(Date.now() + mins * 60_000).toISOString(),
-      item: kind === "auction"
-        ? { id: `item-${id}`, title: itemTitle.trim(), image: itemImage!, startingBid: startBid, topBid: startBid }
-        : undefined,
       bidders_avatars: [],
       autoJoin: undefined,
       description: description.trim() || undefined,
@@ -226,11 +197,11 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Stream title"
+                placeholder={kind === "auction" ? "Stream title (optional)" : "Stream title"}
                 className="w-full neo-card-inset rounded-lg px-3 py-2.5 bg-transparent outline-none text-sm"
               />
             )}
-            {kind !== "together" && (
+            {kind === "sync" && (
               <div>
                 <textarea
                   value={description}
@@ -248,109 +219,56 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
               </div>
             )}
             {kind === "auction" && (
-              <>
-                {/* Item photo — required */}
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  className="w-full neo-card-inset rounded-2xl aspect-[16/10] flex items-center justify-center overflow-hidden relative group"
-                >
-                  {itemImage ? (
-                    <img src={itemImage} alt="Item" className="absolute inset-0 w-full h-full object-cover" />
-                  ) : (
-                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                      <Camera className="w-6 h-6" />
-                      <span className="text-xs font-semibold">Add photo of item (required)</span>
-                    </div>
-                  )}
-                  {itemImage && (
-                    <span className="absolute bottom-2 right-2 px-2 py-1 rounded-full bg-black/60 text-white text-[10px] font-semibold">Tap to change</span>
-                  )}
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={onPickImage}
-                />
-
-                <input
-                  value={itemTitle}
-                  onChange={(e) => setItemTitle(e.target.value)}
-                  placeholder="Item up for auction"
-                  className="w-full neo-card-inset rounded-lg px-3 py-2.5 bg-transparent outline-none text-sm"
-                />
-
-                {/* Start timing */}
-                <div>
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mb-1.5 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> Start
-                  </p>
-                  <div className="flex gap-1.5 flex-wrap">
-                    {([
-                      { v: 0, l: "Now" },
-                      { v: 5, l: "in 5m" },
-                      { v: 15, l: "in 15m" },
-                      { v: 30, l: "in 30m" },
-                      { v: 60, l: "in 1h" },
-                    ] as const).map((o) => (
-                      <button
-                        key={o.v}
-                        type="button"
-                        onClick={() => setStartInMin(o.v)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                          startInMin === o.v ? "neo-card-inset text-primary" : "neo-button-icon text-muted-foreground"
-                        }`}
-                      >
-                        {o.l}
-                      </button>
-                    ))}
+              <div className="space-y-2" data-testid="live-auction-picker">
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Auction to take live</p>
+                {listingsLoading ? (
+                  <p className="text-xs text-muted-foreground">Loading your auctions…</p>
+                ) : myAuctions.length === 0 ? (
+                  <div className="neo-card-inset rounded-2xl p-4 text-center space-y-3">
+                    <p className="text-xs text-muted-foreground">You have no running auction. List an item as an auction first, then take it live.</p>
+                    <button
+                      type="button"
+                      onClick={() => { handleClose(false); navigate("/seller"); }}
+                      className="action-button action-button-primary py-1.5 text-xs"
+                    >
+                      Open Seller dashboard
+                    </button>
                   </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mb-1">Starting bid</p>
-                    <div className="w-full neo-card-inset rounded-lg flex items-center pl-3 pr-1 py-1">
-                      <span className="text-sm text-muted-foreground font-semibold mr-1 tabular-nums">{currencySymbol}</span>
-                      <input
-                        type="number"
-                        value={startingBid}
-                        onChange={(e) => setStartingBid(e.target.value)}
-                        className="flex-1 min-w-0 bg-transparent outline-none text-sm py-1"
-                      />
-                      <select
-                        value={currency}
-                        onChange={(e) => setCurrency(e.target.value)}
-                        aria-label="Currency"
-                        className="ml-1 neo-button-icon rounded-md text-[11px] font-bold bg-transparent outline-none px-1.5 py-1 cursor-pointer"
-                      >
-                        {CURRENCIES.map((c) => (
-                          <option key={c.code} value={c.code}>{c.code}</option>
-                        ))}
-                      </select>
-                    </div>
+                ) : (
+                  <div className="space-y-2 max-h-64 overflow-y-auto">
+                    {myAuctions.map((l) => {
+                      const picked = chosen?.id === l.id;
+                      return (
+                        <button
+                          key={l.id}
+                          type="button"
+                          aria-pressed={picked}
+                          onClick={() => setListingId(l.id)}
+                          className={`w-full rounded-2xl p-2.5 flex items-center gap-3 text-left ${picked ? "neo-card-inset" : "neo-card"}`}
+                        >
+                          {l.image_url ? (
+                            <img src={l.image_url} alt="" className="w-11 h-11 rounded-lg object-cover shrink-0" />
+                          ) : (
+                            <div className="w-11 h-11 rounded-lg neo-card-inset shrink-0 flex items-center justify-center">
+                              <Gavel className="w-4 h-4 text-muted-foreground" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold truncate">{l.title}</p>
+                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                              {l.current_bid != null ? `Current bid ${formatItemPrice(l.current_bid)}` : `Starts at ${formatItemPrice(l.starting_bid)}`}
+                            </p>
+                          </div>
+                          {picked && <Check className="w-4 h-4 text-primary shrink-0" />}
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div>
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mb-1">Duration (min)</p>
-                    <input
-                      type="number"
-                      value={minutes}
-                      onChange={(e) => setMinutes(e.target.value)}
-                      className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm"
-                    />
-                  </div>
-                </div>
-                <p className="text-[10px] text-muted-foreground -mt-1">
-                  Bids settle in <span className="font-semibold text-foreground">{currency}</span>. We'll remember this choice next time.
-                </p>
+                )}
                 <p className="text-[11px] text-muted-foreground">
-                  {startInMin === 0
-                    ? "Live auctions extend by 10s if a bid arrives in the final 10 seconds (anti-snipe)."
-                    : `Your scheduled auction will appear in the Upcoming row on /live for the next ${startInMin}m.`}
+                  The price, bids and countdown in the room are the item's own. Ending the live does not end the auction.
                 </p>
-              </>
+              </div>
             )}
             {kind !== "auction" && (
               <>

@@ -169,6 +169,13 @@
       "when": 1797545434888,
       "tag": "0023_hangout_membership_chat_events",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797545992380,
+      "tag": "0024_live_auction_rooms_use_own_listing",
+      "breakpoints": true
     }
   ]
 }
