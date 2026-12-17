@@ -7,7 +7,7 @@
 - [x] Seller earnings view on the payouts screen; orders can be marked shipped and delivered.
 - [x] Payments ready but switched off by the owner's choice: paying and payouts show "not open yet"; a test payment worked while it was briefly connected.
 - [ ] Owner to disconnect the test payments account in the Payments tab (only they can).
-- [ ] Later, when the owner adds Stripe: switch on seller payouts (Connect) in the claimed account, then test bank setup and a payout end to end.
+- [ ] Real seller payouts (owner asked 17 Dec 2026): waits on the owner claiming the Stripe account, completing go-live and switching on seller payouts (Connect); then test bank setup and a payout end to end.
 - [x] Shop feed (Search → Shop): newest buy-now items with all their photos, price and a Buy now button; posts keep up to 10 photos.
 - [x] Who may list items: the owner kept the bank-account rule, so listing opens once payments are added.
 - [x] Marketplace page (/marketplace, opened from Search → Shop): all items and auctions, filtered by category, price range and kind of sale; sellers pick a category when listing. Buy-now prices and auction bids appear side by side, with new bids updating without a reload.
