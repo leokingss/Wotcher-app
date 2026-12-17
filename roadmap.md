@@ -8,3 +8,5 @@
 - [x] Payments ready but switched off by the owner's choice: paying and payouts show "not open yet"; a test payment worked while it was briefly connected.
 - [ ] Owner to disconnect the test payments account in the Payments tab (only they can).
 - [ ] Later, when the owner adds Stripe: switch on seller payouts (Connect) in the claimed account, then test bank setup and a payout end to end.
+- [x] Shop feed (Search → Shop): newest buy-now items with all their photos, price and a Buy now button; posts keep up to 10 photos.
+- [ ] Who may list items while payments are off — waits on the owner's answer (bank-account rule kept for now).

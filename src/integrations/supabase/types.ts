@@ -1952,6 +1952,7 @@ export type Database = {
           audience_circle: Database["public"]["Enums"]["friend_circle"] | null
           caption: string | null
           created_at: string
+          extra_images: string[]
           id: string
           image_url: string
           location: string | null
@@ -1964,6 +1965,7 @@ export type Database = {
           audience_circle?: Database["public"]["Enums"]["friend_circle"] | null
           caption?: string | null
           created_at?: string
+          extra_images?: string[]
           id?: string
           image_url: string
           location?: string | null
@@ -1975,6 +1977,7 @@ export type Database = {
           audience_circle?: Database["public"]["Enums"]["friend_circle"] | null
           caption?: string | null
           created_at?: string
+          extra_images?: string[]
           id?: string
           image_url?: string
           location?: string | null

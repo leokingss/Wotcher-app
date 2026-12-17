@@ -30,6 +30,7 @@ interface MediaFile {
   type: "image" | "video";
 }
 
+import { MAX_EXTRA_PHOTOS } from "@/lib/shopFeed";
 import { resolveAuctionWindow, formatAuctionTime, type AuctionLength } from "@/lib/auctionSchedule";
 type AuctionDuration = AuctionLength;
 
@@ -143,12 +144,23 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
       });
       if (upErr) throw upErr;
       const { data: urlData } = supabase.storage.from("media").getPublicUrl(path);
+      // Any further photos are kept with the post, after the main one.
+      const extraImages: string[] = [];
+      const extras = mediaFiles.slice(1).filter((m) => m.type !== "video").slice(0, MAX_EXTRA_PHOTOS);
+      for (let i = 0; i < extras.length; i++) {
+        const f = extras[i].file;
+        const extraPath = `${user.id}/${Date.now()}-${i + 1}.${f.name.split(".").pop() || "jpg"}`;
+        const { error: exErr } = await supabase.storage.from("media").upload(extraPath, f, { contentType: f.type, upsert: false });
+        if (exErr) throw exErr;
+        extraImages.push(supabase.storage.from("media").getPublicUrl(extraPath).data.publicUrl);
+      }
       const tagSuffix = tagged.length ? "\n" + tagged.map((t) => `@${t.handle}`).join(" ") : "";
       const finalCaption = (caption.trim() + tagSuffix).trim() || null;
       const { data: postRow, error: insErr } = await supabase.from("posts").insert({
         user_id: user.id,
         caption: finalCaption,
         image_url: urlData.publicUrl,
+        extra_images: extraImages,
         media_type: first.type,
         location: location?.name ?? geoLocation?.name ?? null,
         location_id: geoLocation?.id ?? null,

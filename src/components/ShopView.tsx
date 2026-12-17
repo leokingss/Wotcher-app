@@ -7,6 +7,7 @@ import TimeLeft from "@/components/TimeLeft";
 import { useAuth } from "@/hooks/useAuth";
 import { useSavedLists } from "@/hooks/useSavedLists";
 import SaveButton from "@/components/SaveButton";
+import ShopFeed from "@/components/ShopFeed";
 
 const fmt = (n?: number | null) =>
   n == null ? "—" : new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -282,6 +283,7 @@ const ShopView = ({ onOpenListing }: Props) => {
 
   return (
     <div className="space-y-7 pb-2">
+      <ShopFeed onOpenListing={onOpenListing} />
       {user && (
         <Section icon={Sparkles} title="For you" subtitle="AI picks based on your taste & activity">
           {forYou.loading ? (

@@ -92,6 +92,13 @@
       "when": 1797511149489,
       "tag": "0012_seller_earnings_and_order_shipping_states",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797512638140,
+      "tag": "0013_post_extra_photos",
+      "breakpoints": true
     }
   ]
 }
