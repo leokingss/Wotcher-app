@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Gavel, LayoutGrid, Store, Tag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { LISTING_COLUMNS } from "@/hooks/useListings";
@@ -80,6 +80,7 @@ const fetchPage = async (f: MarketFilters, offset: number) => {
 };
 
 const Marketplace = () => {
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const filters = parseMarketFilters(params);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -107,6 +108,17 @@ const Marketplace = () => {
       mayHaveMore(last.received) ? pages.reduce((n, p) => n + p.received, 0) : undefined,
   });
 
+  // A new bid changes the price buyers compare, without waiting for a reload.
+  useEffect(() => {
+    const channel = supabase
+      .channel(`marketplace-bids-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "bids" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["marketplace"] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient]);
+
   const items = (query.data?.pages ?? [])
     .flatMap((p) => p.items)
     .filter((it, i, all) => all.findIndex((x) => x.id === it.id) === i);
@@ -126,7 +138,7 @@ const Marketplace = () => {
             <h1 className="text-xl font-bold leading-tight flex items-center gap-2">
               <Store className="w-5 h-5 text-primary" /> Marketplace
             </h1>
-            <p className="text-xs text-muted-foreground">Browse everything for sale by category and price.</p>
+            <p className="text-xs text-muted-foreground">Compare buy-now prices with current auction bids.</p>
           </div>
         </div>
 
@@ -232,6 +244,11 @@ const Marketplace = () => {
           </div>
         ) : (
           <>
+            {filters.type === "all" && !query.hasNextPage && !items.some((it) => it.type === "auction") && (
+              <p className="text-xs text-muted-foreground mb-3" data-testid="market-auction-empty">
+                No live or upcoming auctions right now. New auctions will appear here beside buy-now items.
+              </p>
+            )}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               {items.map((it) => (
                 <article key={it.id} className="neo-card rounded-2xl p-2 flex flex-col" data-testid="market-item">
@@ -254,12 +271,15 @@ const Marketplace = () => {
                   <button onClick={() => setOpenId(it.id)} className="text-left px-1 pt-2.5 pb-1 flex-1" aria-label={`Open ${it.title}`}>
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground" data-testid="market-item-category">{categoryLabel(it.category)}</p>
                     <h2 className="text-sm font-semibold truncate">{it.title}</h2>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground mt-1" data-testid="market-item-price-label">
+                      {it.type === "auction" ? (it.current_bid != null ? "Current bid" : "Starting bid") : "Buy now price"}
+                    </p>
                     <p className="text-base font-bold tabular-nums mt-0.5" data-testid="market-item-price">{formatItemPrice(it.display_price)}</p>
-                    {it.type === "auction" && (
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {it.current_bid != null ? "Current bid" : "Starting bid"} · <TimeLeft endsAt={it.ends_at} startsAt={it.starts_at} compact />
-                      </p>
-                    )}
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      {it.type === "auction"
+                        ? <TimeLeft endsAt={it.ends_at} startsAt={it.starts_at} compact />
+                        : "Available now"}
+                    </p>
                   </button>
                 </article>
               ))}

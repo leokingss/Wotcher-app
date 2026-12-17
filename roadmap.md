@@ -10,4 +10,4 @@
 - [ ] Later, when the owner adds Stripe: switch on seller payouts (Connect) in the claimed account, then test bank setup and a payout end to end.
 - [x] Shop feed (Search → Shop): newest buy-now items with all their photos, price and a Buy now button; posts keep up to 10 photos.
 - [x] Who may list items: the owner kept the bank-account rule, so listing opens once payments are added.
-- [x] Marketplace page (/marketplace, opened from Search → Shop): all items and auctions, filtered by category, price range and kind of sale; sellers pick a category when listing.
+- [x] Marketplace page (/marketplace, opened from Search → Shop): all items and auctions, filtered by category, price range and kind of sale; sellers pick a category when listing. Buy-now prices and auction bids appear side by side, with new bids updating without a reload.
