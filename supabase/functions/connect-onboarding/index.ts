@@ -1,9 +1,7 @@
 // Creates (or reuses) a Stripe Connect Express account for the calling seller
 // and returns a Stripe-hosted onboarding URL.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders, createStripeClient } from "../_shared/stripe.ts";
-
-const STRIPE_ENV = "sandbox" as const;
+import { corsHeaders, createStripeClient, parseStripeEnv, type StripeEnv } from "../_shared/stripe.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -22,6 +20,8 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: "Unauthorized" }, 401);
 
     const body = await req.json().catch(() => ({}));
+    let STRIPE_ENV: StripeEnv;
+    try { STRIPE_ENV = parseStripeEnv(body.environment); } catch (e) { return json({ error: (e as Error).message }, 400); }
     const origin = req.headers.get("origin") ?? "";
     const returnUrl: string = body.return_url || `${origin}/payouts?onboarded=1`;
     const refreshUrl: string = body.refresh_url || `${origin}/payouts?refresh=1`;
@@ -39,7 +39,9 @@ Deno.serve(async (req) => {
     let accountId = existing?.stripe_account_id as string | undefined;
 
     if (!accountId) {
-      const acct = await stripe.accounts.create({
+      let acct;
+      try {
+        acct = await stripe.accounts.create({
         type: "express",
         email: user.email ?? undefined,
         capabilities: {
@@ -47,7 +49,14 @@ Deno.serve(async (req) => {
           transfers: { requested: true },
         },
         metadata: { user_id: user.id },
-      });
+        });
+      } catch (e) {
+        // The payments account has not had seller bank payouts switched on yet.
+        if (/signed up for Connect/i.test((e as Error).message)) {
+          return json({ unavailable: true, reason: "bank_payouts_not_enabled" });
+        }
+        throw e;
+      }
       accountId = acct.id;
       await admin.from("seller_stripe_accounts").insert({
         user_id: user.id,

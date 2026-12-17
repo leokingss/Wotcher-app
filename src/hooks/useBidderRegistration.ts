@@ -39,17 +39,3 @@ export const useBidderRegistration = (userId?: string | null) => {
 
   return { registration, loading, refresh, isApproved };
 };
-
-export const startMarketplaceCheckout = async (listingId: string, shipping?: any) => {
-  const { data, error } = await supabase.functions.invoke("marketplace-checkout", {
-    body: {
-      listing_id: listingId,
-      shipping: shipping ?? null,
-      success_url: `${window.location.origin}/?paid=1&listing=${listingId}`,
-      cancel_url: `${window.location.origin}/?canceled=1&listing=${listingId}`,
-    },
-  });
-  if (error) throw error;
-  if (!data?.url) throw new Error("No checkout URL returned");
-  window.location.href = data.url as string;
-};

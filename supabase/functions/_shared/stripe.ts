@@ -78,3 +78,16 @@ export const corsHeaders = {
 };
 
 export const PLATFORM_FEE_BPS = 1200; // 12%
+
+// Items sold between members are physical goods of any kind.
+export const ITEM_TAX_CODE = "txcd_99999999";
+
+// The app says which payments mode it runs in; anything else is refused.
+export function parseStripeEnv(value: unknown): StripeEnv {
+  if (value === "sandbox" || value === "live") return value;
+  throw new Error("environment must be 'sandbox' or 'live'");
+}
+
+export function isStripeEnvConfigured(env: StripeEnv): boolean {
+  return !!Deno.env.get(env === "sandbox" ? "STRIPE_SANDBOX_API_KEY" : "STRIPE_LIVE_API_KEY");
+}

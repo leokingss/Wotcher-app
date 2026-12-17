@@ -1,7 +1,7 @@
 // Stripe webhook: marks marketplace_orders paid and finalizes the listing
 // (buy_now -> mark sold, snapshot shipping; auction_win -> just record payment).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { type StripeEnv, verifyWebhook } from "../_shared/stripe.ts";
+import { createStripeClient, type StripeEnv, verifyWebhook } from "../_shared/stripe.ts";
 
 let _supabase: ReturnType<typeof createClient> | null = null;
 function getSupabase() {
@@ -14,55 +14,29 @@ function getSupabase() {
   return _supabase;
 }
 
-async function handleCheckoutCompleted(session: any, env: StripeEnv) {
-  const sb = getSupabase();
-  const listingId = session.metadata?.listing_id;
-  const kind = session.metadata?.kind;
-  if (!listingId) {
-    console.error("checkout.session.completed missing listing_id metadata");
-    return;
-  }
-
-  await sb.from("marketplace_orders").update({
-    status: "paid",
-    stripe_payment_intent_id: session.payment_intent ?? null,
-    paid_at: new Date().toISOString(),
-    payout_status: "pending_release",
-  }).eq("stripe_checkout_session_id", session.id).eq("environment", env);
-
-  if (kind === "buy_now") {
-    const { data: order } = await sb
-      .from("marketplace_orders")
-      .select("buyer_id, shipping")
-      .eq("stripe_checkout_session_id", session.id)
-      .maybeSingle();
-
-    await sb.from("listings").update({
-      status: "sold",
-      current_bidder_id: order?.buyer_id ?? null,
-      buyer_shipping: order?.shipping ?? null,
-      sold_at: new Date().toISOString(),
-    }).eq("id", listingId).eq("status", "active");
-  }
-}
-
-async function handlePaymentIntentSucceeded(pi: any, env: StripeEnv) {
+// Marks the order paid, stores the charge (the seller's payout is drawn from
+// it) and writes one ledger line. Safe to run more than once.
+async function recordPayment(orderId: string, pi: any, env: StripeEnv) {
   const sb = getSupabase();
   const { data: order } = await sb
     .from("marketplace_orders")
-    .select("id, currency, amount_cents")
-    .eq("stripe_payment_intent_id", pi.id)
-    .eq("environment", env)
+    .select("id, currency, amount_cents, status, paid_at")
+    .eq("id", orderId)
     .maybeSingle();
   if (!order) return;
-  const chargeId = pi.latest_charge ?? null;
-  await sb.from("marketplace_orders").update({
+  const chargeId = typeof pi.latest_charge === "string" ? pi.latest_charge : pi.latest_charge?.id ?? null;
+  const update: Record<string, unknown> = {
+    stripe_payment_intent_id: pi.id,
     stripe_charge_id: chargeId,
-    paid_at: new Date().toISOString(),
-    payout_status: "pending_release",
-    status: "paid",
-  }).eq("id", order.id);
-  // Ledger: charge
+    paid_at: order.paid_at ?? new Date().toISOString(),
+  };
+  // Never move a shipped, delivered or refunded order back to "paid".
+  if (order.status === "pending" || order.status === "canceled") {
+    update.status = "paid";
+    update.payout_status = "pending_release";
+  }
+  await sb.from("marketplace_orders").update(update).eq("id", order.id);
+
   const { data: existing } = await sb.from("order_payments")
     .select("id").eq("order_id", order.id).eq("entry_type", "charge").maybeSingle();
   if (!existing) {
@@ -77,6 +51,56 @@ async function handlePaymentIntentSucceeded(pi: any, env: StripeEnv) {
       notes: "buyer paid platform",
     });
   }
+}
+
+async function handleCheckoutPaid(session: any, env: StripeEnv) {
+  const sb = getSupabase();
+  const listingId = session.metadata?.listing_id;
+  const kind = session.metadata?.kind;
+  if (!listingId) {
+    console.error("checkout session missing listing_id metadata");
+    return;
+  }
+  // Bank payments report "completed" before the money arrives; wait for it.
+  if (session.payment_status === "unpaid") return;
+
+  const { data: order } = await sb
+    .from("marketplace_orders")
+    .select("id, buyer_id, shipping")
+    .eq("stripe_checkout_session_id", session.id)
+    .eq("environment", env)
+    .maybeSingle();
+  if (!order) {
+    console.error("no order for checkout session", session.id);
+    return;
+  }
+
+  const piId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+  if (!piId) return;
+  const pi = await createStripeClient(env).paymentIntents.retrieve(piId);
+  await recordPayment(order.id as string, pi, env);
+
+  if (kind === "buy_now") {
+    await sb.from("listings").update({
+      status: "sold",
+      current_bidder_id: order.buyer_id ?? null,
+      buyer_shipping: order.shipping ?? null,
+      sold_at: new Date().toISOString(),
+    }).eq("id", listingId).eq("status", "active");
+  } else if (order.shipping) {
+    // The winner's delivery address, so the seller knows where to send it.
+    await sb.from("listings").update({ buyer_shipping: order.shipping }).eq("id", listingId);
+  }
+}
+
+async function handlePaymentIntentSucceeded(pi: any, env: StripeEnv) {
+  const { data: order } = await getSupabase()
+    .from("marketplace_orders")
+    .select("id")
+    .eq("stripe_payment_intent_id", pi.id)
+    .eq("environment", env)
+    .maybeSingle();
+  if (order) await recordPayment(order.id as string, pi, env);
 }
 
 async function handleCheckoutExpired(session: any, env: StripeEnv) {
@@ -170,7 +194,11 @@ Deno.serve(async (req) => {
     const event = await verifyWebhook(req, env);
     switch (event.type) {
       case "checkout.session.completed":
-        await handleCheckoutCompleted(event.data.object, env);
+      case "checkout.session.async_payment_succeeded":
+        await handleCheckoutPaid(event.data.object, env);
+        break;
+      case "checkout.session.async_payment_failed":
+        await handleCheckoutExpired(event.data.object, env);
         break;
       case "payment_intent.succeeded":
         await handlePaymentIntentSucceeded(event.data.object, env);

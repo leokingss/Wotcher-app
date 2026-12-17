@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Gavel, ShoppingBag, Tag, History, MapPin, Star, ShieldCheck, CreditCard } from "lucide-react";
-import { useListing, placeBid, buyNow } from "@/hooks/useListings";
+import { useListing, placeBid } from "@/hooks/useListings";
+import CheckoutDialog from "@/components/payments/CheckoutDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { useDefaultShippingAddress } from "@/hooks/useShippingAddress";
 import { useBidderRegistration } from "@/hooks/useBidderRegistration";
@@ -35,6 +36,7 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
   const [busy, setBusy] = useState(false);
   const [addrOpen, setAddrOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [checkout, setCheckout] = useState<{ shipping: Record<string, unknown> | null } | null>(null);
   // Re-check the clock each second so bidding opens and closes on time without a reload.
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -102,12 +104,12 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
     refresh();
   };
 
-  const handleBuy = async () => {
+  // Opens the payment form; the listing is marked paid once the payment clears.
+  const openCheckout = () => {
     if (!user) { toast.error("Sign in to buy"); return; }
     if (!requireAddress()) return;
-    setBusy(true);
-    // Snapshot the shipping info on the listing so the seller knows where to ship.
-    const shippingSnapshot = listing.shipping_required && address
+    // Snapshot the delivery address so the seller knows where to send the item.
+    const shipping = listing.shipping_required && address
       ? {
           full_name: address.full_name,
           line1: address.line1,
@@ -119,23 +121,10 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
           phone: address.phone,
         }
       : null;
-    const { error } = await buyNow(listing, user.id, shippingSnapshot);
-    if (error) { setBusy(false); toast.error(error.message); return; }
-    // Browser redirects to Stripe Checkout on success.
+    setCheckout({ shipping });
   };
-
-  const handlePayWonAuction = async () => {
-    if (!user) return;
-    if (!requireAddress()) return;
-    setBusy(true);
-    const shippingSnapshot = listing.shipping_required && address ? {
-      full_name: address.full_name, line1: address.line1, line2: address.line2,
-      city: address.city, region: address.region, postal_code: address.postal_code,
-      country: address.country, phone: address.phone,
-    } : null;
-    const { error } = await buyNow(listing, user.id, shippingSnapshot);
-    if (error) { setBusy(false); toast.error(error.message); }
-  };
+  const handleBuy = openCheckout;
+  const handlePayWonAuction = openCheckout;
 
   const handleCancel = async () => {
     setBusy(true);
@@ -361,6 +350,15 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
         </div>
 
         <ShippingAddressDialog open={addrOpen} onOpenChange={setAddrOpen} onSaved={refreshAddr} />
+        {checkout && (
+          <CheckoutDialog
+            open
+            onOpenChange={(o) => { if (!o) setCheckout(null); }}
+            listingId={listing.id}
+            title={listing.title}
+            shipping={checkout.shipping}
+          />
+        )}
         <ReviewDialog
           open={reviewOpen}
           onOpenChange={setReviewOpen}

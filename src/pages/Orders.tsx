@@ -89,6 +89,17 @@ const Orders = () => {
 
   useEffect(() => { if (user) load(); }, [user?.id]);
 
+  // Back from paying: confirm it, and reload shortly after because the
+  // payment is recorded a moment after the form closes.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!user || params.get("paid") !== "1") return;
+    toast({ title: "Payment received", description: "Your order is listed below." });
+    window.history.replaceState({}, "", window.location.pathname);
+    const t = setTimeout(load, 4000);
+    return () => clearTimeout(t);
+  }, [user?.id]);
+
   const markDelivered = async (o: Order) => {
     if (!confirm(`Confirm you received "${o.listing?.title ?? "this item"}"?`)) return;
     const { error } = await supabase.rpc("mark_order_delivered", { _order_id: o.id });

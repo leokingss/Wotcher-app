@@ -2,9 +2,7 @@
 // Requires document + selfie (matching the document) — Stripe handles capture,
 // liveness, and selfie-to-document matching. No images touch our database.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders, createStripeClient } from "../_shared/stripe.ts";
-
-const STRIPE_ENV = "sandbox" as const;
+import { corsHeaders, createStripeClient, parseStripeEnv, type StripeEnv } from "../_shared/stripe.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -23,6 +21,8 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: "Unauthorized" }, 401);
 
     const body = await req.json().catch(() => ({}));
+    let STRIPE_ENV: StripeEnv;
+    try { STRIPE_ENV = parseStripeEnv(body.environment); } catch (e) { return json({ error: (e as Error).message }, 400); }
     const origin = req.headers.get("origin") ?? "";
     const returnUrl: string = body.return_url || `${origin}/payouts?identity=done`;
 

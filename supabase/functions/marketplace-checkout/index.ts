@@ -1,10 +1,47 @@
 // Creates a Stripe Checkout session for either a buy-now purchase or settlement
 // of a won auction. Platform takes 12% of the gross; the rest is the seller's
-// net (paid out manually off-platform for now).
+// net, sent to the seller's bank by release-eligible-payouts after delivery.
+// The payment form is shown inside the app (embedded checkout).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders, createStripeClient, PLATFORM_FEE_BPS } from "../_shared/stripe.ts";
+import {
+  corsHeaders,
+  createStripeClient,
+  ITEM_TAX_CODE,
+  parseStripeEnv,
+  PLATFORM_FEE_BPS,
+  type StripeEnv,
+} from "../_shared/stripe.ts";
 
-const STRIPE_ENV = "sandbox" as const;
+// Finds the buyer's payment customer by their member id, or creates one, so
+// their payments can be looked up later.
+async function resolveOrCreateCustomer(
+  stripe: ReturnType<typeof createStripeClient>,
+  options: { email?: string; userId: string },
+): Promise<string> {
+  if (!/^[a-zA-Z0-9_-]+$/.test(options.userId)) throw new Error("Invalid userId");
+  const found = await stripe.customers.search({
+    query: `metadata['userId']:'${options.userId}'`,
+    limit: 1,
+  });
+  if (found.data.length) return found.data[0].id;
+  if (options.email) {
+    const existing = await stripe.customers.list({ email: options.email, limit: 1 });
+    if (existing.data.length) {
+      const customer = existing.data[0];
+      if (customer.metadata?.userId !== options.userId) {
+        await stripe.customers.update(customer.id, {
+          metadata: { ...customer.metadata, userId: options.userId },
+        });
+      }
+      return customer.id;
+    }
+  }
+  const created = await stripe.customers.create({
+    ...(options.email && { email: options.email }),
+    metadata: { userId: options.userId },
+  });
+  return created.id;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -26,8 +63,10 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const listingId: string | undefined = body.listing_id;
-    const successUrl: string = body.success_url || `${req.headers.get("origin") ?? ""}/?paid=1`;
-    const cancelUrl: string = body.cancel_url || `${req.headers.get("origin") ?? ""}/?canceled=1`;
+    let STRIPE_ENV: StripeEnv;
+    try { STRIPE_ENV = parseStripeEnv(body.environment); } catch (e) { return json({ error: (e as Error).message }, 400); }
+    const origin = req.headers.get("origin") ?? "";
+    const returnUrl = `${origin}/orders?paid=1&session_id={CHECKOUT_SESSION_ID}`;
     const shipping = body.shipping ?? null;
 
     if (!listingId) return json({ error: "listing_id required" }, 400);
@@ -71,7 +110,10 @@ Deno.serve(async (req) => {
       .select("id, stripe_checkout_session_id, status")
       .eq("listing_id", listingId)
       .eq("buyer_id", user.id)
+      .eq("environment", STRIPE_ENV)
       .in("status", ["pending"])
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
     const stripe = createStripeClient(STRIPE_ENV);
@@ -89,22 +131,30 @@ Deno.serve(async (req) => {
       seller_net_cents: String(sellerNetCents),
     };
 
+    const customerId = await resolveOrCreateCustomer(stripe, {
+      email: user.email ?? undefined,
+      userId: user.id,
+    });
+
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      ui_mode: "embedded_page",
+      return_url: returnUrl,
+      customer: customerId,
+      customer_update: { address: "auto" },
       line_items: [{
         price_data: {
           currency: "usd",
           unit_amount: amountCents,
+          tax_behavior: "exclusive",
           product_data: {
             name: listing.title,
+            tax_code: ITEM_TAX_CODE,
             description: listing.description?.slice(0, 500) || undefined,
           },
         },
         quantity: 1,
       }],
-      customer_email: user.email ?? undefined,
-      success_url: successUrl,
-      cancel_url: cancelUrl,
       automatic_tax: { enabled: true },
       metadata: {
         listing_id: listing.id,
@@ -115,7 +165,7 @@ Deno.serve(async (req) => {
         seller_net_cents: String(sellerNetCents),
         payout_mode: "separate",
       },
-      payment_intent_data: { metadata: piMetadata },
+      payment_intent_data: { metadata: piMetadata, description: listing.title },
     });
 
     if (existing) {
@@ -144,7 +194,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    return json({ url: session.url, session_id: session.id });
+    return json({ clientSecret: session.client_secret, session_id: session.id });
   } catch (e) {
     console.error("marketplace-checkout error", e);
     return json({ error: (e as Error).message }, 500);

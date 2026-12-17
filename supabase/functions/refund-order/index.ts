@@ -4,8 +4,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, createStripeClient } from "../_shared/stripe.ts";
 
-const STRIPE_ENV = "sandbox" as const;
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -51,12 +49,10 @@ Deno.serve(async (req) => {
       order.amount_cents,
     );
 
-    const stripe = createStripeClient(STRIPE_ENV);
+    const stripe = createStripeClient(order.environment === "live" ? "live" : "sandbox");
     const refund = await stripe.refunds.create({
       payment_intent: order.stripe_payment_intent_id,
       amount,
-      reverse_transfer: true,
-      refund_application_fee: true,
       metadata: { order_id: orderId, refunded_by: user.id, reason: reason || "" },
     });
 

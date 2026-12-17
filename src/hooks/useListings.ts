@@ -251,28 +251,3 @@ export const placeBid = async (listingId: string, bidderId: string, amount: numb
   return result;
 };
 
-export const buyNow = async (
-  listing: Listing,
-  _buyerId: string,
-  shippingSnapshot?: Record<string, any> | null,
-) => {
-  // Real payment via Stripe Checkout. Webhook marks the listing sold and emails
-  // the seller once payment clears.
-  try {
-    const { data, error } = await supabase.functions.invoke("marketplace-checkout", {
-      body: {
-        listing_id: listing.id,
-        shipping: shippingSnapshot ?? null,
-        success_url: `${window.location.origin}/?paid=1&listing=${listing.id}`,
-        cancel_url: `${window.location.origin}/?canceled=1&listing=${listing.id}`,
-      },
-    });
-    if (error) throw error;
-    if (data?.url) window.location.href = data.url as string;
-    return { data, error: null };
-  } catch (error) {
-    return { data: null, error: error as Error };
-  }
-};
-
-export const payForWonAuction = buyNow;

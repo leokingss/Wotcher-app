@@ -19,3 +19,19 @@ project_id = "feyjpokiaprcmitwyner"
     verify_jwt = false
   [functions.personalized-suggestions]
     verify_jwt = false
+  [functions.marketplace-checkout]
+    verify_jwt = false
+  [functions.payments-webhook]
+    verify_jwt = false
+  [functions.identity-start]
+    verify_jwt = false
+  [functions.identity-status]
+    verify_jwt = false
+  [functions.connect-onboarding]
+    verify_jwt = false
+  [functions.connect-status]
+    verify_jwt = false
+  [functions.refund-order]
+    verify_jwt = false
+  [functions.admin-payout-action]
+    verify_jwt = false

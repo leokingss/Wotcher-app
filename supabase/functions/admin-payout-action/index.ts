@@ -3,8 +3,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, createStripeClient, type StripeEnv } from "../_shared/stripe.ts";
 
-const STRIPE_ENV: StripeEnv = "sandbox";
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -54,6 +52,7 @@ Deno.serve(async (req) => {
       if (!["pending_release", "held"].includes(order.payout_status)) {
         return json({ error: `Cannot release order in payout_status '${order.payout_status}'` }, 400);
       }
+      const STRIPE_ENV: StripeEnv = order.environment === "live" ? "live" : "sandbox";
       const { data: acct } = await admin
         .from("seller_stripe_accounts")
         .select("stripe_account_id, charges_enabled, payouts_enabled")

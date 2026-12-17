@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { SellerEarnings } from "@/components/payouts/SellerEarnings";
+import { getStripeEnvironment } from "@/lib/stripe";
 import {
   Loader2,
   CheckCircle2,
@@ -36,12 +37,13 @@ const SellerPayouts = () => {
   const [starting, setStarting] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const [bankUnavailable, setBankUnavailable] = useState(false);
 
   const refresh = async () => {
     setLoading(true);
     const [{ data: c, error: cErr }, { data: i, error: iErr }] = await Promise.all([
-      supabase.functions.invoke("connect-status", { body: {} }),
-      supabase.functions.invoke("identity-status", { body: {} }),
+      supabase.functions.invoke("connect-status", { body: { environment: getStripeEnvironment() } }),
+      supabase.functions.invoke("identity-status", { body: { environment: getStripeEnvironment() } }),
     ]);
     setUnavailable(!!(cErr || iErr));
     if (!cErr) setConnect(c as ConnectStatus);
@@ -55,7 +57,10 @@ const SellerPayouts = () => {
     setVerifying(true);
     try {
       const { data, error } = await supabase.functions.invoke("identity-start", {
-        body: { return_url: `${window.location.origin}/payouts?identity=done` },
+        body: {
+          return_url: `${window.location.origin}/payouts?identity=done`,
+          environment: getStripeEnvironment(),
+        },
       });
       if (error) throw error;
       if (data?.url) window.location.href = data.url as string;
@@ -72,9 +77,15 @@ const SellerPayouts = () => {
         body: {
           return_url: `${window.location.origin}/payouts?onboarded=1`,
           refresh_url: `${window.location.origin}/payouts?refresh=1`,
+          environment: getStripeEnvironment(),
         },
       });
       if (error) throw error;
+      if (data?.unavailable) {
+        setBankUnavailable(true);
+        setStarting(false);
+        return;
+      }
       if (data?.url) window.location.href = data.url as string;
     } catch (e) {
       toast({ title: "Couldn't start onboarding", description: (e as Error).message, variant: "destructive" });
@@ -186,6 +197,14 @@ const SellerPayouts = () => {
                   <Button variant="outline" onClick={refresh}>Refresh</Button>
                 </div>
               </>
+            ) : bankUnavailable ? (
+              <div className="flex items-start gap-2 text-sm text-muted-foreground" data-testid="bank-unavailable">
+                <AlertCircle className="size-4 text-yellow-500 mt-0.5 shrink-0" />
+                <span>
+                  Bank payouts aren't open yet. Your earnings below are kept safe and
+                  will be sent once payouts open.
+                </span>
+              </div>
             ) : (
               <Button onClick={startOnboarding} disabled={starting}>
                 {starting ? "Opening…" : "Connect payout account"}
