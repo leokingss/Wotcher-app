@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Loader2, Music, Video, X, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 interface Props {
@@ -17,6 +18,7 @@ type Mode = "track" | "video";
 
 const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
   const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>("track");
   const [title, setTitle] = useState("");
   const [releaseType, setReleaseType] = useState<"single" | "ep" | "album">("single");
@@ -84,6 +86,7 @@ const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
       }
 
       toast.success(mode === "track" ? "Track released! 🎵" : "Video published! 🎬");
+      await queryClient.invalidateQueries({ queryKey: ["music-library"] });
       onUploaded?.();
       close();
     } catch (err: any) {

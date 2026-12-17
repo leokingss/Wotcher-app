@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, HeartCrack, MessageCircle, Send, Bookmark, MoreHorizontal, Play, Pause, Music as MusicIcon, Film } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import CommentSection from "./CommentSection";
+import MediaComments from "./MediaComments";
+import { usePlayer } from "@/hooks/usePlayer";
 
 export type MediaKind = "photo" | "song" | "video";
 
@@ -38,20 +39,10 @@ const formatCount = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1) + "k" : St
 const fallbackAvatar = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&h=80&fit=crop";
 
 const MediaBody = ({ item, onDoubleTap }: { item: MediaItem; onDoubleTap: () => void }) => {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-
-  const toggleAudio = () => {
-    const a = audioRef.current;
-    if (!a) return;
-    if (a.paused) {
-      a.play();
-      setPlaying(true);
-    } else {
-      a.pause();
-      setPlaying(false);
-    }
-  };
+  const player = usePlayer();
+  const songId = item.id.replace(/^song-/, "");
+  const playing = player.playingId === songId;
+  const toggleAudio = () => player.toggle({ id: songId, title: item.title ?? "Song", artist: item.artist ?? item.username, cover: item.image, audioUrl: item.audioUrl });
 
   if (item.kind === "video") {
     return (
@@ -61,6 +52,7 @@ const MediaBody = ({ item, onDoubleTap }: { item: MediaItem; onDoubleTap: () => 
             src={item.videoUrl}
             poster={item.image}
             controls
+            onPlay={player.pause}
             playsInline
             className="w-full max-h-[65vh] object-contain"
           />
@@ -126,15 +118,7 @@ const MediaBody = ({ item, onDoubleTap }: { item: MediaItem; onDoubleTap: () => 
             {item.artist && <p className="text-sm opacity-80 truncate">{item.artist}</p>}
           </div>
         </div>
-        {item.audioUrl && (
-          <audio
-            ref={audioRef}
-            src={item.audioUrl}
-            onEnded={() => setPlaying(false)}
-            preload="none"
-            className="hidden"
-          />
-        )}
+
       </div>
     );
   }
@@ -298,7 +282,7 @@ const PostItem = ({ item, onVisible }: ItemProps) => {
         )}
       </div>
 
-      <CommentSection isOpen={true} postId={item.postId} />
+      <MediaComments postId={item.postId} trackId={item.kind === "song" ? item.id.replace(/^song-/, "") : null} videoId={item.kind === "video" ? item.id.replace(/^video-/, "") : null} />
     </article>
   );
 };

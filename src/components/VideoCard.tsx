@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePlayer } from "@/hooks/usePlayer";
 import { useNavigate } from "react-router-dom";
 import { MessageCircle, Send, Bookmark, Play, Pencil, Check, X } from "lucide-react";
 import ReactionButton from "./ReactionButton";
@@ -13,6 +14,7 @@ interface VideoCardProps {
   title: string;
   duration: string;
   thumbnail: string;
+  videoUrl?: string | null;
   likes: number;
   comments: number;
   views: string;
@@ -20,8 +22,10 @@ interface VideoCardProps {
   onToggleComments: () => void;
 }
 
-const VideoCard = ({ id, title, duration, thumbnail, likes, comments, views, isCommentsOpen, onToggleComments }: VideoCardProps) => {
+const VideoCard = ({ id, title, duration, thumbnail, videoUrl, likes, comments, views, isCommentsOpen, onToggleComments }: VideoCardProps) => {
   const navigate = useNavigate();
+  const player = usePlayer();
+  const [videoOpen, setVideoOpen] = useState(false);
   const { user } = useAuth();
   const [isLiked, setIsLiked] = useState(false);
   const [isDisliked, setIsDisliked] = useState(false);
@@ -82,12 +86,12 @@ const VideoCard = ({ id, title, duration, thumbnail, likes, comments, views, isC
   return (
     <div className="neo-card p-3 rounded-xl">
       <div className="relative aspect-video rounded-lg overflow-hidden mb-3">
-        <img src={thumbnail} alt={title} className="w-full h-full object-cover" />
-        <button className="absolute inset-0 flex items-center justify-center bg-black/30">
-          <div className="neo-button-icon p-4 bg-background/80 backdrop-blur-sm">
-            <Play className="w-6 h-6 fill-current" />
-          </div>
-        </button>
+        {videoOpen && videoUrl ? <video src={videoUrl} poster={thumbnail} controls autoPlay playsInline onPlay={player.pause} className="w-full h-full object-contain" /> : <>
+          <img src={thumbnail} alt={title} className="w-full h-full object-cover" />
+          <button aria-label={`Play video ${title}`} disabled={!videoUrl} onClick={() => setVideoOpen(true)} className="absolute inset-0 flex items-center justify-center bg-black/30">
+            <div className="neo-button-icon p-4 bg-background/80 backdrop-blur-sm"><Play className="w-6 h-6 fill-current" /></div>
+          </button>
+        </>}
         <span className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
           {duration}
         </span>

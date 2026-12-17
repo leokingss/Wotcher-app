@@ -1,4 +1,5 @@
 import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { FeaturedSong, PlaylistItem, VideoItem } from "@/data/mockProfile";
@@ -27,6 +28,14 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [tick, setTick] = useState(0);
+  const pinned = useQuery({
+    queryKey: ["music-library", "featured-preview", userId, artistName], enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("tracks").select("id,title,audio_url,cover_url").eq("artist_id", userId!).eq("is_featured", true).order("created_at", { ascending: false }).order("id").limit(2);
+      if (error) throw error;
+      return (await signMediaDeep(data ?? [])).map((track) => ({ id: track.id, title: track.title, artist: artistName || "Artist", cover: track.cover_url || FALLBACK_COVER, audioUrl: track.audio_url }));
+    },
+  });
 
   useEffect(() => {
     if (!userId) {
@@ -79,6 +88,7 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
         title: v.title,
         duration: formatDuration(v.duration_seconds),
         thumbnail: v.thumbnail_url ?? FALLBACK_THUMB,
+        videoUrl: v.video_url,
         likes: 0,
         comments: 0,
         views: "0",
@@ -94,5 +104,5 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
     };
   }, [userId, artistName, tick]);
 
-  return { featuredSongs, playlist, videos, loading, refresh: () => setTick((t) => t + 1) };
+  return { featuredSongs: pinned.data?.length ? pinned.data : featuredSongs, playlist, videos, loading, refresh: () => setTick((t) => t + 1) };
 };

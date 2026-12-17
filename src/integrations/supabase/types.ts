@@ -3262,6 +3262,47 @@ export type Database = {
         }
         Relationships: []
       }
+      track_reactions: {
+        Row: {
+          kind: string
+          track_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          track_id: string
+          user_id: string
+        }
+        Update: {
+          kind?: string
+          track_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "track_reactions_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "track_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "track_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       track_saves: {
         Row: {
           created_at: string
@@ -3315,6 +3356,7 @@ export type Database = {
           created_at: string
           duration_seconds: number | null
           id: string
+          is_featured: boolean
           release_type: Database["public"]["Enums"]["release_type"]
           title: string
           updated_at: string
@@ -3328,6 +3370,7 @@ export type Database = {
           created_at?: string
           duration_seconds?: number | null
           id?: string
+          is_featured?: boolean
           release_type?: Database["public"]["Enums"]["release_type"]
           title: string
           updated_at?: string
@@ -3340,6 +3383,7 @@ export type Database = {
           created_at?: string
           duration_seconds?: number | null
           id?: string
+          is_featured?: boolean
           release_type?: Database["public"]["Enums"]["release_type"]
           title?: string
           updated_at?: string

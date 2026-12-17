@@ -23,3 +23,9 @@
 - [x] Guided clickable tour inside the real app, opened from the feed menu and the animated showcase; highlights working controls without posting, bidding or buying automatically.
 - [x] Hang Out cards open the real room; joining and leaving update room counts and chat live for everyone.
 - [x] Live auctions are real: a seller takes their own auction live (+ → Go Live → Auction); bids, price, countdown and chat update for everyone watching. Sample live auctions kept by the owner's choice.
+
+## Completion pass (Stripe excluded)
+- [x] Finish profile music: account-saved bookmarks, real Featured/Single filters, search, working sharing and persistent like/dislike. Profile previews use the one player; opened posts use real comments and uploaded playlist videos play.
+- [x] Check email setup and real invite redemption: email/password enabled, confirmation required, active sender and healthy queue; fresh invite accepted by a verified test member reaching the feed.
+- [ ] Complete real email sign-up end to end: awaits an inbox the owner approves for receiving and opening the confirmation email.
+- [ ] Decide scope for replacing listening-party demos and remaining security findings (awaiting owner’s answer to Remaining work). Security scan has 47 unresolved findings including private conversation access and email-sending abuse; do not report launch-ready.

@@ -190,6 +190,20 @@
       "when": 1797546910887,
       "tag": "0026_fix_invite_code_generation",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797549527357,
+      "tag": "0027_track_featured_selection",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797549564576,
+      "tag": "0028_persistent_song_reactions",
+      "breakpoints": true
     }
   ]
 }

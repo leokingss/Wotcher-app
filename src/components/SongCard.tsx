@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MessageCircle, Send, Bookmark, Play, Pause, Pencil, Check, X, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useTrackSave } from "@/hooks/useTrackSave";
+import { useSongReactions } from "@/hooks/useSongReactions";
 import { useTop10Save } from "@/hooks/useTop10Save";
 import ReactionButton from "./ReactionButton";
 import StrandWave from "./StrandWave";
@@ -33,11 +35,12 @@ interface SongCardProps {
 const SongCard = ({ id, title, artist, duration, cover, audioUrl, queue, likes, comments, isCommentsOpen, onToggleComments, showAddToTop10 = false }: SongCardProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [isLiked, setIsLiked] = useState(false);
-  const [isDisliked, setIsDisliked] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
-  const [likeCount, setLikeCount] = useState(likes);
-  const [dislikeCount, setDislikeCount] = useState(0);
+  const bookmark = useTrackSave(id);
+  const reactions = useSongReactions(id);
+  const isLiked = reactions.data?.own === "like";
+  const isDisliked = reactions.data?.own === "dislike";
+  const likeCount = reactions.data?.likes ?? likes;
+  const dislikeCount = reactions.data?.dislikes ?? 0;
   const [newComment, setNewComment] = useState("");
   const [showAll, setShowAll] = useState(false);
   const { playingId, toggle } = usePlayer();
@@ -77,28 +80,29 @@ const SongCard = ({ id, title, artist, duration, cover, audioUrl, queue, likes, 
 
   const totalComments = isCommentsOpen ? count : comments;
 
-  const handleLike = () => {
-    if (isDisliked) { setIsDisliked(false); setDislikeCount(p => p - 1); }
-    setIsLiked(!isLiked);
-    setLikeCount(p => isLiked ? p - 1 : p + 1);
+  const react = (kind: "like" | "dislike") => {
+    if (reactions.pending) return;
+    reactions.react(kind).catch((e) => toast.error(e.message));
   };
-
-  const handleDislike = () => {
-    if (isLiked) { setIsLiked(false); setLikeCount(p => p - 1); }
-    setIsDisliked(!isDisliked);
-    setDislikeCount(p => isDisliked ? p - 1 : p + 1);
+  const handleShare = async () => {
+    try {
+      const { data: track, error } = await import("@/integrations/supabase/client").then(({ supabase }) => supabase.from("tracks").select("artist_id").eq("id", String(id)).single());
+      if (error) throw error;
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data: artistProfile, error: profileError } = await supabase.from("profile_directory").select("username").eq("id", track.artist_id).single();
+      if (profileError) throw profileError;
+      await navigator.clipboard.writeText(`${window.location.origin}/profile/${encodeURIComponent(artistProfile.username)}?tab=music&filter=releases&song=${id}`);
+      toast.success("Music profile link copied");
+    } catch { toast.error("Couldn’t copy the link"); }
   };
-
   const handlePostComment = async () => {
     if (!newComment.trim()) return;
-    await addComment(newComment);
-    setNewComment("");
-    setShowAll(true);
+    try { await addComment(newComment); setNewComment(""); setShowAll(true); }
+    catch { toast.error("Couldn’t post your comment. Please try again."); }
   };
 
   const handlePostVoice = async (blob: Blob, durationSec: number) => {
-    await addVoiceComment(blob, durationSec);
-    setShowAll(true);
+    try { await addVoiceComment(blob, durationSec); setShowAll(true); } catch { toast.error("Couldn’t post your voice note"); }
   };
 
   const formatCount = (c: number | string) => {
@@ -141,13 +145,13 @@ const SongCard = ({ id, title, artist, duration, cover, audioUrl, queue, likes, 
 
       <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/50">
         <div className="flex items-center gap-3">
-          <ReactionButton type="like" active={isLiked} count={formatCount(likeCount)} onClick={handleLike} />
-          <ReactionButton type="dislike" active={isDisliked} count={dislikeCount} onClick={handleDislike} />
-          <button onClick={onToggleComments} className={`neo-button-icon p-2.5 flex items-center gap-1.5 ${isCommentsOpen ? 'neo-card-inset' : ''}`}>
+          <ReactionButton ariaLabel="Like song" type="like" active={isLiked} count={formatCount(likeCount)} onClick={() => react("like")} />
+          <ReactionButton ariaLabel="Dislike song" type="dislike" active={isDisliked} count={dislikeCount} onClick={() => react("dislike")} />
+          <button aria-label="Song comments" onClick={onToggleComments} className={`neo-button-icon p-2.5 flex items-center gap-1.5 ${isCommentsOpen ? 'neo-card-inset' : ''}`}>
             <MessageCircle className="w-5 h-5" />
             <span className="text-sm font-medium">{totalComments}</span>
           </button>
-          <button className="neo-button-icon p-2.5">
+          <button aria-label="Share song" onClick={handleShare} className="neo-button-icon p-2.5">
             <Send className="w-5 h-5" />
           </button>
         </div>
@@ -170,8 +174,8 @@ const SongCard = ({ id, title, artist, duration, cover, audioUrl, queue, likes, 
               )}
             </button>
           )}
-          <button onClick={() => setIsSaved(!isSaved)} className="neo-button-icon p-2.5">
-            <Bookmark className={`w-5 h-5 ${isSaved ? 'fill-primary text-primary' : ''}`} />
+          <button aria-label={bookmark.saved ? "Remove song from library" : "Save song to library"} aria-pressed={bookmark.saved} disabled={bookmark.loading} onClick={() => bookmark.toggle().then((r) => toast.success(r.removed ? "Removed from your library and Top 10" : "Saved to your music library")).catch((e) => toast.error(e.message))} className="neo-button-icon p-2.5">
+            <Bookmark className={`w-5 h-5 ${bookmark.saved ? 'fill-primary text-primary' : ''}`} />
           </button>
         </div>
       </div>

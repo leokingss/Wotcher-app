@@ -8,10 +8,11 @@ interface ReactionButtonProps {
   count?: number | string;
   onClick: () => void;
   showCount?: boolean;
+  ariaLabel?: string;
   size?: "sm" | "md";
 }
 
-const ReactionButton = ({ type, active, count, onClick, showCount = true, size = "md" }: ReactionButtonProps) => {
+const ReactionButton = ({ type, active, count, onClick, showCount = true, ariaLabel, size = "md" }: ReactionButtonProps) => {
   const isDislike = type === "dislike";
   // For dislike: show whole Heart until "smashed", then swap to HeartCrack
   const [smashed, setSmashed] = useState(active);
@@ -44,6 +45,8 @@ const ReactionButton = ({ type, active, count, onClick, showCount = true, size =
 
   return (
     <motion.button
+      aria-label={ariaLabel}
+      aria-pressed={ariaLabel ? active : undefined}
       onClick={onClick}
       whileTap={{ scale: 0.9 }}
       className={`neo-button-icon ${padding} flex items-center gap-1.5 relative`}

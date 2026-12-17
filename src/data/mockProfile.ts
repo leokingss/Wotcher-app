@@ -23,6 +23,7 @@ export interface VideoItem {
   title: string;
   duration: string;
   thumbnail: string;
+  videoUrl?: string | null;
   likes: number;
   comments: number;
   views: string;
