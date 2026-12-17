@@ -17,5 +17,6 @@
 - [x] Buyer–seller chat: Message seller on items and orders opens the private chat with the item attached to the first message.
 - [x] Seller verification (documents, staff review) now unlocks listing without a bank account (owner's choice); enforced in the database. Review screen at menu → Review sellers.
 - [x] Seller payouts screen: verification status, bank connection, balance, pending payouts and payout history, linked with the Seller dashboard.
-- [ ] Owner to name a second reviewer account, which then approves the owner's own seller verification (nobody can review their own).
+- [x] Second reviewer: the owner's older account @leokingss_f100 has admin rights (owner said "any account", 17 Dec 2026).
+- [ ] Owner to submit their seller verification from the L Kings account, then approve it signed in as @leokingss_f100.
 - [x] Buyer dashboard (/buying, from the menu and the Buyer profile): active auctions, purchases and chats with sellers.
