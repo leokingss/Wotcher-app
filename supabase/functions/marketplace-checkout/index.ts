@@ -78,6 +78,17 @@ Deno.serve(async (req) => {
 
     const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
+    // Buying needs the member's name and contact details on their buyer profile.
+    const { data: buyerDetails, error: bErr } = await admin
+      .from("buyer_profiles")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (bErr) return json({ error: "Could not check your buyer profile" }, 500);
+    if (!buyerDetails) {
+      return json({ error: "Add your name and contact details to your buyer profile first" }, 400);
+    }
+
     const { data: listing, error: lErr } = await admin
       .from("listings")
       .select("*")

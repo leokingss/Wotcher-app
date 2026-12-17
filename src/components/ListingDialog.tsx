@@ -8,6 +8,8 @@ import { paymentsConfigured, PAYMENTS_CLOSED_MESSAGE } from "@/lib/stripe";
 import { useAuth } from "@/hooks/useAuth";
 import { useDefaultShippingAddress } from "@/hooks/useShippingAddress";
 import { useBidderRegistration } from "@/hooks/useBidderRegistration";
+import { useBuyerProfile } from "@/hooks/useBuyerProfile";
+import { BUYER_DETAILS_NEEDED_MESSAGE } from "@/lib/buyerProfile";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import TimeLeft from "./TimeLeft";
@@ -33,6 +35,7 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
   const { listing, bids, refresh } = useListing(open ? listingId : null);
   const { address, refresh: refreshAddr } = useDefaultShippingAddress(user?.id);
   const { registration, isApproved: bidderApproved } = useBidderRegistration(user?.id);
+  const { profile: buyerProfile, loading: buyerLoading } = useBuyerProfile(user?.id);
   const [bidAmount, setBidAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [addrOpen, setAddrOpen] = useState(false);
@@ -109,6 +112,12 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
   const openCheckout = () => {
     if (!user) { toast.error("Sign in to buy"); return; }
     if (!paymentsConfigured()) { toast.error(PAYMENTS_CLOSED_MESSAGE); return; }
+    if (buyerLoading) return;
+    if (!buyerProfile) {
+      toast.error(BUYER_DETAILS_NEEDED_MESSAGE);
+      navigate("/buyer");
+      return;
+    }
     if (!requireAddress()) return;
     // Snapshot the delivery address so the seller knows where to send the item.
     const shipping = listing.shipping_required && address

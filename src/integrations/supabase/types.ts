@@ -327,6 +327,49 @@ export type Database = {
         }
         Relationships: []
       }
+      buyer_profiles: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          phone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          full_name: string
+          phone: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          phone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       circle_members: {
         Row: {
           circle: Database["public"]["Enums"]["friend_circle"]
@@ -4194,6 +4237,48 @@ export type Database = {
       respond_hangout_request: {
         Args: { _approve: boolean; _room: string; _user: string }
         Returns: string
+      }
+      review_bidder_registration: {
+        Args: {
+          _approve: boolean
+          _approved_cap: number
+          _notes: string
+          _registration_id: string
+        }
+        Returns: {
+          address_line1: string
+          address_line2: string | null
+          agreed_terms_at: string
+          approved_cap: number | null
+          bank_reference: string | null
+          city: string
+          country: string
+          created_at: string
+          date_of_birth: string
+          declared_cap: number
+          expires_at: string | null
+          id: string
+          id_document_back_path: string | null
+          id_document_path: string
+          legal_name: string
+          phone: string
+          postal_code: string
+          proof_of_address_path: string
+          proof_of_funds_path: string
+          region: string | null
+          reviewed_at: string | null
+          reviewer_id: string | null
+          reviewer_notes: string | null
+          status: Database["public"]["Enums"]["bidder_status"]
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bidder_registrations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       revoke_invite: {
         Args: { _invite_id: string }

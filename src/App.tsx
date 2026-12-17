@@ -46,6 +46,8 @@ import BidderRegistration from "./pages/BidderRegistration";
 import SellerPayouts from "./pages/SellerPayouts";
 import Orders from "./pages/Orders";
 import Marketplace from "./pages/Marketplace";
+import BuyerProfile from "./pages/BuyerProfile";
+import AdminBidders from "./pages/AdminBidders";
 import AdminHome from "./pages/AdminHome";
 import AdminReports from "./pages/AdminReports";
 import AdminDisputes from "./pages/AdminDisputes";
@@ -86,6 +88,8 @@ const AnimatedRoutes = () => {
         <Route path="/labs" element={<PageTransition><Labs /></PageTransition>} />
         <Route path="/bidder-registration" element={<PageTransition><ProtectedRoute><BidderRegistration /></ProtectedRoute></PageTransition>} />
         <Route path="/payouts" element={<PageTransition><ProtectedRoute><SellerPayouts /></ProtectedRoute></PageTransition>} />
+        <Route path="/buyer" element={<PageTransition><ProtectedRoute><BuyerProfile /></ProtectedRoute></PageTransition>} />
+        <Route path="/admin/bidders" element={<PageTransition><ProtectedRoute><AdminBidders /></ProtectedRoute></PageTransition>} />
         <Route path="/orders" element={<PageTransition><ProtectedRoute><Orders /></ProtectedRoute></PageTransition>} />
         <Route path="/admin" element={<PageTransition><ProtectedRoute><AdminHome /></ProtectedRoute></PageTransition>} />
         <Route path="/admin/reports" element={<PageTransition><ProtectedRoute><AdminReports /></ProtectedRoute></PageTransition>} />

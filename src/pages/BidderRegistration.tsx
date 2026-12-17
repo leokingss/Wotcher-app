@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useBidderRegistration } from "@/hooks/useBidderRegistration";
+import { useBuyerProfile } from "@/hooks/useBuyerProfile";
+import { useDefaultShippingAddress } from "@/hooks/useShippingAddress";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ShieldCheck, Upload, ArrowLeft } from "lucide-react";
@@ -44,6 +46,23 @@ const BidderRegistration = () => {
     bank_reference: "",
   });
   const [files, setFiles] = useState<{ id?: File; idBack?: File; address?: File; funds?: File }>({});
+  const { profile: buyer } = useBuyerProfile(user?.id);
+  const { address: delivery } = useDefaultShippingAddress(user?.id);
+
+  // Start from the buyer profile and saved delivery address; never overwrite what was typed.
+  useEffect(() => {
+    setForm((s) => ({
+      ...s,
+      legal_name: s.legal_name || buyer?.full_name || "",
+      phone: s.phone || buyer?.phone || "",
+      address_line1: s.address_line1 || delivery?.line1 || "",
+      address_line2: s.address_line2 || delivery?.line2 || "",
+      city: s.city || delivery?.city || "",
+      region: s.region || delivery?.region || "",
+      postal_code: s.postal_code || delivery?.postal_code || "",
+      country: s.country || delivery?.country || "",
+    }));
+  }, [buyer, delivery]);
 
   const update = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((s) => ({ ...s, [k]: e.target.value }));
@@ -85,14 +104,9 @@ const BidderRegistration = () => {
         _bank_reference: form.bank_reference.trim() || null,
       });
       if (error) throw error;
-      const status = (data as any)?.status;
-      if (status === "approved") {
-        toast.success(`Approved! You can bid up to $${cap.toLocaleString()}.`);
-      } else {
-        toast.success("Submitted — pending admin review.");
-      }
+      toast.success("Submitted — our team will review your documents.");
       await refresh();
-      navigate(-1);
+      navigate("/buyer");
     } catch (err: any) {
       toast.error(err.message || "Submission failed");
     } finally {
@@ -112,11 +126,11 @@ const BidderRegistration = () => {
 
       <header className="space-y-1">
         <h1 className="text-2xl font-bold flex items-center gap-2">
-          <ShieldCheck className="w-6 h-6 text-primary" /> Register to bid
+          <ShieldCheck className="w-6 h-6 text-primary" /> Buyer verification
         </h1>
         <p className="text-sm text-muted-foreground">
-          Auction-house verification. Bidders with a cap of $5,000 or less are auto-approved.
-          Higher caps require manual review.
+          Send your documents and the most you want to be able to bid. Our team reviews every
+          submission before you can bid.
         </p>
       </header>
 
@@ -134,7 +148,9 @@ const BidderRegistration = () => {
             <p className="text-xs text-muted-foreground mt-2">{registration.reviewer_notes}</p>
           )}
           {isApproved && (
-            <p className="text-xs text-green-600 mt-2">You're cleared to bid on any active auction.</p>
+            <p className="text-xs text-muted-foreground mt-2">
+              You're cleared to bid. Submitting again pauses bidding until our team has reviewed it.
+            </p>
           )}
         </div>
       )}

@@ -106,6 +106,13 @@
       "when": 1797512946363,
       "tag": "0014_listing_category_and_display_price",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797517731471,
+      "tag": "0015_buyer_profiles_and_staff_reviewed_verification",
+      "breakpoints": true
     }
   ]
 }
