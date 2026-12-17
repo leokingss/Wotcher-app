@@ -42,21 +42,6 @@ export const SHOP_CATEGORIES = [
 ] as const;
 export type ShopCategoryId = (typeof SHOP_CATEGORIES)[number]["id"];
 
-// Keyword match map per shop category
-const SHOP_KEYWORDS: Record<ShopCategoryId, string[]> = {
-  clothing: ["shirt", "tee", "jacket", "coat", "dress", "pants", "jeans", "hoodie", "sweater", "skirt", "suit", "clothing", "apparel", "wear"],
-  shoes: ["shoe", "sneaker", "boot", "heel", "loafer", "sandal", "trainer", "cleat"],
-  watches: ["watch", "rolex", "omega", "timepiece", "chronograph"],
-  glasses: ["glass", "sunglass", "eyewear", "frame", "lens", "shades"],
-  jewelry: ["jewelry", "ring", "necklace", "bracelet", "earring", "chain", "pendant", "gold", "silver", "diamond"],
-  paintings: ["painting", "art", "canvas", "print", "drawing", "sketch", "watercolor", "oil"],
-  furniture: ["chair", "table", "sofa", "lamp", "desk", "bed", "shelf", "furniture", "stool"],
-  books: ["book", "novel", "magazine", "comic", "manga"],
-  tech: ["phone", "laptop", "camera", "tablet", "console", "headphone", "speaker", "gadget", "tech", "electronic"],
-  beauty: ["beauty", "makeup", "perfume", "skincare", "fragrance", "cosmetic"],
-  other: [],
-};
-
 export interface FeedFilterState {
   category: FeedCategory;
   photos: {
@@ -462,5 +447,4 @@ const Chip = ({ icon: Icon, label, active, onClick }: any) => (
   </button>
 );
 
-export { SHOP_KEYWORDS };
 export default FeedFilter;

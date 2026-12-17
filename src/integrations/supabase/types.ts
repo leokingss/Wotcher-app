@@ -1136,10 +1136,12 @@ export type Database = {
       listings: {
         Row: {
           buyer_shipping: Json | null
+          category: string
           created_at: string
           current_bid: number | null
           current_bidder_id: string | null
           description: string | null
+          display_price: number | null
           ends_at: string | null
           fulfillment: string
           id: string
@@ -1160,10 +1162,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           buyer_shipping?: Json | null
+          category?: string
           created_at?: string
           current_bid?: number | null
           current_bidder_id?: string | null
           description?: string | null
+          display_price?: never
           ends_at?: string | null
           fulfillment?: string
           id?: string
@@ -1183,10 +1187,12 @@ export type Database = {
         }
         Update: {
           buyer_shipping?: Json | null
+          category?: string
           created_at?: string
           current_bid?: number | null
           current_bidder_id?: string | null
           description?: string | null
+          display_price?: never
           ends_at?: string | null
           fulfillment?: string
           id?: string
@@ -4124,10 +4130,12 @@ export type Database = {
         Args: { _listing_id: string; _reason: string }
         Returns: {
           buyer_shipping: Json | null
+          category: string
           created_at: string
           current_bid: number | null
           current_bidder_id: string | null
           description: string | null
+          display_price: number | null
           ends_at: string | null
           fulfillment: string
           id: string

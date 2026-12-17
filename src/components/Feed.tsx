@@ -6,7 +6,7 @@ import LiveFeedSection from "./LiveFeedSection";
 import EmptyState from "./EmptyState";
 import { usePosts, FeedMode, FeedPost } from "@/hooks/usePosts";
 import { ImageIcon } from "lucide-react";
-import { FeedFilterState, DEFAULT_FILTER, SHOP_KEYWORDS } from "./FeedFilter";
+import { FeedFilterState, DEFAULT_FILTER } from "./FeedFilter";
 import FeedInterestsCard from "./FeedInterestsCard";
 import { useFeedInterests, useInterestMatches } from "@/hooks/useFeedInterests";
 import { rankByInterests, matchReasonFor, InterestMatch } from "@/lib/feedInterests";
@@ -172,20 +172,7 @@ const applyFilter = (posts: FeedPost[], f: FeedFilterState): FeedPost[] => {
         if (p.listing.status !== "active") return false;
         if (p.listing.ends_at && new Date(p.listing.ends_at).getTime() <= Date.now()) return false;
       }
-      if (f.shop.categories.length > 0) {
-        const hay = `${p.listing.title ?? ""} ${p.caption ?? ""}`.toLowerCase();
-        const matches = f.shop.categories.some((cat) => {
-          const kws = SHOP_KEYWORDS[cat] ?? [];
-          if (cat === "other") {
-            // matches when no other category matched
-            const otherCats = f.shop.categories.filter((c) => c !== "other");
-            const anyOther = otherCats.some((c) => (SHOP_KEYWORDS[c] ?? []).some((k) => hay.includes(k)));
-            return !anyOther;
-          }
-          return kws.some((k) => hay.includes(k));
-        });
-        if (!matches) return false;
-      }
+      if (f.shop.categories.length > 0 && !f.shop.categories.includes((p.listing.category ?? "other") as any)) return false;
     }
 
     return true;

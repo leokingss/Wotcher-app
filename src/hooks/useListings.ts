@@ -7,9 +7,9 @@ export type ListingStatus = "active" | "sold" | "ended" | "cancelled";
 
 /** Listing fields the app may read; buyer delivery details are never requested here. */
 export const LISTING_COLUMNS =
-  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, starts_at, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id";
+  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, starts_at, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id, category";
 export const LISTING_WITH_IMAGE =
-  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, starts_at, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id, posts:post_id(image_url)";
+  "id, post_id, seller_id, type, title, description, price, starting_bid, current_bid, current_bidder_id, starts_at, ends_at, status, created_at, updated_at, sold_at, shipping_required, return_policy, fulfillment, location_id, category, posts:post_id(image_url)";
 
 export interface Listing {
   id: string;
@@ -32,6 +32,7 @@ export interface Listing {
   buyer_shipping?: Record<string, any> | null;
   return_policy?: "none" | "15_days" | "30_days";
   fulfillment?: "shipping" | "pickup";
+  category?: string;
 }
 
 export interface Bid {

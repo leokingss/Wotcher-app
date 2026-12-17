@@ -14,6 +14,7 @@ export interface PostListingSummary {
   starts_at?: string | null;
   ends_at: string | null;
   title: string | null;
+  category?: string;
 }
 
 export interface PostTaggedLocation {
@@ -92,7 +93,7 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
       followingPromise,
       supabase
         .from("listings")
-        .select("id, post_id, type, status, price, current_bid, starts_at, ends_at, title, created_at")
+        .select("id, post_id, type, status, price, current_bid, starts_at, ends_at, title, category, created_at")
         .in("post_id", ids)
         .in("status", ["active", "sold", "ended"])
         .order("created_at", { ascending: false }),
@@ -115,6 +116,7 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
           id: l.id, type: l.type, status: l.status,
           price: l.price, current_bid: l.current_bid, starts_at: l.starts_at, ends_at: l.ends_at,
           title: l.title ?? null,
+          category: l.category ?? "other",
         });
       }
     });

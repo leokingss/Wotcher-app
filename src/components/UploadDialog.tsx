@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import { guessCategory, MarketCategoryId } from "@/lib/marketplace";
+import { SHOP_CATEGORIES } from "@/components/FeedFilter";
 import AudiencePicker from "@/components/stories/AudiencePicker";
 import type { FriendCircleEnum } from "@/hooks/useFriendCircles";
 import { useNavigate } from "react-router-dom";
@@ -70,6 +72,8 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
   const [saleType, setSaleType] = useState<"fixed" | "auction">("fixed");
   const [itemTitle, setItemTitle] = useState("");
   const [price, setPrice] = useState("");
+  // null until the seller picks one; until then it follows the title.
+  const [itemCategory, setItemCategory] = useState<MarketCategoryId | null>(null);
   const [startingBid, setStartingBid] = useState("");
   const [duration, setDuration] = useState<AuctionDuration>("3d");
   const [customEnd, setCustomEnd] = useState("");
@@ -181,6 +185,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
           starting_bid: saleType === "auction" ? parseFloat(startingBid) : null,
           starts_at: w && w.ok ? w.startsAt : null,
           ends_at: w && w.ok ? w.endsAt : null,
+          category: itemCategory ?? guessCategory(itemTitle),
           fulfillment,
           shipping_required: fulfillment === "shipping",
           return_policy: returnPolicy,
@@ -197,6 +202,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
       setForSale(false);
       setItemTitle("");
       setPrice("");
+      setItemCategory(null);
       setStartingBid("");
       setCustomEnd("");
       setStartNow(true);
@@ -477,6 +483,14 @@ const UploadDialog = ({ open, onOpenChange, onUploaded }: UploadDialogProps) => 
                 <input type="text" value={itemTitle} onChange={(e) => setItemTitle(e.target.value)}
                   placeholder="Item title (e.g. Vintage vinyl)" aria-label="Item title"
                   className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm" />
+
+                <select value={itemCategory ?? guessCategory(itemTitle)} aria-label="Category"
+                  onChange={(e) => setItemCategory(e.target.value as MarketCategoryId)}
+                  className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm">
+                  {SHOP_CATEGORIES.map((c) => (
+                    <option key={c.id} value={c.id} className="bg-background text-foreground">{c.label}</option>
+                  ))}
+                </select>
 
                 {saleType === "fixed" ? (
                   <input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)}

@@ -45,6 +45,7 @@ import Showcase from "./pages/Showcase";
 import BidderRegistration from "./pages/BidderRegistration";
 import SellerPayouts from "./pages/SellerPayouts";
 import Orders from "./pages/Orders";
+import Marketplace from "./pages/Marketplace";
 import AdminHome from "./pages/AdminHome";
 import AdminReports from "./pages/AdminReports";
 import AdminDisputes from "./pages/AdminDisputes";
@@ -70,6 +71,7 @@ const AnimatedRoutes = () => {
         <Route path="/profile" element={<PageTransition><ProtectedRoute><Profile /></ProtectedRoute></PageTransition>} />
         <Route path="/profile/:username" element={<PageTransition><Profile /></PageTransition>} />
         <Route path="/search" element={<PageTransition><Search /></PageTransition>} />
+        <Route path="/marketplace" element={<PageTransition><Marketplace /></PageTransition>} />
         <Route path="/charts" element={<PageTransition><Charts /></PageTransition>} />
         <Route path="/activity" element={<PageTransition><ProtectedRoute><Activity /></ProtectedRoute></PageTransition>} />
         <Route path="/create" element={<PageTransition><ProtectedRoute><Create /></ProtectedRoute></PageTransition>} />

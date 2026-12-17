@@ -1,6 +1,7 @@
 import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useState } from "react";
-import { Gavel, Tag, Clock, Sparkles, Users, Star, ShoppingBag, Bookmark } from "lucide-react";
+import { Gavel, Tag, Clock, Sparkles, Users, Star, ShoppingBag, Bookmark, ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Listing, LISTING_WITH_IMAGE } from "@/hooks/useListings";
 import TimeLeft from "@/components/TimeLeft";
@@ -283,6 +284,13 @@ const ShopView = ({ onOpenListing }: Props) => {
 
   return (
     <div className="space-y-7 pb-2">
+      <Link to="/marketplace" className="neo-button w-full flex items-center justify-between gap-3 rounded-2xl px-4 py-3" data-testid="open-marketplace">
+        <span className="text-left">
+          <span className="block text-sm font-semibold">Browse the marketplace</span>
+          <span className="block text-[11px] text-muted-foreground">Every item and auction, by category and price</span>
+        </span>
+        <ChevronRight className="w-5 h-5 text-primary shrink-0" />
+      </Link>
       <ShopFeed onOpenListing={onOpenListing} />
       {user && (
         <Section icon={Sparkles} title="For you" subtitle="AI picks based on your taste & activity">

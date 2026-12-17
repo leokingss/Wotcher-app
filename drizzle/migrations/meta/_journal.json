@@ -99,6 +99,13 @@
       "when": 1797512638140,
       "tag": "0013_post_extra_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797512946363,
+      "tag": "0014_listing_category_and_display_price",
+      "breakpoints": true
     }
   ]
 }
