@@ -1670,6 +1670,7 @@ export type Database = {
           created_at: string
           duration_seconds: number | null
           id: string
+          listing_ref: Json | null
           media_type: string
           media_url: string | null
           sender_id: string
@@ -1682,6 +1683,7 @@ export type Database = {
           created_at?: string
           duration_seconds?: number | null
           id?: string
+          listing_ref?: Json | null
           media_type?: string
           media_url?: string | null
           sender_id: string
@@ -1693,6 +1695,7 @@ export type Database = {
           created_at?: string
           duration_seconds?: number | null
           id?: string
+          listing_ref?: Json | null
           media_type?: string
           media_url?: string | null
           sender_id?: string

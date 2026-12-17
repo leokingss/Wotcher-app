@@ -2,6 +2,7 @@ import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import type { ListingRef } from "@/lib/itemChat";
 
 export interface DMMessage {
   id: string;
@@ -12,6 +13,7 @@ export interface DMMessage {
   media_type: "text" | "voice" | "image" | "video";
   duration_seconds: number | null;
   created_at: string;
+  listing_ref?: unknown;
 }
 
 export const useConversation = (conversationId: string | undefined) => {
@@ -70,12 +72,16 @@ export const useConversation = (conversationId: string | undefined) => {
     return () => { supabase.removeChannel(ch); };
   }, [conversationId, user, load]);
 
-  const sendText = async (body: string) => {
+  /** listingRef attaches the item the message is about (see src/lib/itemChat.ts). */
+  const sendText = async (body: string, listingRef?: ListingRef | null) => {
     if (!conversationId || !user || !body.trim()) return;
-    await supabase.from("messages").insert({
+    const { error } = await supabase.from("messages").insert({
       conversation_id: conversationId, sender_id: user.id,
       body: body.trim(), media_type: "text",
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ...(listingRef ? { listing_ref: listingRef as any } : {}),
     });
+    if (error) throw error;
   };
 
   const sendMedia = async (file: File, type: "voice" | "image" | "video", durationSec?: number) => {

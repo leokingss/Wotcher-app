@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import MessageAboutItemButton from "@/components/MessageAboutItemButton";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -243,6 +244,12 @@ const OrderCard = ({ order, side, onShip, onMarkDelivered, onDispute, onRefund }
             <CheckCircle2 className="size-4 mr-1.5" /> Confirm delivery
           </Button>
         )}
+        <MessageAboutItemButton
+          otherUserId={side === "buyer" ? order.seller_id : order.buyer_id}
+          listingId={order.listing_id}
+          label={side === "buyer" ? "Message seller" : "Message buyer"}
+          className="inline-flex items-center gap-1.5 h-9 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-accent"
+        />
         {canDispute && (
           <Button size="sm" variant="outline" onClick={onDispute}>
             <AlertTriangle className="size-4 mr-1.5" /> Open a case

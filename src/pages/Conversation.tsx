@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Send, Mic, Square, Trash2, Play, Pause, Paperclip, Image as ImageIcon, Film, Phone, Video as VideoIcon, Flag } from "lucide-react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { LISTING_COLUMNS } from "@/hooks/useListings";
+import { buildListingRef, itemBelongsInChat, parseListingRef } from "@/lib/itemChat";
+import ListingDialog from "@/components/ListingDialog";
+import { ArrowLeft, Send, Mic, Square, Trash2, Play, Pause, Paperclip, Image as ImageIcon, Film, Phone, Video as VideoIcon, Flag, Tag, X } from "lucide-react";
 import { useConversation } from "@/hooks/useConversation";
 import { useAuth } from "@/hooks/useAuth";
 import { formatRelative } from "@/lib/time";
@@ -17,6 +22,22 @@ const Conversation = () => {
   const { messages, other, loading, sendText, sendMedia } = useConversation(conversationId);
 
   const [text, setText] = useState("");
+  const [params, setParams] = useSearchParams();
+  const itemId = params.get("item");
+  const [openItem, setOpenItem] = useState<string | null>(null);
+  const clearItem = () => setParams((prev) => { const n = new URLSearchParams(prev); n.delete("item"); return n; }, { replace: true });
+
+  // The item a buyer came here to ask about; it travels with their next message.
+  const { data: pendingItem } = useQuery({
+    queryKey: ["chat-item", itemId, user?.id, other?.id],
+    enabled: !!itemId && !!user && !!other,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("listings").select(LISTING_COLUMNS).eq("id", itemId!).maybeSingle();
+      if (error) throw error;
+      if (!data || !itemBelongsInChat(data.seller_id, user!.id, other!.id)) return null;
+      return buildListingRef(data);
+    },
+  });
   const [call, setCall] = useState<null | "audio" | "video">(null);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -34,7 +55,10 @@ const Conversation = () => {
     if (!text.trim()) return;
     const v = text;
     setText("");
-    try { await sendText(v); } catch (e: any) { toast.error(e.message ?? "Send failed"); setText(v); }
+    try {
+      await sendText(v, pendingItem ?? null);
+      if (itemId) clearItem();
+    } catch (e: any) { toast.error(e.message ?? "Send failed"); setText(v); }
   };
 
   const startRec = async () => {
@@ -132,6 +156,20 @@ const Conversation = () => {
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`relative group max-w-[78%] rounded-2xl px-3 py-2 ${mine ? "bg-primary text-primary-foreground rounded-br-md" : "neo-card rounded-bl-md"}`}>
+                {(() => {
+                  const item = parseListingRef(m.listing_ref);
+                  return item && (
+                    <button type="button" onClick={() => setOpenItem(item.listing_id)} data-testid="message-item"
+                      className={`mb-2 w-full flex items-center gap-2 rounded-xl p-2 border text-left ${mine ? "border-primary-foreground/25 bg-black/20" : "border-border/50 bg-muted/40"}`}>
+                      <Tag className="w-4 h-4 shrink-0" />
+                      <span className="min-w-0">
+                        <span className={`block text-[10px] uppercase tracking-wider font-semibold ${mine ? "opacity-70" : "text-muted-foreground"}`}>About this item</span>
+                        <span className="block text-xs truncate max-w-[200px]">{item.title}</span>
+                        {item.price_label && <span className={`block text-[11px] ${mine ? "opacity-80" : "text-muted-foreground"}`}>{item.price_label}</span>}
+                      </span>
+                    </button>
+                  );
+                })()}
                 {(m as any).story_ref && (
                   <div className={`mb-2 flex items-center gap-2 rounded-xl p-1.5 border ${mine ? "border-primary-foreground/25 bg-black/20" : "border-border/50 bg-muted/40"}`}>
                     <div className="w-10 h-14 rounded-md overflow-hidden bg-black/40 flex-shrink-0">
@@ -194,6 +232,17 @@ const Conversation = () => {
               <button onClick={stopRec} className="neo-button-icon p-2"><Send className="w-4 h-4 text-primary" /></button>
             </div>
           ) : (
+            <>
+            {pendingItem && (
+              <div className="flex items-center gap-2 text-xs px-2 pb-2" data-testid="chat-pending-item">
+                <Tag className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span className="flex-1 min-w-0 truncate">
+                  Asking about <span className="font-semibold">{pendingItem.title}</span>
+                  {pendingItem.price_label && <span className="text-muted-foreground"> · {pendingItem.price_label}</span>}
+                </span>
+                <button onClick={clearItem} aria-label="Remove item from message" className="text-muted-foreground"><X className="w-3.5 h-3.5" /></button>
+              </div>
+            )}
             <div className="flex items-center gap-2 neo-card-inset p-2 rounded-xl">
               <button onClick={() => fileRef.current?.click()} className="neo-button-icon p-2" aria-label="Attach">
                 <Paperclip className="w-4 h-4 text-primary" />
@@ -203,7 +252,7 @@ const Conversation = () => {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), handleSend())}
-                placeholder="Message…"
+                placeholder={pendingItem ? "Ask about this item…" : "Message…"}
                 className="flex-1 bg-transparent text-sm outline-none px-1"
               />
               {text.trim() ? (
@@ -212,9 +261,11 @@ const Conversation = () => {
                 <button onClick={startRec} className="neo-button-icon p-2" aria-label="Record"><Mic className="w-4 h-4 text-primary" /></button>
               )}
             </div>
+            </>
           )}
         </div>
       </div>
+      <ListingDialog open={!!openItem} onOpenChange={(o) => !o && setOpenItem(null)} listingId={openItem} />
     </div>
   );
 };

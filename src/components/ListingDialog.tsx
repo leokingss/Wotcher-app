@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import MessageAboutItemButton from "@/components/MessageAboutItemButton";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Gavel, ShoppingBag, Tag, History, MapPin, Star, ShieldCheck, CreditCard } from "lucide-react";
@@ -237,6 +238,10 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
               </div>
               <span className="text-xs text-primary font-semibold">{address ? "Edit" : "Add"}</span>
             </button>
+          )}
+
+          {!isOwner && (
+            <MessageAboutItemButton otherUserId={listing.seller_id} listingId={listing.id} />
           )}
 
           {scheduled && !inactive && !isOwner && (
