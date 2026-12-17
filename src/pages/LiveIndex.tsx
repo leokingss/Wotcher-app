@@ -251,7 +251,7 @@ const LiveCarousel = ({ rooms, tab, query }: { rooms: any[]; tab: TabId; query: 
 
 const LiveCard = ({ room }: { room: any }) => (
   <Link
-    to={room.kind === "auction" ? `/live/${room.id}` : "/labs"}
+    to={room.kind === "sync" ? "/labs" : `/live/${room.id}`}
     className="shrink-0 snap-start w-[78%] max-w-[320px] aspect-[3/4] rounded-3xl overflow-hidden neo-card relative group"
   >
     <img

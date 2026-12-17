@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, ReactNode, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { mockLiveRooms, mockScheduledAuctions, sampleBidderNames, sampleChatLines, LiveRoom, ScheduledAuction } from "@/data/mockLive";
+import { useAuth } from "@/hooks/useAuth";
+import { hangoutOccupancy, isHangoutMembershipActivity } from "@/lib/hangout";
 
 export type FeedEvent =
   | { id: string; kind: "chat"; user: string; avatar: string; text: string; at: number }
@@ -27,13 +29,15 @@ const DEFAULT_HANGOUT_COVER = "https://images.unsplash.com/photo-1514525253161-7
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
+  const { user } = useAuth();
+  const userId = user?.id;
   const [demoRooms, setRooms] = useState<LiveRoom[]>(mockLiveRooms);
   const [realRooms, setRealRooms] = useState<LiveRoom[]>([]);
 
   // Real Hang Out rooms that members have opened (hosts refresh them while live).
   const refreshRooms = useCallback(async () => {
     const fresh = new Date(Date.now() - HANGOUT_STALE_MS).toISOString();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("live_rooms")
       .select("id, host_id, title, cover_url, viewer_count, auto_join")
       .eq("kind", "together")
@@ -41,7 +45,23 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
       .gt("updated_at", fresh)
       .order("created_at", { ascending: false })
       .limit(30);
+    if (error) return;
     const rows = data ?? [];
+    const roomIds = rows.map((r) => r.id);
+    let approvedByRoom: Map<string, { user_id: string; status: "approved" }[]> | null = null;
+    if (userId && roomIds.length) {
+      const { data: approved, error: guestError } = await supabase
+        .from("live_room_guests")
+        .select("room_id, user_id")
+        .in("room_id", roomIds)
+        .eq("status", "approved");
+      if (!guestError) {
+        approvedByRoom = new Map(roomIds.map((id) => [id, []]));
+        (approved ?? []).forEach((g) => {
+          approvedByRoom?.get(g.room_id)?.push({ user_id: g.user_id, status: "approved" });
+        });
+      }
+    }
     const hostIds = [...new Set(rows.map((r) => r.host_id))];
     const { data: hosts } = hostIds.length
       ? await supabase.from("profile_directory").select("id, username, display_name, avatar_url").in("id", hostIds)
@@ -50,13 +70,16 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     setRealRooms(rows.map((r) => {
       const h: any = hostMap.get(r.host_id);
       const name = h?.username ?? "member";
+      const approvedGuests = approvedByRoom?.get(r.id);
       return {
         id: r.id,
         kind: "together" as const,
         title: r.title,
         host: { id: r.host_id, name, avatar: h?.avatar_url ?? AV(name) },
         cover: r.cover_url ?? h?.avatar_url ?? DEFAULT_HANGOUT_COVER,
-        viewers: Math.max(1, r.viewer_count ?? 1),
+        viewers: approvedGuests
+          ? hangoutOccupancy(r.host_id, approvedGuests)
+          : Math.max(1, r.viewer_count ?? 1),
         bidders: 0,
         endsAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         bidders_avatars: [],
@@ -64,13 +87,56 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
         real: true,
       };
     }));
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     refreshRooms();
     const t = setInterval(refreshRooms, 30_000);
     return () => clearInterval(t);
   }, [refreshRooms]);
+
+  // A new, renamed or ended Hang Out updates every open room list immediately.
+  useEffect(() => {
+    let timer: number | undefined;
+    const ring = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refreshRooms, 120);
+    };
+    const channel = supabase
+      .channel(`hangout-list-rooms-${uid()}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_rooms", filter: "kind=eq.together" }, ring)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_rooms", filter: "kind=eq.together" }, ring)
+      .subscribe();
+    return () => {
+      window.clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [refreshRooms]);
+
+  const realRoomKey = useMemo(() => realRooms.map((r) => r.id).join(","), [realRooms]);
+
+  // Join/leave chat entries are readable by room viewers, unlike old guest rows.
+  // They act as a doorbell so other people's departures refresh the seat count too.
+  useEffect(() => {
+    if (!userId || !realRoomKey) return;
+    let timer: number | undefined;
+    const channel = supabase
+      .channel(`hangout-list-members-${uid()}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "live_chat", filter: `room_id=in.(${realRoomKey})` },
+        (payload) => {
+          if (!isHangoutMembershipActivity((payload.new as any).kind)) return;
+          window.clearTimeout(timer);
+          timer = window.setTimeout(refreshRooms, 120);
+        },
+      )
+      .subscribe();
+    return () => {
+      window.clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [userId, realRoomKey, refreshRooms]);
 
   const rooms = useMemo(() => [...realRooms, ...demoRooms], [realRooms, demoRooms]);
   const [scheduledAuctions, setScheduledAuctions] = useState<ScheduledAuction[]>(mockScheduledAuctions);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { GuestStatus, isInCall, keepsOwnOffer, myHangoutRole } from "@/lib/hangout";
+import { GuestStatus, isHangoutMembershipActivity, isInCall, keepsOwnOffer, myHangoutRole } from "@/lib/hangout";
 
 export interface HangoutRoomRow {
   id: string;
@@ -75,6 +75,11 @@ export const useHangoutRoom = (roomId: string) => {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_room_guests", filter: `room_id=eq.${roomId}` }, ring)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_room_guests", filter: `room_id=eq.${roomId}` }, ring)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "live_rooms", filter: `id=eq.${roomId}` }, ring)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "live_chat", filter: `room_id=eq.${roomId}` },
+        (payload) => { if (isHangoutMembershipActivity((payload.new as any).kind)) ring(); },
+      )
       .subscribe();
     return () => {
       window.clearTimeout(timer);
@@ -145,6 +150,8 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
   const sendChain = useRef<Promise<unknown>>(Promise.resolve());
   const handleChain = useRef<Promise<unknown>>(Promise.resolve());
   const readyRef = useRef(false);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const peerKey = useMemo(() => [...peerIds].sort().join(","), [peerIds]);
 
   const send = useCallback((to: string, kind: SignalKind, payload: Record<string, unknown> = {}) => {
@@ -286,7 +293,9 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
       cancelled = true;
       readyRef.current = false;
       [...myPeers.keys()].forEach((id) => {
-        send(id, "bye");
+        // Once the seat is gone the backend rejects more signals; membership
+        // updates already make the other members close this connection.
+        if (activeRef.current) send(id, "bye");
         closePeer(id);
       });
       if (channel) supabase.removeChannel(channel);
@@ -324,7 +333,7 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
   return { localStream, remoteStreams, peerStates, connected, mediaError, muted, camOff, toggleMute, toggleCamera };
 };
 
-export interface HangoutChatLine { id: string; user_id: string; body: string }
+export interface HangoutChatLine { id: string; user_id: string; body: string | null; kind: "chat" | "join" | "leave" }
 
 /** Room chat, saved in the backend and delivered live to everyone in the room. */
 export const useHangoutChat = (roomId: string, enabled: boolean, onNewAuthors: (ids: string[]) => void) => {
@@ -338,9 +347,9 @@ export const useHangoutChat = (roomId: string, enabled: boolean, onNewAuthors: (
     let active = true;
     supabase
       .from("live_chat")
-      .select("id, user_id, body")
+      .select("id, user_id, body, kind")
       .eq("room_id", roomId)
-      .eq("kind", "chat")
+      .in("kind", ["chat", "join", "leave"])
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(30)
@@ -357,7 +366,7 @@ export const useHangoutChat = (roomId: string, enabled: boolean, onNewAuthors: (
         { event: "INSERT", schema: "public", table: "live_chat", filter: `room_id=eq.${roomId}` },
         (payload) => {
           const row = payload.new as any;
-          if (row.kind !== "chat" || !row.body) return;
+          if (!["chat", "join", "leave"].includes(row.kind) || (row.kind === "chat" && !row.body)) return;
           authorsRef.current([row.user_id]);
           setLines((prev) => (prev.some((l) => l.id === row.id) ? prev : [...prev, row].slice(-60)));
         },

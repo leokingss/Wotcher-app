@@ -286,9 +286,13 @@ const HangOutRoom = ({ roomId }: { roomId: string }) => {
         {/* Chat */}
         <div ref={scrollRef} className="relative z-10 mx-3 mt-2 max-h-16 overflow-y-auto space-y-1">
           {lines.slice(-6).map((l) => (
-            <p key={l.id} className="text-[11px] text-white/90 leading-tight">
+            <p
+              key={l.id}
+              className={`text-[11px] leading-tight ${l.kind === "chat" ? "text-white/90" : "text-white/60 italic"}`}
+              data-testid={`hangout-chat-${l.kind}`}
+            >
               <span className="font-semibold mr-1">@{members[l.user_id]?.username ?? "member"}</span>
-              {l.body}
+              {l.kind === "chat" ? l.body : l.kind === "join" ? "joined the room" : "left the room"}
             </p>
           ))}
         </div>

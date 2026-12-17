@@ -21,3 +21,4 @@
 - [ ] Owner to submit their seller verification from the L Kings account, then approve it signed in as @leokingss_f100.
 - [x] Buyer dashboard (/buying, from the menu and the Buyer profile): active auctions, purchases and chats with sellers.
 - [x] Guided clickable tour inside the real app, opened from the feed menu and the animated showcase; highlights working controls without posting, bidding or buying automatically.
+- [x] Hang Out cards open the real room; joining and leaving update room counts and chat live for everyone.

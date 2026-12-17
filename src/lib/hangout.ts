@@ -23,6 +23,17 @@ export const myHangoutRole = (
 /** Only the host and approved guests are connected by camera and microphone. */
 export const isInCall = (role: MyHangoutRole) => role === "host" || role === "guest";
 
+/** The host plus each approved guest; requests and old seats do not count. */
+export const hangoutOccupancy = (
+  hostId: string,
+  guests: { user_id: string; status: GuestStatus }[],
+) => 1 + new Set(
+  guests.filter((g) => g.status === "approved" && g.user_id !== hostId).map((g) => g.user_id),
+).size;
+
+/** Membership activity also tells other viewers to refresh seats after a leave. */
+export const isHangoutMembershipActivity = (kind: string) => kind === "join" || kind === "leave";
+
 /**
  * When two members offer to connect at the same moment, the one whose id sorts
  * first keeps their offer and the other accepts it.

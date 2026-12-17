@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInCall, keepsOwnOffer, myHangoutRole } from "./hangout";
+import { hangoutOccupancy, isHangoutMembershipActivity, isInCall, keepsOwnOffer, myHangoutRole } from "./hangout";
 
 const guests = [
   { user_id: "a", status: "approved" as const },
@@ -21,6 +21,18 @@ describe("hang out roles", () => {
     expect(myHangoutRole("b", "host", guests)).toBe("waiting");
     expect(myHangoutRole("c", "host", guests)).toBe("removed");
     expect(myHangoutRole("d", "host", guests)).toBe("visitor");
+  });
+
+  it("counts only the host and approved guests in the room list", () => {
+    expect(hangoutOccupancy("host", guests)).toBe(2);
+    expect(hangoutOccupancy("host", [])).toBe(1);
+    expect(hangoutOccupancy("host", [...guests, guests[0]])).toBe(2);
+  });
+
+  it("uses only membership activity to refresh room seats", () => {
+    expect(isHangoutMembershipActivity("join")).toBe(true);
+    expect(isHangoutMembershipActivity("leave")).toBe(true);
+    expect(isHangoutMembershipActivity("chat")).toBe(false);
   });
 
   it("exactly one side keeps its offer when both connect at once", () => {
