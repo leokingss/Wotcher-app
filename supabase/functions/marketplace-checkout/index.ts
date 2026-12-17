@@ -6,6 +6,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   corsHeaders,
   createStripeClient,
+  isStripeEnvConfigured,
   ITEM_TAX_CODE,
   parseStripeEnv,
   PLATFORM_FEE_BPS,
@@ -65,6 +66,10 @@ Deno.serve(async (req) => {
     const listingId: string | undefined = body.listing_id;
     let STRIPE_ENV: StripeEnv;
     try { STRIPE_ENV = parseStripeEnv(body.environment); } catch (e) { return json({ error: (e as Error).message }, 400); }
+    if (!isStripeEnvConfigured(STRIPE_ENV)) {
+      // Payments are not connected: say so plainly instead of failing.
+      return json({ unavailable: true, reason: "payments_not_connected" });
+    }
     const origin = req.headers.get("origin") ?? "";
     const returnUrl = `${origin}/orders?paid=1&session_id={CHECKOUT_SESSION_ID}`;
     const shipping = body.shipping ?? null;

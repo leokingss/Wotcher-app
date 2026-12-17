@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Gavel, ShoppingBag, Tag, History, MapPin, Star, ShieldCheck, CreditCard } from "lucide-react";
 import { useListing, placeBid } from "@/hooks/useListings";
 import CheckoutDialog from "@/components/payments/CheckoutDialog";
+import { paymentsConfigured, PAYMENTS_CLOSED_MESSAGE } from "@/lib/stripe";
 import { useAuth } from "@/hooks/useAuth";
 import { useDefaultShippingAddress } from "@/hooks/useShippingAddress";
 import { useBidderRegistration } from "@/hooks/useBidderRegistration";
@@ -107,6 +108,7 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
   // Opens the payment form; the listing is marked paid once the payment clears.
   const openCheckout = () => {
     if (!user) { toast.error("Sign in to buy"); return; }
+    if (!paymentsConfigured()) { toast.error(PAYMENTS_CLOSED_MESSAGE); return; }
     if (!requireAddress()) return;
     // Snapshot the delivery address so the seller knows where to send the item.
     const shipping = listing.shipping_required && address
@@ -123,6 +125,7 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
       : null;
     setCheckout({ shipping });
   };
+  const closeCheckout = (o: boolean) => { if (!o) setCheckout(null); };
   const handleBuy = openCheckout;
   const handlePayWonAuction = openCheckout;
 
@@ -353,7 +356,7 @@ const ListingDialog = ({ open, onOpenChange, listingId }: Props) => {
         {checkout && (
           <CheckoutDialog
             open
-            onOpenChange={(o) => { if (!o) setCheckout(null); }}
+            onOpenChange={closeCheckout}
             listingId={listing.id}
             title={listing.title}
             shipping={checkout.shipping}

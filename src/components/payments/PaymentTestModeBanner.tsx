@@ -1,14 +1,9 @@
 const clientToken = import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN as string | undefined;
 
-// Shown only while payments run in test mode, or when live payments are not set up.
+// Shown only while payments run in test mode.
 export function PaymentTestModeBanner() {
-  if (!clientToken) {
-    return (
-      <div className="w-full bg-red-100 border-b border-red-300 px-4 py-2 text-center text-sm text-red-800">
-        Production checkout is not configured. Complete Stripe go-live in your Lovable project to accept real payments.
-      </div>
-    );
-  }
+  // Payments switched off: the pay screen never opens, so there is nothing to flag.
+  if (!clientToken) return null;
   if (clientToken.startsWith("pk_test_")) {
     return (
       <div className="w-full bg-orange-100 border-b border-orange-300 px-4 py-2 text-center text-sm text-orange-800">

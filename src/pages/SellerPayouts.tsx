@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { SellerEarnings } from "@/components/payouts/SellerEarnings";
-import { getStripeEnvironment } from "@/lib/stripe";
+import { getStripeEnvironment, paymentsConfigured, PAYOUTS_CLOSED_MESSAGE } from "@/lib/stripe";
 import {
   Loader2,
   CheckCircle2,
@@ -38,13 +38,22 @@ const SellerPayouts = () => {
   const [verifying, setVerifying] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [bankUnavailable, setBankUnavailable] = useState(false);
+  const [closed, setClosed] = useState(false);
 
   const refresh = async () => {
+    // Payments switched off: nothing to ask, just show the notice and earnings.
+    if (!paymentsConfigured()) { setClosed(true); setLoading(false); return; }
     setLoading(true);
     const [{ data: c, error: cErr }, { data: i, error: iErr }] = await Promise.all([
       supabase.functions.invoke("connect-status", { body: { environment: getStripeEnvironment() } }),
       supabase.functions.invoke("identity-status", { body: { environment: getStripeEnvironment() } }),
     ]);
+    if ((c as { unavailable?: boolean })?.unavailable || (i as { unavailable?: boolean })?.unavailable) {
+      setClosed(true);
+      setLoading(false);
+      return;
+    }
+    setClosed(false);
     setUnavailable(!!(cErr || iErr));
     if (!cErr) setConnect(c as ConnectStatus);
     if (!iErr) setIdentity(i as IdentityStatus);
@@ -63,6 +72,7 @@ const SellerPayouts = () => {
         },
       });
       if (error) throw error;
+      if (data?.unavailable) { setClosed(true); setVerifying(false); return; }
       if (data?.url) window.location.href = data.url as string;
     } catch (e) {
       toast({ title: "Couldn't start verification", description: (e as Error).message, variant: "destructive" });
@@ -81,6 +91,11 @@ const SellerPayouts = () => {
         },
       });
       if (error) throw error;
+      if (data?.unavailable && data.reason === "payments_not_connected") {
+        setClosed(true);
+        setStarting(false);
+        return;
+      }
       if (data?.unavailable) {
         setBankUnavailable(true);
         setStarting(false);
@@ -111,7 +126,12 @@ const SellerPayouts = () => {
         </div>
       )}
 
-      {loading ? (
+      {closed ? (
+        <div className="flex items-start gap-2 text-sm text-muted-foreground p-5 rounded-xl border bg-card" data-testid="payouts-closed">
+          <AlertCircle className="size-4 text-yellow-500 mt-0.5 shrink-0" />
+          <span>{PAYOUTS_CLOSED_MESSAGE}</span>
+        </div>
+      ) : loading ? (
         <div className="flex items-center gap-2 text-muted-foreground">
           <Loader2 className="size-4 animate-spin" /> Checking status…
         </div>

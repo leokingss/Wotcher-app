@@ -1,7 +1,7 @@
 // Creates (or reuses) a Stripe Connect Express account for the calling seller
 // and returns a Stripe-hosted onboarding URL.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders, createStripeClient, parseStripeEnv, type StripeEnv } from "../_shared/stripe.ts";
+import { corsHeaders, createStripeClient, isStripeEnvConfigured, parseStripeEnv, type StripeEnv } from "../_shared/stripe.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -22,6 +22,10 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     let STRIPE_ENV: StripeEnv;
     try { STRIPE_ENV = parseStripeEnv(body.environment); } catch (e) { return json({ error: (e as Error).message }, 400); }
+    if (!isStripeEnvConfigured(STRIPE_ENV)) {
+      // Payments are not connected: say so plainly instead of failing.
+      return json({ unavailable: true, reason: "payments_not_connected" });
+    }
     const origin = req.headers.get("origin") ?? "";
     const returnUrl: string = body.return_url || `${origin}/payouts?onboarded=1`;
     const refreshUrl: string = body.refresh_url || `${origin}/payouts?refresh=1`;

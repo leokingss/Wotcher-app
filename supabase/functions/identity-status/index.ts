@@ -1,7 +1,7 @@
 // Returns the seller's current identity verification status.
 // Pulls the latest from Stripe to bypass webhook lag, then mirrors into the DB.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders, createStripeClient, parseStripeEnv, type StripeEnv } from "../_shared/stripe.ts";
+import { corsHeaders, createStripeClient, isStripeEnvConfigured, parseStripeEnv, type StripeEnv } from "../_shared/stripe.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -22,6 +22,10 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     let STRIPE_ENV: StripeEnv;
     try { STRIPE_ENV = parseStripeEnv(body.environment); } catch (e) { return json({ error: (e as Error).message }, 400); }
+    if (!isStripeEnvConfigured(STRIPE_ENV)) {
+      // Payments are not connected: say so plainly instead of failing.
+      return json({ unavailable: true, reason: "payments_not_connected" });
+    }
 
     const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
