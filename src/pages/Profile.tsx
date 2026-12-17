@@ -5,6 +5,7 @@ import ProfileQRDialog from "@/components/ProfileQRDialog";
 import ReportDialog from "@/components/ReportDialog";
 import SettingsSheet from "@/components/SettingsSheet";
 import SongCard from "@/components/SongCard";
+import { useMusicLibrary } from "@/hooks/useMusicLibrary";
 import MusicFilterChips, { MusicFilter } from "@/components/MusicFilterChips";
 import Top10List from "@/components/Top10List";
 import FeaturedSongRow from "@/components/FeaturedSongRow";
@@ -134,7 +135,7 @@ const Profile = () => {
         caption: `${s.title} — ${s.artist}`,
         duration: s.duration,
         likeCount: s.likes,
-        audioUrl: featured?.audioUrl,
+        audioUrl: s.audioUrl ?? featured?.audioUrl,
       };
     });
     const vids: MediaItem[] = videos.map((v) => ({
@@ -144,13 +145,14 @@ const Profile = () => {
       displayName: dname,
       avatar: av,
       image: v.thumbnail,
+      videoUrl: v.videoUrl,
       title: v.title,
       caption: v.title,
       duration: v.duration,
       likeCount: v.likes,
     }));
     return [...photos, ...songs, ...vids];
-  }, [cloudPosts, profile]);
+  }, [cloudPosts, profile, playlist, videos, featuredSongs]);
 
   const openMediaById = (id: string) => {
     const i = mediaItems.findIndex((m) => m.id === id);
@@ -255,12 +257,16 @@ const Profile = () => {
     }
   }, [requestedTab]);
 
-  const [musicFilter, setMusicFilter] = useState<MusicFilter>("top10");
+  const [musicFilter, setMusicFilter] = useState<MusicFilter>(() => {
+    const requested = searchParams.get("filter");
+    return requested === "featured" || requested === "releases" || requested === "singles" || (isOwnProfile && requested === "saved") ? requested : isOwnProfile ? "top10" : "releases";
+  });
+  const [musicSearch, setMusicSearch] = useState("");
+  const library = useMusicLibrary(profileUserId, musicFilter, musicSearch, activeTab === "music" && musicFilter !== "top10");
   const isArtist = profile?.account_type === "artist";
   const { isOfficial } = useOfficial();
   const isVerified = isOfficial(profile?.username);
   const [openCommentsId, setOpenCommentsId] = useState<string | number | null>(null);
-  const [playingSongId, setPlayingSongId] = useState<string | number | null>(null);
   const [followSheet, setFollowSheet] = useState<"followers" | "following" | null>(null);
   const [profilePhotoDialogOpen, setProfilePhotoDialogOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
@@ -286,20 +292,12 @@ const Profile = () => {
   };
 
   const player = usePlayer();
-  // Only one song at a time: a featured row goes quiet when the player moves on.
-  const playerTrackId = player.track?.id ?? null;
-  useEffect(() => {
-    setPlayingSongId((cur) => (cur != null && cur !== playerTrackId ? null : cur));
-  }, [playerTrackId]);
   const handleTogglePlay = (songId: string | number) => {
-    const next = playingSongId === songId ? null : songId;
-    setPlayingSongId(next);
     const song = featuredSongs.find((s) => s.id === songId) ?? playlist.find((s) => s.id === songId);
-    // Featured rows play their own sound; the player only shows what is on.
-    if (song) {
-      if (next === null) player.stop();
-      else player.play({ id: song.id, title: song.title, artist: song.artist, cover: song.cover, external: true });
-    }
+    if (!song) return;
+    if (player.playingId === songId) player.stop();
+    else player.play({ id: song.id, title: song.title, artist: song.artist, cover: song.cover, audioUrl: song.audioUrl }, featuredSongs);
+
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -595,7 +593,7 @@ const Profile = () => {
             <FeaturedSongRow
               key={song.id}
               {...song}
-              isPlaying={playingSongId === song.id}
+              isPlaying={player.playingId === song.id}
               onTogglePlay={handleTogglePlay}
             />
           ))}
@@ -731,48 +729,24 @@ const Profile = () => {
                 onToggleComments={handleToggleComments}
                 isOwnProfile={isOwnProfile}
               />
-            ) : (() => {
-              // Mock filtering until backend tags songs by type/saved state
-              const filtered =
-                musicFilter === "featured"
-                  ? playlist.slice(0, Math.min(3, playlist.length))
-                  : musicFilter === "releases"
-                  ? playlist
-                  : musicFilter === "singles"
-                  ? playlist.slice(0, Math.ceil(playlist.length / 2))
-                  : []; // saved (own profile only)
-
-              const emptyCopy = {
-                featured: { title: "No featured tracks", desc: "Pin your best work to highlight it here." },
-                releases: { title: "No releases yet", desc: isArtist ? "Upload your first track to get started." : "This artist hasn't released anything yet." },
-                singles: { title: "No singles yet", desc: "Singles you release will appear here." },
-                saved: { title: "Nothing saved yet", desc: "Tap bookmark on any song to save it to your library." },
-                top10: { title: "Build your Top 10", desc: "Curate your 10 favorite tracks of all time." },
-              }[musicFilter];
-
-              if (filtered.length === 0) {
-                return <EmptyState icon={musicFilter === "saved" ? Bookmark : Music} title={emptyCopy.title} description={emptyCopy.desc} />;
-              }
-
-              return (
-                <>
-                  {filtered.map((song) => (
-                    <SongCard
-                      key={song.id}
-                      {...song}
-                      queue={filtered.map((t) => ({ id: t.id, title: t.title, artist: t.artist, cover: t.cover, audioUrl: t.audioUrl }))}
-                      isCommentsOpen={openCommentsId === song.id}
-                      onToggleComments={() => handleToggleComments(song.id)}
-                      showAddToTop10={!isOwnProfile}
-                    />
-                  ))}
-                  <button className="neo-button w-full py-3 rounded-xl flex items-center justify-center gap-2 text-sm font-medium">
-                    <span>View all {musicFilter}</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </>
-              );
-            })()}
+            ) : (
+              <>
+                <input aria-label="Search library songs" placeholder="Search library songs" value={musicSearch} onChange={(e) => setMusicSearch(e.target.value)} className="neo-input w-full px-4 py-3 text-sm" />
+                {library.isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading songs…</p> : library.isError ? (
+                  <div role="alert" className="space-y-3 text-sm"><p>Couldn’t load your music library.</p><button className="neo-button px-4 py-2" onClick={() => library.refetch()}>Try again</button></div>
+                ) : library.songs.length === 0 ? (
+                  <EmptyState icon={musicFilter === "saved" ? Bookmark : Music} title={musicSearch ? "No matching songs" : musicFilter === "saved" ? "Nothing saved yet" : musicFilter === "featured" ? "No featured tracks" : "No releases yet"} description={musicFilter === "saved" ? "Bookmark a song on an artist’s profile to keep it here." : musicFilter === "featured" ? "Artists can feature songs from their Releases list." : "Uploaded songs appear here."} />
+                ) : library.songs.map((song) => (
+                  <div key={song.id} data-testid={`library-song-${song.id}`}>
+                    <SongCard {...song} queue={library.songs} isCommentsOpen={openCommentsId === song.id} onToggleComments={() => handleToggleComments(song.id)} showAddToTop10 />
+                    {isOwnProfile && isArtist && song.artistId === user?.id && (
+                      <button className="neo-button px-3 py-2 mt-2 text-xs" disabled={library.feature.isPending} onClick={() => library.feature.mutate({ id: String(song.id), featured: !song.isFeatured }, { onError: () => toast.error("Couldn’t update Featured") })}>{song.isFeatured ? "Remove from Featured" : "Add to Featured"}</button>
+                    )}
+                  </div>
+                ))}
+                {library.hasNextPage && <button className="neo-button w-full py-3 rounded-xl text-sm" disabled={library.isFetchingNextPage} onClick={() => library.fetchNextPage()}>{library.isFetchingNextPage ? "Loading songs…" : "Load more songs"}</button>}
+              </>
+            )}
           </motion.div>
         )}
 
