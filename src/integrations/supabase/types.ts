@@ -4033,6 +4033,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      my_seller_earnings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          awaiting_payment_cents: number
+          on_the_way_cents: number
+          paid_out_cents: number
+        }[]
+      }
       open_dispute: {
         Args: { _details: string; _order_id: string; _reason: string }
         Returns: {

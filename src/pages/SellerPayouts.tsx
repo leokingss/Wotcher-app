@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
+import { SellerEarnings } from "@/components/payouts/SellerEarnings";
 import {
   Loader2,
   CheckCircle2,
@@ -34,6 +35,7 @@ const SellerPayouts = () => {
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
 
   const refresh = async () => {
     setLoading(true);
@@ -41,10 +43,9 @@ const SellerPayouts = () => {
       supabase.functions.invoke("connect-status", { body: {} }),
       supabase.functions.invoke("identity-status", { body: {} }),
     ]);
-    if (cErr) toast({ title: "Status check failed", description: cErr.message, variant: "destructive" });
-    else setConnect(c as ConnectStatus);
-    if (iErr) toast({ title: "Identity check failed", description: iErr.message, variant: "destructive" });
-    else setIdentity(i as IdentityStatus);
+    setUnavailable(!!(cErr || iErr));
+    if (!cErr) setConnect(c as ConnectStatus);
+    if (!iErr) setIdentity(i as IdentityStatus);
     setLoading(false);
   };
 
@@ -82,15 +83,22 @@ const SellerPayouts = () => {
   };
 
   const identityVerified = identity?.verified === true;
-  const payoutsReady = connect?.connected && connect.charges_enabled;
+  const payoutsReady = !!(connect?.connected && connect.charges_enabled && connect.payouts_enabled);
 
   return (
     <div className="min-h-screen bg-background text-foreground p-6 max-w-2xl mx-auto pb-24">
       <h1 className="text-2xl font-bold mb-2">Seller payouts</h1>
       <p className="text-muted-foreground mb-6">
         Two quick steps to start selling: confirm your identity, then connect a bank.
-        Wotchers keeps 12% of each sale; the rest lands in your account automatically.
+        Wotchers keeps 12% of each sale; the rest is sent to your bank account.
       </p>
+
+      {unavailable && !loading && (
+        <div className="flex items-start gap-2 text-sm text-yellow-500 mb-4" data-testid="payouts-unavailable">
+          <AlertCircle className="size-4 mt-0.5 shrink-0" />
+          <span>Payout setup isn't available right now. Please try again later.</span>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex items-center gap-2 text-muted-foreground">
@@ -186,6 +194,8 @@ const SellerPayouts = () => {
           </StepCard>
         </div>
       )}
+
+      {user && <SellerEarnings userId={user.id} accountReady={payoutsReady} />}
     </div>
   );
 };
