@@ -47,6 +47,7 @@ import SellerPayouts from "./pages/SellerPayouts";
 import Orders from "./pages/Orders";
 import Marketplace from "./pages/Marketplace";
 import BuyerProfile from "./pages/BuyerProfile";
+import BuyerDashboard from "./pages/BuyerDashboard";
 import SellerDashboard from "./pages/SellerDashboard";
 import SellerVerification from "./pages/SellerVerification";
 import AdminSellerVerification from "./pages/AdminSellerVerification";
@@ -94,6 +95,7 @@ const AnimatedRoutes = () => {
         <Route path="/seller-verification" element={<PageTransition><ProtectedRoute><SellerVerification /></ProtectedRoute></PageTransition>} />
         <Route path="/admin/seller-verification" element={<PageTransition><ProtectedRoute><AdminSellerVerification /></ProtectedRoute></PageTransition>} />
         <Route path="/seller" element={<PageTransition><ProtectedRoute><SellerDashboard /></ProtectedRoute></PageTransition>} />
+        <Route path="/buying" element={<PageTransition><ProtectedRoute><BuyerDashboard /></ProtectedRoute></PageTransition>} />
         <Route path="/buyer" element={<PageTransition><ProtectedRoute><BuyerProfile /></ProtectedRoute></PageTransition>} />
         <Route path="/admin/bidders" element={<PageTransition><ProtectedRoute><AdminBidders /></ProtectedRoute></PageTransition>} />
         <Route path="/orders" element={<PageTransition><ProtectedRoute><Orders /></ProtectedRoute></PageTransition>} />

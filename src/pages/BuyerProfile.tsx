@@ -9,10 +9,9 @@ import { useBuyerProfile } from "@/hooks/useBuyerProfile";
 import { useBidderRegistration } from "@/hooks/useBidderRegistration";
 import { useDefaultShippingAddress } from "@/hooks/useShippingAddress";
 import { useSavedLists } from "@/hooks/useSavedLists";
-import { LISTING_WITH_IMAGE } from "@/hooks/useListings";
-import { signMediaDeep } from "@/lib/mediaUrl";
+import { buyerBidsKey, fetchMyBids, loadActivityListings } from "@/hooks/useBuyerActivity";
 import {
-  BID_OUTCOME_LABEL, bidOutcome, buyerDetailsSchema, highestBidPerListing, ORDER_STATUS_LABEL,
+  BID_OUTCOME_LABEL, buyerDetailsSchema, ORDER_STATUS_LABEL,
   VERIFICATION_COPY, verificationState, type BidOutcome,
 } from "@/lib/buyerProfile";
 import ShippingAddressDialog from "@/components/ShippingAddressDialog";
@@ -30,27 +29,6 @@ const TABS = [
   { id: "saved", label: "Saved", icon: Heart },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
-
-interface ActivityListing {
-  id: string;
-  title: string;
-  type: "fixed" | "auction";
-  status: "active" | "sold" | "ended" | "cancelled";
-  price: number | null;
-  starting_bid: number | null;
-  current_bid: number | null;
-  current_bidder_id: string | null;
-  ends_at: string | null;
-  image_url: string | null;
-}
-
-const loadListings = async (ids: string[]): Promise<Map<string, ActivityListing>> => {
-  if (!ids.length) return new Map();
-  const { data, error } = await supabase.from("listings").select(LISTING_WITH_IMAGE).in("id", ids);
-  if (error) throw error;
-  const rows = (await signMediaDeep((data ?? []) as any[])) as any[];
-  return new Map(rows.map((r) => [r.id, { ...r, image_url: r.posts?.image_url ?? null } as ActivityListing]));
-};
 
 const Section = ({ icon: Icon, title, done, children, testId }: {
   icon: typeof User; title: string; done: boolean; children: React.ReactNode; testId: string;
@@ -117,32 +95,9 @@ const BuyerProfile = () => {
   };
 
   const bidsQuery = useQuery({
-    queryKey: ["buyer-activity", "bids", user?.id],
+    queryKey: buyerBidsKey(user?.id),
     enabled: !!user && tab === "bids",
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bids")
-        .select("id, listing_id, amount, created_at")
-        .eq("bidder_id", user!.id)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(200);
-      if (error) throw error;
-      const mine = highestBidPerListing((data ?? []).map((b) => ({ ...b, amount: Number(b.amount) })));
-      const ids = mine.map((b) => b.listing_id);
-      const listings = await loadListings(ids);
-      const { data: orders, error: oErr } = ids.length
-        ? await supabase.from("marketplace_orders").select("listing_id, paid_at").eq("buyer_id", user!.id).in("listing_id", ids)
-        : { data: [], error: null };
-      if (oErr) throw oErr;
-      const paid = new Set((orders ?? []).filter((o) => o.paid_at).map((o) => o.listing_id));
-      return mine
-        .filter((b) => listings.has(b.listing_id))
-        .map((b) => {
-          const listing = listings.get(b.listing_id)!;
-          return { bid: b, listing, outcome: bidOutcome(listing, user!.id, paid.has(b.listing_id)) };
-        });
-    },
+    queryFn: () => fetchMyBids(user!.id),
   });
 
   const purchasesQuery = useQuery({
@@ -157,7 +112,7 @@ const BuyerProfile = () => {
         .order("id", { ascending: false })
         .limit(10);
       if (error) throw error;
-      const listings = await loadListings(Array.from(new Set((data ?? []).map((o) => o.listing_id))));
+      const listings = await loadActivityListings(Array.from(new Set((data ?? []).map((o) => o.listing_id))));
       return { total: count ?? 0, rows: (data ?? []).map((o) => ({ order: o, listing: listings.get(o.listing_id) ?? null })) };
     },
   });
@@ -168,7 +123,7 @@ const BuyerProfile = () => {
   const savedQuery = useQuery({
     queryKey: ["buyer-activity", "saved", user?.id, savedIds.join(",")],
     enabled: !!user && tab === "saved",
-    queryFn: async () => Array.from((await loadListings(savedIds.slice(0, 50))).values()),
+    queryFn: async () => Array.from((await loadActivityListings(savedIds.slice(0, 50))).values()),
   });
 
   if (!user) return <div className="p-6 text-muted-foreground">Sign in to see your buyer profile.</div>;
@@ -185,6 +140,9 @@ const BuyerProfile = () => {
         <p className="text-muted-foreground text-sm">
           Your private details for buying and bidding. Only you and our review team can see them.
         </p>
+        <Link to="/buying" className="inline-block text-sm text-primary font-semibold mt-2" data-testid="open-buyer-dashboard">
+          Open your buyer dashboard
+        </Link>
       </header>
 
       <Section icon={User} title="Your details" done={!!profile} testId="buyer-details">

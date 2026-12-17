@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Menu, X, Sun, Moon, LogOut, LogIn, Mic2, Upload, BadgeCheck, FlaskConical, Package, Wallet, UserPlus, Check, ShoppingBag, ShieldCheck, Store } from "lucide-react";
+import { Menu, X, Sun, Moon, LogOut, LogIn, Mic2, Upload, BadgeCheck, FlaskConical, Package, Wallet, UserPlus, Check, ShoppingBag, ShoppingCart, ShieldCheck, Store } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
@@ -139,6 +139,13 @@ const HeaderDropdown = ({ activeTab, onTabChange }: HeaderDropdownProps) => {
                 >
                   <span>Wallet</span>
                   <Wallet className="w-5 h-5 text-primary" />
+                </button>
+                <button
+                  onClick={() => { setIsOpen(false); navigate("/buying"); }}
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl neo-button-inset hover:text-primary transition-all"
+                >
+                  <span>Buyer dashboard</span>
+                  <ShoppingCart className="w-5 h-5 text-primary" />
                 </button>
                 <button
                   onClick={() => { setIsOpen(false); navigate("/buyer"); }}
