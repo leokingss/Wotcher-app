@@ -9,4 +9,4 @@
 - [ ] Owner to disconnect the test payments account in the Payments tab (only they can).
 - [ ] Later, when the owner adds Stripe: switch on seller payouts (Connect) in the claimed account, then test bank setup and a payout end to end.
 - [x] Shop feed (Search → Shop): newest buy-now items with all their photos, price and a Buy now button; posts keep up to 10 photos.
-- [ ] Who may list items while payments are off — waits on the owner's answer (bank-account rule kept for now).
+- [x] Who may list items: the owner kept the bank-account rule, so listing opens once payments are added.
