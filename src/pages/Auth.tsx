@@ -48,11 +48,13 @@ const Auth = ({ join = false }: { join?: boolean }) => {
   // Auto-validate invite code with debounce
   useEffect(() => {
     if (mode !== "signup") return;
-    if (!invite || invite.length < 6) { setInviteCheck(null); return; }
+    setInviteCheck(null);
+    // Email-bound invitations cannot be checked until an email is entered.
+    if (!invite || invite.length < 6 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
-        const r = await validateInviteCode(invite.trim(), email || undefined);
+        const r = await validateInviteCode(invite.trim(), email.trim());
         if (cancelled) return;
         setInviteCheck({ valid: r.valid, reason: r.reason, inviter: r.inviter_username });
         if (r.valid) localStorage.setItem(INVITE_STORAGE_KEY, invite.trim().toUpperCase());
@@ -199,7 +201,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
           <div className="space-y-2">
             <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Invite code</label>
             <input
-              type="text" required placeholder="ABCD123XYZ"
+              type="text" required placeholder="ABCD123XYZ" aria-label="Invite code"
               value={invite}
               onChange={(e) => setInvite(e.target.value.toUpperCase())}
               className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm font-mono tracking-wider"
@@ -209,8 +211,13 @@ const Auth = ({ join = false }: { join?: boolean }) => {
                 <ShieldCheck className="w-3.5 h-3.5" />
                 {inviteCheck.valid
                   ? <>Invited by @{inviteCheck.inviter ?? "a member"}</>
-                  : <>Invite {inviteCheck.reason?.replace("_", " ")}</>}
+                  : inviteCheck.reason === "email_mismatch"
+                    ? <>Use the email address this invitation was issued to.</>
+                    : <>Invite {inviteCheck.reason?.replace("_", " ")}</>}
               </p>
+            )}
+            {!inviteCheck && invite.trim().length >= 6 && (
+              <p className="text-xs text-muted-foreground">Enter your email below to check this invitation.</p>
             )}
           </div>
         )}
@@ -222,6 +229,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             </label>
             <input
               type="date"
+              aria-label="Date of birth"
               required
               max={maxDob}
               value={dob}
@@ -274,7 +282,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             />
           )}
           <input
-            type="email" required placeholder="Email" value={email}
+            type="email" required placeholder="Email" aria-label="Email" value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
           />
