@@ -133,8 +133,8 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     const fresh = new Date(Date.now() - HANGOUT_STALE_MS).toISOString();
     const { data, error } = await supabase
       .from("live_rooms")
-      .select("id, host_id, title, cover_url, viewer_count, auto_join")
-      .eq("kind", "together")
+      .select("id, host_id, kind, title, cover_url, viewer_count, auto_join")
+      .in("kind", ["together", "broadcast"])
       .eq("status", "live")
       .gt("updated_at", fresh)
       .order("created_at", { ascending: false })
@@ -167,11 +167,12 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
       const approvedGuests = approvedByRoom?.get(r.id);
       return {
         id: r.id,
-        kind: "together" as const,
+        kind: (r.kind === "broadcast" ? "broadcast" : "together") as "broadcast" | "together",
         title: r.title,
         host: { id: r.host_id, name, avatar: h?.avatar_url ?? AV(name) },
         cover: r.cover_url ?? h?.avatar_url ?? DEFAULT_HANGOUT_COVER,
-        viewers: approvedGuests
+        // A broadcast counts its audience too; a Hang Out counts only the people in it.
+        viewers: approvedGuests && r.kind !== "broadcast"
           ? hangoutOccupancy(r.host_id, approvedGuests)
           : Math.max(1, r.viewer_count ?? 1),
         bidders: 0,

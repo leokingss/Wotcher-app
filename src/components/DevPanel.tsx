@@ -173,7 +173,7 @@ const DevPanel = () => {
   return (
     <>
       {/* Floating trigger button: preview only, and never over the chat composer */}
-      {import.meta.env.DEV && !location.pathname.startsWith("/messages/") && <button
+      {import.meta.env.DEV && !location.pathname.startsWith("/messages/") && !location.pathname.startsWith("/live/") && <button
         onClick={() => setOpen(true)}
         className="fixed bottom-20 right-4 z-50 neo-button-icon w-10 h-10 flex items-center justify-center"
         title="Developer Panel (Cmd/Ctrl+Shift+D)"

@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronLeft, Users, Radio, Gavel, Map as MapIcon, Layers, Clock,
-  UserPlus, UserCheck, Globe2, Search, X,
+  UserPlus, UserCheck, Globe2, Search, X, Video,
 } from "lucide-react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import { useLive } from "@/hooks/useLiveStore";
@@ -24,6 +24,7 @@ const KIND_LABEL: Record<string, string> = {
   auction: "Auction",
   sync: "Sync",
   together: "Hangout",
+  broadcast: "Live Together",
 };
 
 const LiveIndex = () => {
@@ -33,6 +34,7 @@ const LiveIndex = () => {
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [hangoutOpen, setHangoutOpen] = useState(false);
+  const [togetherOpen, setTogetherOpen] = useState(false);
 
   // Pick a single random "around the world" auction for the World tab.
   // Reshuffles every 12s for a discovery feel.
@@ -105,6 +107,13 @@ const LiveIndex = () => {
             <Radio className="w-4 h-4 text-destructive animate-pulse" /> Live now
           </h1>
           <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setTogetherOpen(true)}
+              className="neo-button-icon p-2 text-destructive"
+              aria-label="Go Live Together"
+            >
+              <Video className="w-5 h-5" />
+            </button>
             <button
               onClick={() => setHangoutOpen(true)}
               className="neo-button-icon p-2 text-primary"
@@ -200,6 +209,7 @@ const LiveIndex = () => {
         </motion.div>
       </AnimatePresence>
       <GoLiveDialog open={hangoutOpen} onOpenChange={setHangoutOpen} initialKind="together" />
+      <GoLiveDialog open={togetherOpen} onOpenChange={setTogetherOpen} initialKind="broadcast" />
     </div>
   );
 };

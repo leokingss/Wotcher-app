@@ -1509,6 +1509,50 @@ export type Database = {
           },
         ]
       }
+      live_room_viewers: {
+        Row: {
+          joined_at: string
+          last_seen_at: string
+          room_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          joined_at?: string
+          last_seen_at?: string
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          last_seen_at?: string
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_room_viewers_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "live_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_room_viewers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_room_viewers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       live_rooms: {
         Row: {
           auto_join: boolean
@@ -1970,6 +2014,13 @@ export type Database = {
             columns: ["actor_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
             referencedColumns: ["id"]
           },
           {
@@ -4100,12 +4151,20 @@ export type Database = {
       can_contact_member: { Args: { _recipient: string }; Returns: boolean }
       can_list_items: { Args: { _user_id: string }; Returns: boolean }
       can_send_private_message: { Args: { _cid: string }; Returns: boolean }
+      can_signal_in_room: {
+        Args: { _room: string; _to: string }
+        Returns: boolean
+      }
       can_view_drop_media_object: { Args: { _name: string }; Returns: boolean }
       can_view_list: {
         Args: { _list: string; _viewer: string }
         Returns: boolean
       }
       can_view_media_object: { Args: { _name: string }; Returns: boolean }
+      cancel_broadcast_invite: {
+        Args: { _room: string; _user: string }
+        Returns: undefined
+      }
       claim_invite: {
         Args: { _code: string }
         Returns: {
@@ -4323,6 +4382,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      invite_to_broadcast: {
+        Args: { _room: string; _user: string }
+        Returns: string
+      }
       invites_remaining: { Args: { _user_id: string }; Returns: number }
       is_artist: { Args: { _user_id: string }; Returns: boolean }
       is_conversation_participant: {
@@ -4372,6 +4435,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      live_room_seat: {
+        Args: { _room: string; _user: string }
+        Returns: string
       }
       mark_order_delivered: {
         Args: { _order_id: string }
@@ -4712,6 +4779,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      respond_broadcast_invite: {
+        Args: { _accept: boolean; _room: string }
+        Returns: string
+      }
       respond_hangout_request: {
         Args: { _approve: boolean; _room: string; _user: string }
         Returns: string
@@ -4853,6 +4924,7 @@ export type Database = {
         }
       }
       settle_due_auctions: { Args: Record<PropertyKey, never>; Returns: Json }
+      stop_watching_broadcast: { Args: { _room: string }; Returns: undefined }
       story_poll_tally: {
         Args: { _sticker_id: string; _story_id: string }
         Returns: {
@@ -5003,6 +5075,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      watch_broadcast: { Args: { _room: string }; Returns: string }
     }
     Enums: {
       account_type: "listener" | "artist"
@@ -5026,6 +5099,7 @@ export type Database = {
         | "mention"
         | "auction_opened"
         | "payout_sent"
+        | "live_invite"
       reaction_type: "like" | "dislike"
       release_type: "single" | "ep" | "album"
       saved_item_type: "post" | "listing"
@@ -5178,6 +5252,7 @@ export const Constants = {
         "mention",
         "auction_opened",
         "payout_sent",
+        "live_invite",
       ],
       reaction_type: ["like", "dislike"],
       release_type: ["single", "ep", "album"],

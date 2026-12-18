@@ -1,8 +1,8 @@
 /** Rules for real Hang Out rooms, shared by the room screen and its tests. */
 export const MAX_HANGOUT_GUESTS = 4;
 
-export type GuestStatus = "requested" | "approved" | "declined" | "removed" | "left";
-export type MyHangoutRole = "host" | "guest" | "waiting" | "declined" | "removed" | "visitor";
+export type GuestStatus = "requested" | "approved" | "declined" | "removed" | "left" | "invited";
+export type MyHangoutRole = "host" | "guest" | "waiting" | "invited" | "declined" | "removed" | "visitor";
 
 /** What the signed-in member is in this room. */
 export const myHangoutRole = (
@@ -15,6 +15,7 @@ export const myHangoutRole = (
   const mine = guests.find((g) => g.user_id === myId)?.status;
   if (mine === "approved") return "guest";
   if (mine === "requested") return "waiting";
+  if (mine === "invited") return "invited";
   if (mine === "declined") return "declined";
   if (mine === "removed") return "removed";
   return "visitor";

@@ -1,7 +1,7 @@
 // Mock data for the Live Auctions / Live Lens (Phase 3).
 // Client-side only — used by /live and /live/:id.
 
-export type LiveKind = "auction" | "sync" | "together";
+export type LiveKind = "auction" | "sync" | "together" | "broadcast";
 
 export interface LiveItem {
   id: string;

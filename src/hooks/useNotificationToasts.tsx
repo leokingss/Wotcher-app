@@ -1,3 +1,4 @@
+import { LIVE_INVITE_TEXT, liveInvitePath } from "@/lib/liveTogether";
 import { systemNotificationText } from "@/lib/marketNotifications";
 import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
@@ -24,6 +25,7 @@ const typeIcon: Record<string, any> = {
   payout_sent: Tag,
   new_listing: Sparkles,
   message: MessageCircle,
+  live_invite: UserPlus,
 };
 
 const actionText: Record<string, string> = {
@@ -37,6 +39,7 @@ const actionText: Record<string, string> = {
   auction_ending: "your auction is ending soon",
   new_listing: "posted a new listing",
   message: "sent you a message",
+  live_invite: LIVE_INVITE_TEXT,
 };
 
 const settingsMap: Record<string, keyof NotifSettings> = {
@@ -178,6 +181,8 @@ export const useNotificationToasts = () => {
                   navigate(`/messages/${n.metadata.conversation_id}`);
                 } else if (n.metadata?.saved_search && n.listing_id) {
                   navigate(savedSearchItemPath(n.listing_id));
+                } else if (n.type === "live_invite" && liveInvitePath(n.metadata)) {
+                  navigate(liveInvitePath(n.metadata)!);
                 } else {
                   navigate("/activity");
                 }

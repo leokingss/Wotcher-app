@@ -1,10 +1,11 @@
+import { LIVE_INVITE_TEXT, liveInvitePath } from "@/lib/liveTogether";
 import { systemNotificationText } from "@/lib/marketNotifications";
 import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
 import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MessageCircle, Video, Camera, Grid3X3, Trash2, Heart, HeartCrack, Play, Music, Loader2, Bell, UserPlus, AtSign, Gavel, Trophy, Tag, Sparkles, Clock, Gift, PartyPopper } from "lucide-react";
+import { MessageCircle, Video, Camera, Grid3X3, Trash2, Heart, HeartCrack, Play, Music, Loader2, Bell, UserPlus, AtSign, Gavel, Trophy, Tag, Sparkles, Clock, Gift, PartyPopper, Radio } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useWallet } from "@/hooks/useWallet";
@@ -24,7 +25,7 @@ import {
 
 type Tab = "inbox" | "posts" | "comments" | "videos" | "stories";
 
-type NType = "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "drop" | "packet";
+type NType = "live_invite" | "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "drop" | "packet";
 
 interface Notif {
   id: string;
@@ -45,6 +46,7 @@ const typeIcon: Record<NType, any> = {
   comment: MessageCircle,
   follow: UserPlus,
   mention: AtSign,
+  live_invite: Radio,
   outbid: Gavel,
   auction_won: Trophy,
   item_sold: Tag,
@@ -62,6 +64,7 @@ const actionText: Record<NType, string> = {
   comment: "commented on your photo",
   follow: "started following you",
   mention: "mentioned you in a story",
+  live_invite: LIVE_INVITE_TEXT,
   outbid: "outbid you",
   auction_won: "— you won the auction!",
   item_sold: "bought your item",
@@ -318,6 +321,10 @@ const ActivityView = () => {
     if (n.listing_id && n.listing?.seller_id) {
       const { data: p } = await supabase.from("profiles").select("username").eq("id", n.listing.seller_id).maybeSingle();
       if (p?.username) navigate(`/profile/${p.username}?tab=shop`);
+      return;
+    }
+    if (n.type === "live_invite" && liveInvitePath(n.metadata)) {
+      navigate(liveInvitePath(n.metadata)!);
       return;
     }
     if ((n.type === "follow" || n.type === "mention") && n.actor?.username) {

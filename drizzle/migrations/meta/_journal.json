@@ -316,6 +316,20 @@
       "when": 1797608607250,
       "tag": "0044_auction_opening_and_payout_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797609680023,
+      "tag": "0045_go_live_together_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797610075132,
+      "tag": "0046_notifications_link_to_listings",
+      "breakpoints": true
     }
   ]
 }

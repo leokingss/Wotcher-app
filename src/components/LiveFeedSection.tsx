@@ -7,7 +7,8 @@ import EmptyState from "./EmptyState";
 const KIND_LABEL: Record<string, string> = {
   auction: "Live auction",
   sync: "Sync session",
-  together: "Live together",
+  together: "Hang Out",
+  broadcast: "Go Live Together",
 };
 
 const LiveFeedSection = () => {

@@ -15,6 +15,7 @@ export interface HangoutRoomRow {
   sync_position_seconds: number;
   sync_changed_at: string;
   sync_revision: number;
+  viewer_count: number;
 }
 export interface HangoutGuest { user_id: string; status: GuestStatus }
 export interface HangoutMember { id: string; username: string; display_name: string | null; avatar_url: string | null }
@@ -22,7 +23,7 @@ export interface HangoutMember { id: string; username: string; display_name: str
 const tag = () => Math.random().toString(36).slice(2);
 
 /** Room details, guest list and seat actions, kept current while the room is open. */
-export const useHangoutRoom = (roomId: string) => {
+export const useHangoutRoom = (roomId: string, extraViewers = 0) => {
   const { user } = useAuth();
   const [room, setRoom] = useState<HangoutRoomRow | null>(null);
   const [guests, setGuests] = useState<HangoutGuest[]>([]);
@@ -50,7 +51,7 @@ export const useHangoutRoom = (roomId: string) => {
   const load = useCallback(async () => {
     const { data: r } = await supabase
       .from("live_rooms")
-      .select("id, host_id, title, status, kind, auto_join, sync_track_id, sync_playing, sync_position_seconds, sync_changed_at, sync_revision")
+      .select("id, host_id, title, status, kind, auto_join, sync_track_id, sync_playing, sync_position_seconds, sync_changed_at, sync_revision, viewer_count")
       .eq("id", roomId)
       .maybeSingle();
     setRoom((r as HangoutRoomRow) ?? null);
@@ -107,6 +108,13 @@ export const useHangoutRoom = (roomId: string) => {
   const removeGuest = useCallback((userId: string) =>
     act(() => supabase.rpc("remove_hangout_guest", { _room: roomId, _user: userId })), [act, roomId]);
   const leave = useCallback(() => act(() => supabase.rpc("leave_hangout", { _room: roomId })), [act, roomId]);
+  // Go Live Together: the host invites friends on camera and they accept or decline.
+  const invite = useCallback((userId: string) =>
+    act(() => supabase.rpc("invite_to_broadcast", { _room: roomId, _user: userId })), [act, roomId]);
+  const cancelInvite = useCallback((userId: string) =>
+    act(() => supabase.rpc("cancel_broadcast_invite", { _room: roomId, _user: userId })), [act, roomId]);
+  const respondInvite = useCallback((accept: boolean) =>
+    act(() => supabase.rpc("respond_broadcast_invite", { _room: roomId, _accept: accept })), [act, roomId]);
   const endRoom = useCallback(() =>
     act(() => supabase.from("live_rooms")
       .update({ status: "ended", is_live: false, ends_at: new Date().toISOString() })
@@ -116,17 +124,36 @@ export const useHangoutRoom = (roomId: string) => {
   const approvedCount = guests.filter((g) => g.status === "approved").length;
   useEffect(() => {
     if (role !== "host" || !live) return;
-    const beat = () => supabase.from("live_rooms").update({ viewer_count: approvedCount + 1 }).eq("id", roomId).then(() => {});
+    const beat = () => supabase.from("live_rooms").update({ viewer_count: approvedCount + 1 + extraViewers }).eq("id", roomId).then(() => {});
     beat();
     const t = setInterval(beat, 30_000);
     return () => clearInterval(t);
-  }, [role, live, roomId, approvedCount]);
+  }, [role, live, roomId, approvedCount, extraViewers]);
 
-  return { room, guests, members, loading, role, live, loadMembers, refresh: load, requestSeat, respond, removeGuest, leave, endRoom };
+  return { room, guests, members, loading, role, live, loadMembers, refresh: load, requestSeat, respond, removeGuest, leave, endRoom, invite, cancelInvite, respondInvite };
 };
 
 type SignalKind = "offer" | "answer" | "ice" | "state" | "bye";
-interface Peer { pc: RTCPeerConnection; pendingIce: RTCIceCandidateInit[] }
+interface Peer { pc: RTCPeerConnection; pendingIce: RTCIceCandidateInit[]; since: number }
+export interface CallOptions {
+  /** Receive the cameras without sending one (someone watching a Go Live Together broadcast). */
+  watchOnly?: boolean;
+  /** People on camera also send their camera to members who are only watching. */
+  allowViewers?: boolean;
+}
+/** Each person watching costs every camera one more upload, so those streams are kept light. */
+const VIEWER_MAX_BITRATE = 350_000;
+const setVideoBitrate = (pc: RTCPeerConnection, max: number | undefined) => {
+  pc.getSenders().forEach((sender) => {
+    if (sender.track?.kind !== "video") return;
+    try {
+      const params = sender.getParameters();
+      if (!params.encodings?.length) return;
+      if (max) params.encodings[0].maxBitrate = max; else delete params.encodings[0].maxBitrate;
+      sender.setParameters(params).catch(() => {});
+    } catch { /* not negotiated yet */ }
+  });
+};
 export interface PeerState { muted: boolean; camOff: boolean }
 
 const ICE_SERVERS: RTCIceServer[] = [
@@ -138,7 +165,8 @@ const ICE_SERVERS: RTCIceServer[] = [
  * members connects directly; connection messages travel through the backend and
  * can only be read by the member they are addressed to.
  */
-export const useHangoutCall = (roomId: string, myId: string | null, peerIds: string[], active: boolean) => {
+export const useHangoutCall = (roomId: string, myId: string | null, peerIds: string[], active: boolean, opts: CallOptions = {}) => {
+  const watchOnly = !!opts.watchOnly;
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStreams, setRemoteStreams] = useState<Record<string, MediaStream>>({});
   const [peerStates, setPeerStates] = useState<Record<string, PeerState>>({});
@@ -157,6 +185,15 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
   const readyRef = useRef(false);
   const activeRef = useRef(active);
   activeRef.current = active;
+  const watchOnlyRef = useRef(watchOnly);
+  watchOnlyRef.current = watchOnly;
+  const allowViewersRef = useRef(!!opts.allowViewers);
+  allowViewersRef.current = !!opts.allowViewers;
+  // Members who are watching rather than on camera; they are not in the guest list.
+  const viewerSet = useRef(new Set<string>());
+  const [viewerIds, setViewerIds] = useState<string[]>([]);
+  const syncViewers = useCallback(() => setViewerIds([...viewerSet.current]), []);
+  const lastHello = useRef(new Map<string, number>());
   const peerKey = useMemo(() => [...peerIds].sort().join(","), [peerIds]);
 
   const send = useCallback((to: string, kind: SignalKind, payload: Record<string, unknown> = {}) => {
@@ -182,7 +219,7 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
   const createPeer = useCallback((id: string): Peer => {
     closePeer(id);
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-    const peer: Peer = { pc, pendingIce: [] };
+    const peer: Peer = { pc, pendingIce: [], since: Date.now() };
     peers.current.set(id, peer);
     localRef.current?.getTracks().forEach((t) => pc.addTrack(t, localRef.current!));
     pc.onicecandidate = (e) => { if (e.candidate) send(id, "ice", { candidate: e.candidate.toJSON() }); };
@@ -193,14 +230,20 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
     pc.onconnectionstatechange = () => {
       if (peers.current.get(id)?.pc !== pc) return;
       setConnected((prev) => ({ ...prev, [id]: pc.connectionState === "connected" }));
+      if (viewerSet.current.has(id) && (pc.connectionState === "failed" || pc.connectionState === "closed")) {
+        viewerSet.current.delete(id);
+        closePeer(id);
+        syncViewers();
+      }
     };
     return peer;
-  }, [closePeer, send]);
+  }, [closePeer, send, syncViewers]);
 
   const offerTo = useCallback(async (id: string) => {
     const { pc } = createPeer(id);
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
+    if (viewerSet.current.has(id)) setVideoBitrate(pc, VIEWER_MAX_BITRATE);
     send(id, "offer", { sdp: pc.localDescription?.toJSON() });
   }, [createPeer, send]);
 
@@ -212,16 +255,29 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
   const handle = useCallback(async (row: { from_user: string; kind: SignalKind; payload: any }) => {
     const from = row.from_user;
     if (!myId || !readyRef.current) return;
-    if (row.kind === "bye") { closePeer(from); return; }
+    if (row.kind === "bye") {
+      closePeer(from);
+      if (viewerSet.current.delete(from)) syncViewers();
+      return;
+    }
     // Senders are already limited to people inside this room by the backend.
 
     if (row.kind === "state") {
       setPeerStates((prev) => ({ ...prev, [from]: { muted: !!row.payload?.muted, camOff: !!row.payload?.camOff } }));
       // A "hello" means the sender is ready and listening, so we start the connection.
-      if (row.payload?.hello) await offerTo(from);
+      if (row.payload?.hello) {
+        // Someone watching never starts a connection; the cameras offer theirs.
+        if (watchOnlyRef.current) return;
+        if (allowViewersRef.current && !peerIdsRef.current.includes(from)) {
+          viewerSet.current.add(from);
+          syncViewers();
+        }
+        await offerTo(from);
+      }
       return;
     }
     if (row.kind === "offer") {
+      if (allowViewersRef.current && !peerIdsRef.current.includes(from)) return;
       const existing = peers.current.get(from);
       if (existing?.pc.signalingState === "have-local-offer" && keepsOwnOffer(myId, from)) return;
       const peer = createPeer(from);
@@ -247,7 +303,7 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
         peer.pendingIce.push(row.payload.candidate);
       }
     }
-  }, [myId, closePeer, createPeer, offerTo, send]);
+  }, [myId, closePeer, createPeer, offerTo, send, syncViewers]);
 
   const handleRef = useRef(handle);
   handleRef.current = handle;
@@ -260,16 +316,18 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
     const myPeers = peers.current;
 
     (async () => {
-      let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: true });
-      } catch {
-        if (!cancelled) setMediaError("Allow camera and microphone access to join the room.");
-        return;
+      if (!watchOnly) {
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: true });
+        } catch {
+          if (!cancelled) setMediaError("Allow camera and microphone access to join the room.");
+          return;
+        }
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
+        localRef.current = stream;
+        setLocalStream(stream);
       }
-      if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
-      localRef.current = stream;
-      setLocalStream(stream);
       setMediaError(null);
 
       // Anything addressed to me from an earlier visit is out of date.
@@ -290,7 +348,10 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
         .subscribe((status) => {
           if (status !== "SUBSCRIBED" || cancelled || readyRef.current) return;
           readyRef.current = true;
-          peerIdsRef.current.forEach((id) => send(id, "state", { ...stateRef.current, hello: true }));
+          peerIdsRef.current.forEach((id) => {
+            lastHello.current.set(id, Date.now());
+            send(id, "state", { ...stateRef.current, hello: true });
+          });
         });
     })();
 
@@ -308,13 +369,44 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
       localRef.current = null;
       setLocalStream(null);
       setPeerStates({});
+      viewerSet.current.clear();
+      setViewerIds([]);
     };
-  }, [active, myId, roomId, send, closePeer]);
+  }, [active, myId, roomId, send, closePeer, watchOnly]);
+
+  // Someone watching keeps asking any camera they are not connected to, so a
+  // friend who joins on camera later, or a dropped connection, comes back.
+  useEffect(() => {
+    if (!active || !watchOnly || !myId) return;
+    const t = setInterval(() => {
+      if (!readyRef.current) return;
+      const now = Date.now();
+      peerIdsRef.current.forEach((id) => {
+        const state = peers.current.get(id)?.pc.connectionState;
+        const since = peers.current.get(id)?.since ?? 0;
+        const missing = !state || state === "failed" || state === "closed" || state === "disconnected"
+          || (state !== "connected" && now - since > 12_000);
+        if (!missing || now - (lastHello.current.get(id) ?? 0) < 6_000) return;
+        lastHello.current.set(id, now);
+        send(id, "state", { ...stateRef.current, hello: true });
+      });
+    }, 2_000);
+    return () => clearInterval(t);
+  }, [active, watchOnly, myId, send]);
 
   // Drop connections to members who are no longer in the room.
   useEffect(() => {
-    [...peers.current.keys()].forEach((id) => { if (!peerIdsRef.current.includes(id)) closePeer(id); });
-  }, [peerKey, closePeer]);
+    // Someone who was watching and is now on camera gets the full-quality stream.
+    peerIdsRef.current.forEach((id) => {
+      if (!viewerSet.current.delete(id)) return;
+      const pc = peers.current.get(id)?.pc;
+      if (pc) setVideoBitrate(pc, undefined);
+    });
+    [...peers.current.keys()].forEach((id) => {
+      if (!peerIdsRef.current.includes(id) && !viewerSet.current.has(id)) closePeer(id);
+    });
+    syncViewers();
+  }, [peerKey, closePeer, syncViewers]);
 
   const publishState = useCallback((next: PeerState) => {
     stateRef.current = next;
@@ -335,7 +427,8 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
     publishState({ ...stateRef.current, camOff: next });
   }, [publishState]);
 
-  return { localStream, remoteStreams, peerStates, connected, mediaError, muted, camOff, toggleMute, toggleCamera };
+  const viewerCount = viewerIds.filter((id) => connected[id]).length;
+  return { localStream, remoteStreams, peerStates, connected, mediaError, muted, camOff, toggleMute, toggleCamera, viewerCount };
 };
 
 export interface HangoutChatLine { id: string; user_id: string; body: string | null; kind: "chat" | "join" | "leave" }

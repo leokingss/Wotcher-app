@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { Radio, X, Gavel, Headphones, Users, ChevronLeft, Lock, Unlock, Check } from "lucide-react";
+import { Radio, X, Gavel, Headphones, Users, ChevronLeft, Lock, Unlock, Check, Video } from "lucide-react";
+import { LIVE_TOGETHER_NAME, MAX_LIVE_TOGETHER_GUESTS, MAX_LIVE_TOGETHER_VIEWERS } from "@/lib/liveTogether";
 import { useLive } from "@/hooks/useLiveStore";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +26,7 @@ type TypeOption = {
 const TYPES: TypeOption[] = [
   { kind: "auction", label: "Auction", desc: "Take one of your auctions live for bidders", Icon: Gavel, accent: "text-destructive" },
   { kind: "sync", label: "Listening Party", desc: "Spin tracks together in sync", Icon: Headphones, accent: "text-primary" },
+  { kind: "broadcast", label: LIVE_TOGETHER_NAME, desc: "Broadcast with up to three friends on camera", Icon: Video, accent: "text-destructive" },
   { kind: "together", label: "Hang Out", desc: "Casual live room with your circle", Icon: Users, accent: "text-foreground" },
 ];
 
@@ -73,6 +75,27 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
         .single();
       if (error || !data) {
         toast.error("Couldn't start the Hang Out. Please try again.");
+        return;
+      }
+      handleClose(false);
+      refreshRooms();
+      navigate(`/live/${data.id}`);
+      return;
+    }
+    // Go Live Together is a real broadcast: the host invites friends on camera once inside.
+    if (kind === "broadcast") {
+      if (!user) {
+        toast.error("Sign in to go live");
+        navigate("/auth");
+        return;
+      }
+      const { data, error } = await supabase
+        .from("live_rooms")
+        .insert({ host_id: user.id, kind: "broadcast", title: title.trim().slice(0, 80) || "Live Together" })
+        .select("id")
+        .single();
+      if (error || !data) {
+        toast.error("Couldn't start the broadcast. Please try again.");
         return;
       }
       handleClose(false);
@@ -226,7 +249,9 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder={kind === "auction" ? "Stream title (optional)" : "Stream title"}
+                placeholder={kind === "auction" || kind === "broadcast" ? "Stream title (optional)" : "Stream title"}
+                aria-label="Stream title"
+                maxLength={80}
                 className="w-full neo-card-inset rounded-lg px-3 py-2.5 bg-transparent outline-none text-sm"
               />
             )}
@@ -299,7 +324,13 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
                 </p>
               </div>
             )}
-            {kind !== "auction" && (
+            {kind === "broadcast" && (
+              <p className="text-xs text-muted-foreground px-1" data-testid="live-together-intro">
+                You go live first, then invite up to {MAX_LIVE_TOGETHER_GUESTS} friends to join you on camera. All four cameras
+                show in one shared view, and up to {MAX_LIVE_TOGETHER_VIEWERS} other members can watch.
+              </p>
+            )}
+            {kind !== "auction" && kind !== "broadcast" && (
               <>
                 <div>
                   <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mb-1">Duration (min)</p>

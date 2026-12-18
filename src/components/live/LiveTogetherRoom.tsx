@@ -1,0 +1,472 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ChevronLeft, Share2, Send, Users, Eye, Mic, MicOff, Video, VideoOff, X, UserPlus, Loader2, Heart, Flag, PhoneOff,
+  Volume2, VolumeX, Search,
+} from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import LiveBadge from "@/components/live/LiveBadge";
+import FloatingHearts from "@/components/live/FloatingHearts";
+import { Avatar, Tile } from "@/components/live/HangOutRoom";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { HangoutMember, useHangoutCall, useHangoutChat, useHangoutRoom } from "@/hooks/useHangout";
+import { isInCall } from "@/lib/hangout";
+import {
+  LIVE_TOGETHER_KIND, LIVE_TOGETHER_NAME, MAX_LIVE_TOGETHER_GUESTS, cameraOrder, inviteState, liveTogetherError, openSeats,
+  pendingInvites, watchingCount,
+} from "@/lib/liveTogether";
+import { toast } from "sonner";
+
+type WatchState = "idle" | "watching" | "refused";
+
+/** The host's friends: people they follow and people who follow them. */
+const useFriends = (userId: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: ["live-together-friends", userId],
+    enabled: !!userId && enabled,
+    queryFn: async () => {
+      const [following, followers] = await Promise.all([
+        supabase.rpc("profile_follow_list", { _user_id: userId!, _type: "following" }),
+        supabase.rpc("profile_follow_list", { _user_id: userId!, _type: "followers" }),
+      ]);
+      if (following.error || followers.error) throw new Error("load failed");
+      const seen = new Map<string, HangoutMember>();
+      [...(following.data ?? []), ...(followers.data ?? [])].forEach((m: any) => { if (m.id !== userId) seen.set(m.id, m); });
+      return [...seen.values()].sort((a, b) => a.username.localeCompare(b.username));
+    },
+  });
+
+const LiveTogetherRoom = ({ roomId }: { roomId: string }) => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [audience, setAudience] = useState(0);
+  const {
+    room, guests, members, loading, role, live, loadMembers, refresh, removeGuest, leave, endRoom, invite, cancelInvite, respondInvite,
+  } = useHangoutRoom(roomId, audience);
+  const onCamera = isInCall(role) && live;
+  const isHost = role === "host";
+  const isBroadcast = room?.kind === LIVE_TOGETHER_KIND;
+  // Once it ends, the room can no longer be read by people who were watching.
+  const sawBroadcast = useRef(false);
+  if (isBroadcast) sawBroadcast.current = true;
+
+  const cameras = room ? cameraOrder(room.host_id, guests) : [];
+  const invited = pendingInvites(guests);
+  const peerIds = cameras.filter((id) => id !== user?.id);
+
+  // Anyone not on camera joins the audience; the backend keeps the list and its limit.
+  const [watch, setWatch] = useState<WatchState>("idle");
+  const [watchNote, setWatchNote] = useState<string | null>(null);
+  const [watchTry, setWatchTry] = useState(0);
+  const canWatch = !!user && live && isBroadcast && !onCamera && role !== "removed";
+  useEffect(() => {
+    if (!canWatch) { setWatch("idle"); setWatchNote(null); return; }
+    let stopped = false;
+    const beat = async () => {
+      const { data, error } = await supabase.rpc("watch_broadcast", { _room: roomId });
+      if (stopped) return;
+      if (error) {
+        setWatch("refused");
+        setWatchNote(liveTogetherError(error.message));
+        // An ended broadcast is no longer readable, so the room itself is checked again.
+        if (error.message.includes("not live")) refresh();
+      }
+      else if (data === "watching") { setWatch("watching"); setWatchNote(null); }
+    };
+    beat();
+    const t = setInterval(beat, 30_000);
+    return () => { stopped = true; clearInterval(t); };
+  }, [canWatch, roomId, watchTry, refresh]);
+  const watching = canWatch && watch === "watching";
+
+  const call = useHangoutCall(roomId, user?.id ?? null, peerIds, onCamera || watching, {
+    watchOnly: !onCamera,
+    allowViewers: onCamera,
+  });
+  useEffect(() => { setAudience(isHost ? call.viewerCount : 0); }, [isHost, call.viewerCount]);
+
+  // Losing the host's camera usually means the broadcast ended: ask straight away rather than at the next check-in.
+  const hostConnected = !!room && !!call.connected[room.host_id];
+  const hadHost = useRef(false);
+  useEffect(() => {
+    if (hostConnected) { hadHost.current = true; return; }
+    if (hadHost.current && watching) { hadHost.current = false; setWatchTry((n) => n + 1); }
+  }, [hostConnected, watching]);
+
+  const { lines, sendLine } = useHangoutChat(roomId, !!user && !!room, loadMembers);
+  useEffect(() => { if (invited.length) loadMembers(invited); }, [invited.join(","), loadMembers]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [chatText, setChatText] = useState("");
+  const [heartTrigger, setHeartTrigger] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [soundOn, setSoundOn] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [friendSearch, setFriendSearch] = useState("");
+  const friends = useFriends(user?.id, inviteOpen && isHost);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [lines.length]);
+
+  // Closing the tab ends the broadcast for the host and frees a guest's or watcher's place.
+  const exitRef = useRef<() => void>(() => {});
+  exitRef.current = () => {
+    if (!live) return;
+    if (role === "host") endRoom().catch(() => {});
+    else if (role === "guest") leave().catch(() => {});
+    else if (watching) supabase.rpc("stop_watching_broadcast", { _room: roomId }).then(() => {});
+  };
+  useEffect(() => {
+    const onHide = () => exitRef.current();
+    window.addEventListener("pagehide", onHide);
+    return () => window.removeEventListener("pagehide", onHide);
+  }, []);
+
+  const run = async (fn: () => Promise<void>, ok?: string) => {
+    setBusy(true);
+    try { await fn(); if (ok) toast.success(ok); }
+    catch (e: any) { toast.error(liveTogetherError(e?.message)); }
+    finally { setBusy(false); }
+  };
+
+  const goBack = () => { exitRef.current(); navigate("/live"); };
+
+  const onShare = async () => {
+    const url = `${window.location.origin}/live/${roomId}`;
+    try {
+      if (navigator.share) await navigator.share({ title: room?.title ?? LIVE_TOGETHER_NAME, url });
+      else { await navigator.clipboard.writeText(url); toast.success("Link copied"); }
+    } catch { /* share cancelled */ }
+  };
+
+  const report = async (memberId: string) => {
+    if (!user) return;
+    const { error } = await supabase.from("reports").insert({
+      reporter_id: user.id, target_type: "user", target_id: memberId,
+      reason: "live_hangout", details: `Reported during Go Live Together ${roomId}`,
+    });
+    if (error) toast.error("Couldn't send the report"); else toast.success("Reported — our team will review it");
+  };
+
+  const submitChat = async () => {
+    const text = chatText.trim();
+    if (!text) return;
+    if (!user) { toast.error("Sign in to chat"); return; }
+    setChatText("");
+    try { await sendLine(text); } catch { toast.error("Message not sent"); setChatText(text); }
+  };
+
+  const shownFriends = useMemo(() => {
+    const q = friendSearch.trim().toLowerCase();
+    const all = friends.data ?? [];
+    return q ? all.filter((f) => f.username.toLowerCase().includes(q) || (f.display_name ?? "").toLowerCase().includes(q)) : all;
+  }, [friends.data, friendSearch]);
+
+  if (loading) {
+    return (
+      <div className="fixed inset-0 bg-black flex items-center justify-center z-50" role="status" aria-label="Loading the broadcast">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!room || !isBroadcast || !live) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 p-6">
+        <p className="text-muted-foreground" data-testid="together-ended">
+          {(room && isBroadcast) || sawBroadcast.current ? "This broadcast has ended." : "This live stream isn't available."}
+        </p>
+        <button onClick={() => navigate("/live")} className="action-button action-button-primary">Back to Live</button>
+      </div>
+    );
+  }
+
+  const streamFor = (id: string) => (id === user?.id ? call.localStream : call.remoteStreams[id]);
+  const stateFor = (id: string) =>
+    id === user?.id ? { muted: call.muted, camOff: call.camOff } : call.peerStates[id] ?? { muted: false, camOff: false };
+  const connectedView = onCamera || watching;
+  const seats = openSeats(guests);
+  // Four places in one shared view: cameras first, then invitations still waiting, then open seats.
+  const places: ({ kind: "camera" | "invited"; id: string } | { kind: "open" })[] = [
+    ...cameras.map((id) => ({ kind: "camera" as const, id })),
+    ...(isHost ? invited.map((id) => ({ kind: "invited" as const, id })) : []),
+  ];
+  while (places.length < MAX_LIVE_TOGETHER_GUESTS + 1) places.push({ kind: "open" });
+  const audienceCount = watchingCount(room.viewer_count, cameras.length);
+  const hostName = members[room.host_id]?.username ?? "the host";
+
+  return (
+    <div className="fixed inset-0 bg-black flex justify-center z-50 h-[100dvh] w-screen overflow-hidden">
+      <div className="relative w-full h-full max-w-md mx-auto flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+        <div className="relative z-20 p-3 flex items-center justify-between">
+          <button onClick={goBack} className="neo-button-icon p-2 bg-background/40 backdrop-blur-sm" aria-label="Back">
+            <ChevronLeft className="w-5 h-5 text-white" />
+          </button>
+          <div className="flex items-center gap-2">
+            <LiveBadge />
+            <span className="px-2 py-0.5 rounded-md bg-black/50 text-white text-[11px] font-semibold flex items-center gap-1" data-testid="together-cameras">
+              <Users className="w-3 h-3" aria-hidden /> {cameras.length}<span className="sr-only"> on camera</span>
+            </span>
+            <span className="px-2 py-0.5 rounded-md bg-black/50 text-white text-[11px] font-semibold flex items-center gap-1" data-testid="together-audience">
+              <Eye className="w-3 h-3" aria-hidden /> {audienceCount}<span className="sr-only"> watching</span>
+            </span>
+          </div>
+          <button onClick={onShare} className="neo-button-icon p-2 bg-background/40 backdrop-blur-sm" aria-label="Share">
+            <Share2 className="w-5 h-5 text-white" />
+          </button>
+        </div>
+
+        <div className="px-3 pb-2">
+          <p className="text-[10px] uppercase tracking-wider font-bold text-primary">{LIVE_TOGETHER_NAME}</p>
+          <h1 className="text-sm text-white font-semibold line-clamp-1">{room.title}</h1>
+        </div>
+
+        {/* One shared view: four cameras */}
+        <div className="relative flex-1 min-h-0 mx-3 grid grid-cols-2 grid-rows-2 gap-2" role="group" aria-label="Cameras">
+          <FloatingHearts trigger={heartTrigger} />
+          {places.map((place, i) => {
+            if (place.kind === "camera") {
+              const id = place.id;
+              const name = members[id]?.username ?? "member";
+              return (
+                <Tile
+                  key={id}
+                  member={members[id]}
+                  stream={streamFor(id)}
+                  isMe={id === user?.id}
+                  inCall={connectedView}
+                  muted={stateFor(id).muted}
+                  camOff={stateFor(id).camOff}
+                  connected={call.connected[id]}
+                  label={id === room.host_id ? "Host" : undefined}
+                  avatarSize="w-14 h-14"
+                  silent={!onCamera && !soundOn}
+                >
+                  <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                    {user && id !== user.id && (
+                      <button onClick={() => report(id)} className="neo-button-icon p-2 bg-background/40 backdrop-blur-sm" aria-label={`Report ${name}`}>
+                        <Flag className="w-3 h-3 text-white" />
+                      </button>
+                    )}
+                    {isHost && id !== room.host_id && (
+                      <button
+                        onClick={() => run(() => removeGuest(id), "Removed from the broadcast")}
+                        className="neo-button-icon p-2 bg-background/40 backdrop-blur-sm"
+                        aria-label={`Remove ${name}`}
+                      >
+                        <X className="w-3 h-3 text-white" />
+                      </button>
+                    )}
+                  </div>
+                </Tile>
+              );
+            }
+            if (place.kind === "invited") {
+              const name = members[place.id]?.username ?? "member";
+              return (
+                <div key={place.id} className="relative rounded-2xl overflow-hidden ring-1 ring-white/10 bg-zinc-900 flex flex-col items-center justify-center gap-2 text-white/80" data-testid={`together-invited-${name}`}>
+                  <Avatar member={members[place.id]} size="w-12 h-12" />
+                  <span className="text-[11px] font-semibold truncate max-w-[90%]">@{name}</span>
+                  <span className="text-[10px] text-white/60 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" aria-hidden /> Invited</span>
+                  <button disabled={busy} onClick={() => run(() => cancelInvite(place.id))} className="action-button px-3 py-1 text-[11px]" aria-label={`Cancel the invitation to ${name}`}>
+                    Cancel
+                  </button>
+                </div>
+              );
+            }
+            return isHost ? (
+              <button
+                key={`open-${i}`}
+                onClick={() => setInviteOpen(true)}
+                className="relative rounded-2xl overflow-hidden ring-1 ring-white/10 bg-black/60 flex flex-col items-center justify-center gap-2 text-white/80"
+                aria-label="Invite a friend on camera"
+              >
+                <span className="neo-button-icon p-3"><UserPlus className="w-5 h-5 text-primary" /></span>
+                <span className="text-[11px] font-semibold">Invite a friend</span>
+              </button>
+            ) : (
+              <div key={`open-${i}`} className="relative rounded-2xl overflow-hidden ring-1 ring-white/10 bg-black/60 flex flex-col items-center justify-center gap-2 text-white/60">
+                <UserPlus className="w-5 h-5" aria-hidden />
+                <span className="text-[10px] uppercase tracking-wide font-semibold">Open seat</span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* An invitation waiting for this member */}
+        <div aria-live="polite">
+          {role === "invited" && (
+            <div className="mx-3 mt-2 neo-card rounded-xl px-3 py-2 flex items-center gap-2" data-testid="together-invitation">
+              <p className="text-xs flex-1 min-w-0">
+                <span className="font-semibold">@{hostName}</span> invited you on camera
+              </p>
+              <button disabled={busy} onClick={() => run(() => respondInvite(true))} className="action-button action-button-primary px-3 py-1.5 text-xs">
+                Join on camera
+              </button>
+              <button disabled={busy} onClick={() => run(() => respondInvite(false))} className="action-button px-3 py-1.5 text-xs">
+                Not now
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Chat */}
+        <div ref={scrollRef} className="relative z-10 mx-3 mt-2 max-h-16 overflow-y-auto space-y-1" role="log" aria-label="Chat">
+          {lines.slice(-6).map((l) => (
+            <p key={l.id} className={`text-[11px] leading-tight ${l.kind === "chat" ? "text-white/90" : "text-white/60 italic"}`} data-testid={`together-chat-${l.kind}`}>
+              <span className="font-semibold mr-1">@{members[l.user_id]?.username ?? "member"}</span>
+              {l.kind === "chat" ? l.body : l.kind === "join" ? "joined on camera" : "left the cameras"}
+            </p>
+          ))}
+        </div>
+
+        {call.mediaError && onCamera && (
+          <p className="mx-3 mt-1 text-[11px] text-red-400" role="alert" data-testid="together-media-error">{call.mediaError}</p>
+        )}
+
+        {/* Camera or audience controls */}
+        <div className="relative z-20 px-3 pt-2">
+          {onCamera ? (
+            <div className="flex items-center justify-center gap-3">
+              <button onClick={call.toggleMute} className="neo-button-icon p-2.5 rounded-full" aria-label={call.muted ? "Unmute microphone" : "Mute microphone"}>
+                {call.muted ? <MicOff className="w-4 h-4 text-red-400" /> : <Mic className="w-4 h-4 text-white" />}
+              </button>
+              <button onClick={call.toggleCamera} className="neo-button-icon p-2.5 rounded-full" aria-label={call.camOff ? "Turn camera on" : "Turn camera off"}>
+                {call.camOff ? <VideoOff className="w-4 h-4 text-red-400" /> : <Video className="w-4 h-4 text-white" />}
+              </button>
+              {isHost && seats > 0 && (
+                <button onClick={() => setInviteOpen(true)} className="action-button action-button-primary px-3 py-2 text-xs flex items-center gap-1.5">
+                  <UserPlus className="w-4 h-4" aria-hidden /> Invite friends
+                </button>
+              )}
+              <button
+                disabled={busy}
+                onClick={() => run(async () => { await (isHost ? endRoom() : leave()); navigate("/live"); })}
+                className="action-button px-4 py-2 text-xs flex items-center gap-1.5 text-red-400"
+              >
+                <PhoneOff className="w-4 h-4" aria-hidden /> {isHost ? "End broadcast" : "Leave"}
+              </button>
+            </div>
+          ) : !user ? (
+            <button onClick={() => navigate("/auth")} className="action-button action-button-primary w-full py-2 text-sm">Sign in to watch</button>
+          ) : role === "removed" ? (
+            <p className="text-xs text-white/70 text-center py-2">The host removed you from this broadcast.</p>
+          ) : watch === "refused" ? (
+            <div className="flex items-center justify-between gap-2" role="status">
+              <span className="text-xs text-white/80" data-testid="together-refused">{watchNote}</span>
+              <button onClick={() => { setWatch("idle"); setWatchTry((n) => n + 1); }} className="action-button px-3 py-1.5 text-xs">Try again</button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-white/80 flex items-center gap-2" role="status" data-testid="together-watching">
+                {watching ? <><Eye className="w-4 h-4 text-primary" aria-hidden /> You're watching</> : <><Loader2 className="w-4 h-4 animate-spin text-primary" aria-hidden /> Joining the audience…</>}
+              </span>
+              <button
+                onClick={() => setSoundOn((on) => !on)}
+                aria-pressed={soundOn}
+                className="action-button px-3 py-1.5 text-xs flex items-center gap-1.5"
+              >
+                {soundOn ? <Volume2 className="w-4 h-4" aria-hidden /> : <VolumeX className="w-4 h-4" aria-hidden />}
+                {soundOn ? "Sound on" : "Turn sound on"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Chat input */}
+        <div className="relative z-20 px-3 pb-3 pt-2 flex items-center gap-2">
+          <input
+            value={chatText}
+            onChange={(e) => setChatText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") submitChat(); }}
+            placeholder="Say something…"
+            aria-label="Chat message"
+            maxLength={300}
+            className="flex-1 min-w-0 neo-card-inset rounded-full px-4 py-2 bg-transparent outline-none text-sm text-white placeholder:text-white/50"
+          />
+          <button onClick={submitChat} className="neo-button-icon p-2.5 rounded-full" aria-label="Send message">
+            <Send className="w-4 h-4 text-primary" />
+          </button>
+          <button onClick={() => setHeartTrigger((n) => n + 1)} className="neo-button-icon p-2.5 rounded-full" aria-label="Send a heart">
+            <Heart className="w-4 h-4 text-red-400 fill-red-400" />
+          </button>
+        </div>
+      </div>
+
+      {/* Host: invite friends on camera */}
+      <Dialog open={inviteOpen && isHost} onOpenChange={setInviteOpen}>
+        <DialogContent className="neo-card border-0 max-w-md w-[95vw] rounded-3xl p-4">
+          <DialogHeader>
+            <DialogTitle>Invite friends on camera</DialogTitle>
+            <DialogDescription>
+              {seats > 0
+                ? `${seats} of ${MAX_LIVE_TOGETHER_GUESTS} seats open. Each friend accepts before their camera joins.`
+                : "All three seats are taken or waiting for an answer."}
+            </DialogDescription>
+          </DialogHeader>
+          <label className="neo-card-inset rounded-full px-3 py-2 flex items-center gap-2">
+            <Search className="w-4 h-4 text-muted-foreground" aria-hidden />
+            <input
+              value={friendSearch}
+              onChange={(e) => setFriendSearch(e.target.value)}
+              placeholder="Search your friends"
+              aria-label="Search your friends"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              className="flex-1 min-w-0 bg-transparent outline-none text-sm"
+            />
+          </label>
+          <div className="max-h-72 overflow-y-auto space-y-1" data-testid="together-friends">
+            {friends.isLoading ? (
+              <p className="text-xs text-muted-foreground py-4 text-center" role="status">Loading your friends…</p>
+            ) : friends.isError ? (
+              <div className="py-4 text-center space-y-2" role="alert">
+                <p className="text-xs text-muted-foreground">Your friends couldn't be loaded.</p>
+                <button onClick={() => friends.refetch()} className="action-button px-3 py-1.5 text-xs">Try again</button>
+              </div>
+            ) : shownFriends.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-4 text-center">
+                {friends.data?.length ? "No friend matches that search." : "You can invite people you follow or who follow you. Follow someone to invite them."}
+              </p>
+            ) : (
+              shownFriends.map((f) => {
+                const state = inviteState(f.id, guests);
+                return (
+                  <div key={f.id} className="flex items-center gap-3 py-1.5">
+                    <Avatar member={f} size="w-9 h-9" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold truncate">@{f.username}</p>
+                      {f.display_name && <p className="text-[11px] text-muted-foreground truncate">{f.display_name}</p>}
+                    </div>
+                    {state === "on_camera" ? (
+                      <span className="text-xs text-muted-foreground">On camera</span>
+                    ) : state === "invited" ? (
+                      <button disabled={busy} onClick={() => run(() => cancelInvite(f.id))} className="action-button px-3 py-1.5 text-xs" aria-label={`Cancel the invitation to ${f.username}`}>
+                        Invited · Cancel
+                      </button>
+                    ) : (
+                      <button
+                        disabled={busy || state === "full"}
+                        onClick={() => run(() => invite(f.id), `Invitation sent to @${f.username}`)}
+                        className="action-button action-button-primary px-3 py-1.5 text-xs disabled:opacity-50"
+                        aria-label={`Invite ${f.username}`}
+                      >
+                        Invite
+                      </button>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default LiveTogetherRoom;

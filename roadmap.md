@@ -50,3 +50,5 @@
 - [ ] Only a person can do: try the app with a real screen reader (VoiceOver or TalkBack) and on a real phone on mobile data.
 - [x] Auction opening (18 Dec 2026): a scheduled auction is marked open within a minute of its start time and the seller is notified; checked in the database with temporary rows that were undone. The View to Bid now switch on cards was not watched on screen.
 - [x] Sellers are notified when a payout is sent. Not exercised: no payout can be sent until the owner claims Stripe and switches on seller payouts.
+- [x] Go Live Together (18 Dec 2026): one host goes live, invites up to three friends (people they follow or who follow them) on camera, and all four cameras show in one shared view; up to 8 other members watch. Started from Live → camera button or + → Go Live. Checked with three test members (host, invited friend, someone watching) and in the database; test rooms removed. Not tried: four cameras at once, more than one person watching, real phones on mobile data.
+- [x] Activity screen showed no notifications at all (its list request was refused); fixed while building invitations.

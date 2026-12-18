@@ -1,3 +1,4 @@
+import { LIVE_INVITE_TEXT, liveInvitePath } from "@/lib/liveTogether";
 import { systemNotificationText } from "@/lib/marketNotifications";
 import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
@@ -7,12 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useWallet } from "@/hooks/useWallet";
 import { formatRelative } from "@/lib/time";
-import { Heart, HeartCrack, MessageCircle, UserPlus, Bell, Gavel, Trophy, Tag, Sparkles, Clock, CheckCheck, AtSign, Gift, PartyPopper } from "lucide-react";
+import { Heart, HeartCrack, MessageCircle, UserPlus, Bell, Gavel, Trophy, Tag, Sparkles, Clock, CheckCheck, AtSign, Gift, PartyPopper, Radio } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
 import ActivityPinnedDrops from "@/components/wallet/ActivityPinnedDrops";
 import { useNavigate } from "react-router-dom";
 
-type NType = "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "drop" | "packet";
+type NType = "live_invite" | "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "drop" | "packet";
 
 
 interface Notif {
@@ -34,6 +35,7 @@ const typeIcon: Record<NType, any> = {
   comment: MessageCircle,
   follow: UserPlus,
   mention: AtSign,
+  live_invite: Radio,
   outbid: Gavel,
   auction_won: Trophy,
   item_sold: Tag,
@@ -51,6 +53,7 @@ const actionText: Record<NType, string> = {
   comment: "commented on your photo",
   follow: "started following you",
   mention: "mentioned you in a story",
+  live_invite: LIVE_INVITE_TEXT,
   outbid: "outbid you",
   auction_won: "— you won the auction!",
   item_sold: "bought your item",
@@ -90,7 +93,7 @@ const TIMES: { id: TimeRange; label: string }[] = [
   { id: "month", label: "This month" },
 ];
 
-const SOCIAL_TYPES: NType[] = ["like", "dislike", "comment", "follow", "mention"];
+const SOCIAL_TYPES: NType[] = ["like", "dislike", "comment", "follow", "mention", "live_invite"];
 const MARKET_TYPES: NType[] = ["outbid", "auction_won", "item_sold", "auction_ending", "auction_opened", "payout_sent", "new_listing"];
 
 const Activity = () => {
@@ -229,6 +232,10 @@ const Activity = () => {
     if (n.listing_id && n.listing?.seller_id) {
       const { data: p } = await supabase.from("profiles").select("username").eq("id", n.listing.seller_id).maybeSingle();
       if (p?.username) navigate(`/profile/${p.username}?tab=shop`);
+      return;
+    }
+    if (n.type === "live_invite" && liveInvitePath(n.metadata)) {
+      navigate(liveInvitePath(n.metadata)!);
       return;
     }
     if ((n.type === "follow" || n.type === "mention") && n.actor?.username) {

@@ -11,7 +11,7 @@ import { HangoutMember, useHangoutCall, useHangoutChat, useHangoutRoom } from "@
 import { MAX_HANGOUT_GUESTS, isInCall } from "@/lib/hangout";
 import { toast } from "sonner";
 
-const StreamVideo = ({ stream, muted }: { stream: MediaStream; muted?: boolean }) => {
+export const StreamVideo = ({ stream, muted }: { stream: MediaStream; muted?: boolean }) => {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream;
@@ -19,7 +19,7 @@ const StreamVideo = ({ stream, muted }: { stream: MediaStream; muted?: boolean }
   return <video ref={ref} autoPlay playsInline muted={muted} className="absolute inset-0 w-full h-full object-cover" />;
 };
 
-const Avatar = ({ member, size }: { member?: HangoutMember; size: string }) =>
+export const Avatar = ({ member, size }: { member?: HangoutMember; size: string }) =>
   member?.avatar_url ? (
     <img src={member.avatar_url} alt="" className={`${size} rounded-full object-cover ring-2 ring-white/30`} />
   ) : (
@@ -38,14 +38,16 @@ interface TileProps {
   connected?: boolean;
   label?: string;
   avatarSize: string;
+  /** Play this camera without sound (someone watching who has not turned sound on). */
+  silent?: boolean;
   children?: React.ReactNode;
 }
 
-const Tile = ({ member, stream, isMe, inCall, muted, camOff, connected, label, avatarSize, children }: TileProps) => {
+export const Tile = ({ member, stream, isMe, inCall, muted, camOff, connected, label, avatarSize, silent, children }: TileProps) => {
   const showVideo = !!stream && !camOff;
   return (
     <div className="relative w-full h-full rounded-2xl overflow-hidden ring-1 ring-white/10 bg-zinc-900" data-testid={`hangout-tile-${member?.username ?? "unknown"}`}>
-      {stream && <div className={showVideo ? "" : "hidden"}><StreamVideo stream={stream} muted={isMe} /></div>}
+      {stream && <div className={showVideo ? "" : "hidden"}><StreamVideo stream={stream} muted={isMe || silent} /></div>}
       {!showVideo && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-zinc-900 to-zinc-700">
           <Avatar member={member} size={avatarSize} />
