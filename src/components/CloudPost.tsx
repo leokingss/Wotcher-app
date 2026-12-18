@@ -7,6 +7,7 @@ import TipButton from "./wallet/TipButton";
 import CloudCommentSection from "./CloudCommentSection";
 import PostContextMenu from "./PostContextMenu";
 import ListingBar from "./ListingBar";
+import { TextPostSlides } from "./text/TextSlideCard";
 import { LocationLabel } from "./LocationLabel";
 import { CIRCLE_THEMES } from "@/lib/circleTheme";
 import { FeedPost, togglePostReaction } from "@/hooks/usePosts";
@@ -94,6 +95,7 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
   const formatLikes = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n));
   const username = post.profile?.username ?? "user";
   const avatar = post.profile?.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${username}`;
+  const isTextPost = post.media_type === "text" && post.text_slides.length > 0;
 
   return (
     <PostContextMenu label={`@${username}'s post`}>
@@ -139,7 +141,11 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
           className="relative aspect-[4/5] bg-muted cursor-pointer mx-4 rounded-2xl overflow-hidden neo-card-inset"
           onDoubleClick={handleDoubleTap}
         >
-          <img src={post.image_url} alt={post.caption ? `Photo: ${post.caption}` : `Photo by ${username}`} className="w-full h-full object-cover" />
+          {isTextPost ? (
+            <TextPostSlides slides={post.text_slides} />
+          ) : (
+            <img src={post.image_url ?? ""} alt={post.caption ? `Photo: ${post.caption}` : `Photo by ${username}`} className="w-full h-full object-cover" />
+          )}
           {showHeart && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <Heart className="w-24 h-24 text-primary fill-primary double-tap-heart drop-shadow-lg" />

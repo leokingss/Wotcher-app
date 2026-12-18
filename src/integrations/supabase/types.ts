@@ -2228,10 +2228,12 @@ export type Database = {
           created_at: string
           extra_images: string[]
           id: string
-          image_url: string
+          image_url: string | null
           location: string | null
           location_id: string | null
           media_type: string
+          text_content: string | null
+          text_slides: string[]
           user_id: string
         }
         ComputedFields: never
@@ -2241,10 +2243,12 @@ export type Database = {
           created_at?: string
           extra_images?: string[]
           id?: string
-          image_url: string
+          image_url?: string | null
           location?: string | null
           location_id?: string | null
           media_type?: string
+          text_content?: string | null
+          text_slides?: string[]
           user_id: string
         }
         Update: {
@@ -2253,10 +2257,12 @@ export type Database = {
           created_at?: string
           extra_images?: string[]
           id?: string
-          image_url?: string
+          image_url?: string | null
           location?: string | null
           location_id?: string | null
           media_type?: string
+          text_content?: string | null
+          text_slides?: string[]
           user_id?: string
         }
         Relationships: [

@@ -14,7 +14,8 @@ type ArchiveTab = "posts" | "stories";
 
 interface ArchivedPost {
   id: string;
-  image_url: string;
+  image_url: string | null;
+  text_slides: string[];
   caption: string | null;
   media_type: string;
   created_at: string;
@@ -67,7 +68,7 @@ const ArchiveView = () => {
       const [{ data: postRows }, { data: reactions }] = await Promise.all([
         signedQuery(supabase
           .from("posts")
-          .select("id, image_url, caption, media_type, created_at")
+          .select("id, image_url, text_slides, caption, media_type, created_at")
           .in("id", ids)
           .eq("user_id", user.id)),
         supabase.from("post_reactions").select("post_id, reaction").in("post_id", ids),
@@ -139,7 +140,13 @@ const ArchiveView = () => {
                   to={`/post/${p.id}`}
                   className="relative aspect-square rounded-lg overflow-hidden neo-card-inset group"
                 >
-                  <img src={p.image_url} alt={p.caption ?? "Archived post"} className="w-full h-full object-cover opacity-90" loading="lazy" />
+                  {p.text_slides?.length ? (
+                    <p className="w-full h-full p-2 text-[10px] leading-tight text-foreground whitespace-pre-wrap line-clamp-6 overflow-hidden">
+                      {p.text_slides[0]}
+                    </p>
+                  ) : (
+                    <img src={p.image_url ?? ""} alt={p.caption ?? "Archived post"} className="w-full h-full object-cover opacity-90" loading="lazy" />
+                  )}
                   <button
                     onClick={(e) => handleRestore(e, p.id)}
                     className="absolute top-1 right-1 neo-button-icon w-7 h-7 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"

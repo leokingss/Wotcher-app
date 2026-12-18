@@ -10,7 +10,8 @@ type SortKey = "newest" | "oldest" | "liked";
 
 interface SavedPost {
   id: string;
-  image_url: string;
+  image_url: string | null;
+  text_slides: string[];
   caption: string | null;
   media_type: string;
   created_at: string;
@@ -65,7 +66,7 @@ const SavedPostsView = () => {
       });
       const ids = [...latestAdded.keys()];
       const [{ data: postRows }, { data: reactions }] = await Promise.all([
-        signedQuery(supabase.from("posts").select("id, image_url, caption, media_type, created_at").in("id", ids)),
+        signedQuery(supabase.from("posts").select("id, image_url, text_slides, caption, media_type, created_at").in("id", ids)),
         supabase.from("post_reactions").select("post_id, reaction").in("post_id", ids),
       ]);
       const likeCounts: Record<string, number> = {};
@@ -109,7 +110,13 @@ const SavedPostsView = () => {
               to={`/post/${p.id}`}
               className="relative aspect-square rounded-lg overflow-hidden neo-card-inset group"
             >
-              <img src={p.image_url} alt={p.caption ?? "Saved post"} className="w-full h-full object-cover" loading="lazy" />
+              {p.text_slides?.length ? (
+                <p className="w-full h-full p-2 text-[10px] leading-tight text-foreground whitespace-pre-wrap line-clamp-6 overflow-hidden">
+                  {p.text_slides[0]}
+                </p>
+              ) : (
+                <img src={p.image_url ?? ""} alt={p.caption ?? "Saved post"} className="w-full h-full object-cover" loading="lazy" />
+              )}
               {p.like_count > 0 && (
                 <div className="absolute bottom-1 left-1 flex items-center gap-1 bg-background/70 backdrop-blur px-1.5 py-0.5 rounded-full">
                   <Heart className="w-3 h-3 text-primary fill-primary" />

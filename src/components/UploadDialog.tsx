@@ -1,5 +1,5 @@
 import { uploadSizeError } from "@/lib/uploadLimits";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { guessCategory, MarketCategoryId } from "@/lib/marketplace";
 import { SHOP_CATEGORIES } from "@/components/FeedFilter";
 import AudiencePicker from "@/components/stories/AudiencePicker";
@@ -36,6 +36,16 @@ interface MediaFile {
 }
 
 import { MAX_EXTRA_PHOTOS } from "@/lib/shopFeed";
+import {
+  MAX_TEXT_CHARS,
+  MAX_TEXT_SLIDES,
+  createTextMeasurer,
+  layoutText,
+  textCharLimitMessage,
+  textSlidesLimitMessage,
+  type MeasureText,
+} from "@/lib/textSlides";
+import { TextPostSlides } from "@/components/text/TextSlideCard";
 import { resolveAuctionWindow, formatAuctionTime, type AuctionLength } from "@/lib/auctionSchedule";
 type AuctionDuration = AuctionLength;
 
@@ -47,6 +57,14 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
   const [caption, setCaption] = useState("");
   const [posting, setPosting] = useState(false);
   const [audience, setAudience] = useState<FriendCircleEnum | null>(null);
+  const [mode, setMode] = useState<"photo" | "text">("photo");
+  const [text, setText] = useState("");
+  // Measured once and kept: the slide layout must not shift while typing.
+  const measurerRef = useRef<MeasureText | null>(null);
+  const layout = useMemo(
+    () => layoutText(text, measurerRef.current ??= createTextMeasurer()),
+    [text],
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraPhotoRef = useRef<HTMLInputElement>(null);
   const cameraVideoRef = useRef<HTMLInputElement>(null);
@@ -126,13 +144,36 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
 
   const auctionWindow = () => resolveAuctionWindow({ startNow, startAt, length: duration, customEnd });
 
+  const resetForm = () => {
+    setMediaFiles([]);
+    setCaption("");
+    setAudience(null);
+    setCurrentSlide(0);
+    setForSale(false);
+    setItemTitle("");
+    setPrice("");
+    setItemCategory(null);
+    setStartingBid("");
+    setCustomEnd("");
+    setStartNow(true);
+    setStartAt("");
+    setTagged([]);
+    setLocation(null);
+    setText("");
+    setMode("photo");
+  };
+
   const handlePost = async () => {
     if (!user) {
       toast.error("Please sign in");
       return;
     }
-    if (mediaFiles.length === 0) return;
-    if (forSale) {
+    if (mode === "text") {
+      if (!text.trim()) { toast.error("Write something first"); return; }
+      if (text.length > MAX_TEXT_CHARS) { toast.error(textCharLimitMessage()); return; }
+      if (layout.overflow) { toast.error(textSlidesLimitMessage(layout.slideCount)); return; }
+    } else if (mediaFiles.length === 0) return;
+    if (forSale && mode === "photo") {
       if (!payoutReady) {
         toast.error("Get verified as a seller to list items for sale");
         onOpenChange(false);
@@ -149,6 +190,27 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
     }
     setPosting(true);
     try {
+      if (mode === "text") {
+        const tagSuffix = tagged.length ? "\n" + tagged.map((t) => `@${t.handle}`).join(" ") : "";
+        const finalCaption = (caption.trim() + tagSuffix).trim() || null;
+        const { error: insErr } = await supabase.from("posts").insert({
+          user_id: user.id,
+          caption: finalCaption,
+          image_url: null,
+          text_content: text.trim(),
+          text_slides: layout.slides,
+          media_type: "text",
+          location: location?.name ?? geoLocation?.name ?? null,
+          location_id: geoLocation?.id ?? null,
+          audience_circle: audience,
+        });
+        if (insErr) throw insErr;
+        toast.success("Posted!");
+        resetForm();
+        onOpenChange(false);
+        onUploaded?.();
+        return;
+      }
       const first = mediaFiles[0];
       const ext = first.file.name.split(".").pop() || "jpg";
       const path = `${user.id}/${Date.now()}.${ext}`;
@@ -205,20 +267,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
       }
 
       toast.success(forSale ? "Posted & listed for sale!" : "Posted!");
-      setMediaFiles([]);
-      setCaption("");
-      setAudience(null);
-      setCurrentSlide(0);
-      setForSale(false);
-      setItemTitle("");
-      setPrice("");
-      setItemCategory(null);
-      setStartingBid("");
-      setCustomEnd("");
-      setStartNow(true);
-      setStartAt("");
-      setTagged([]);
-      setLocation(null);
+      resetForm();
       onOpenChange(false);
       onUploaded?.();
     } catch (err: any) {
@@ -229,13 +278,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
   };
 
   const handleClose = () => {
-    setMediaFiles([]);
-    setCaption("");
-    setAudience(null);
-    setCurrentSlide(0);
-    setForSale(false);
-    setTagged([]);
-    setLocation(null);
+    resetForm();
     onOpenChange(false);
   };
 
@@ -267,7 +310,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
             <DialogTitle className="font-semibold">Create Post</DialogTitle>
             <button
               onClick={handlePost}
-              disabled={mediaFiles.length === 0 || posting}
+              disabled={(mode === "photo" ? mediaFiles.length === 0 : layout.slides.length === 0 || layout.overflow) || posting}
               className="action-button action-button-primary py-1.5 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               {posting && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -278,8 +321,46 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
 
         <div className="p-4 space-y-4 overflow-y-auto">
 
+          {/* What kind of post */}
+          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="What to post">
+            <button type="button" onClick={() => setMode("photo")} aria-pressed={mode === "photo"}
+              className={`py-2 rounded-lg text-xs font-medium ${mode === "photo" ? "neo-card-inset text-primary" : "neo-button"}`}>
+              Photo or video
+            </button>
+            <button type="button" onClick={() => setMode("text")} aria-pressed={mode === "text"}
+              className={`py-2 rounded-lg text-xs font-medium ${mode === "text" ? "neo-card-inset text-primary" : "neo-button"}`}>
+              Text
+            </button>
+          </div>
+
+          {mode === "text" && (
+            <div className="space-y-3">
+              <div className="neo-card-inset rounded-2xl p-3">
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="Write your post..."
+                  aria-label="Text post"
+                  aria-describedby="text-post-slides"
+                  className="w-full bg-transparent resize-none outline-none text-sm min-h-[120px]"
+                  rows={5}
+                />
+              </div>
+              <p id="text-post-slides" aria-live="polite" className="text-[11px] text-muted-foreground">
+                {layout.slideCount === 0
+                  ? "Your text becomes slides as you write."
+                  : layout.overflow
+                    ? textSlidesLimitMessage(layout.slideCount)
+                    : `${layout.slideCount} ${layout.slideCount === 1 ? "slide" : "slides"} of ${MAX_TEXT_SLIDES}`}
+              </p>
+              {layout.slides.length > 0 && (
+                <TextPostSlides slides={layout.slides} className="neo-card-inset rounded-2xl overflow-hidden" />
+              )}
+            </div>
+          )}
+
           {/* Media Preview Area */}
-          {mediaFiles.length > 0 ? (
+          {mode === "photo" && (mediaFiles.length > 0 ? (
             <div className="relative neo-card-inset rounded-2xl overflow-hidden">
               <div className="aspect-square relative">
                 {mediaFiles[currentSlide]?.type === "video" ? (
@@ -421,7 +502,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                 </button>
               </div>
             </div>
-          )}
+          ))}
 
           {/* Go Live entry */}
           <button
@@ -462,6 +543,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
           />
           <LocationPicker value={geoLocation} onChange={setGeoLocation} triggerLabel="Add location" />
           {/* For Sale toggle + form */}
+          {mode === "photo" && (
           <div className="neo-card-inset rounded-xl p-3 space-y-3">
             <label className="flex items-center justify-between cursor-pointer">
               <div className="flex items-center gap-2">
@@ -606,6 +688,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
               </div>
             )}
           </div>
+          )}
 
           {/* Hidden File Inputs */}
           <input

@@ -337,6 +337,13 @@
       "when": 1797611361490,
       "tag": "0047_go_live_together_more_guests_waiting_room_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797612719926,
+      "tag": "0048_text_posts_slides",
+      "breakpoints": true
     }
   ]
 }

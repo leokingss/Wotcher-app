@@ -25,7 +25,7 @@ interface Notif {
   listing_id: string | null;
   metadata: any;
   actor: { id: string; username: string; avatar_url: string | null } | null;
-  post: { image_url: string } | null;
+  post: { image_url: string | null } | null;
   listing: { title: string; seller_id: string } | null;
 }
 

@@ -104,7 +104,7 @@ const Profile = () => {
   const { songs: myTop10Songs } = useMyTop10();
   const topSavedFeatured = useUserTopSaves(profileUserId, 2);
   const featuredSongs = artistFeatured.length > 0 ? artistFeatured : topSavedFeatured;
-  const userPosts = cloudPosts.map((p) => ({ image: p.image_url }));
+  const userPosts = cloudPosts.map((p) => ({ image: p.image_url, slides: p.text_slides ?? [] }));
   const contentLoading = postsLoading || mediaLoading;
   const contentFailed = postsFailed || mediaFailed;
   const countLabel = (n: number) => (contentFailed ? "–" : contentLoading ? "…" : n);
@@ -117,14 +117,15 @@ const Profile = () => {
     const av = profile?.avatar_url ?? "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop";
     const photos: MediaItem[] = cloudPosts.map((p) => ({
       id: `photo-${p.id}`,
-      kind: "photo",
+      kind: p.media_type === "text" ? "text" : "photo",
       username: p.profile?.username ?? uname,
       displayName: p.profile?.display_name ?? dname,
       avatar: p.profile?.avatar_url ?? av,
       location: p.location ?? undefined,
       createdAt: p.created_at,
       caption: p.caption ?? undefined,
-      image: p.image_url,
+      image: p.image_url ?? "",
+      slides: p.text_slides ?? [],
       likeCount: p.like_count,
       postId: p.id,
     }));
@@ -693,7 +694,15 @@ const Profile = () => {
                 className="neo-card p-1 rounded-xl group cursor-pointer"
               >
                 <div className="relative overflow-hidden rounded-lg">
-                  <img src={post.image} alt="" className="w-full aspect-square object-cover transition-transform duration-300 group-hover:scale-105" />
+                  {post.slides.length > 0 ? (
+                    <div className="w-full aspect-square neo-card-inset p-2 overflow-hidden">
+                      <p className="text-[10px] leading-tight text-foreground whitespace-pre-wrap line-clamp-6 overflow-hidden">
+                        {post.slides[0]}
+                      </p>
+                    </div>
+                  ) : (
+                    <img src={post.image ?? ""} alt="" className="w-full aspect-square object-cover transition-transform duration-300 group-hover:scale-105" />
+                  )}
                 </div>
               </motion.div>
             ))}

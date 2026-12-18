@@ -44,7 +44,7 @@ const ListDetail = () => {
 
       const [pRes, lRes] = await Promise.all([
         postIds.length
-          ? signedQuery(supabase.from("posts").select("id, image_url, caption").in("id", postIds))
+          ? signedQuery(supabase.from("posts").select("id, image_url, text_slides, caption").in("id", postIds))
           : Promise.resolve({ data: [] as any[] }),
         listingIds.length
           ? signedQuery(supabase.from("listings").select(LISTING_WITH_IMAGE).in("id", listingIds))
@@ -139,7 +139,13 @@ const ListDetail = () => {
               <div key={`p-${p.id}`} className="relative">
                 <div className="neo-card p-1.5 rounded-2xl overflow-hidden">
                   <div className="relative aspect-square rounded-xl overflow-hidden bg-muted">
-                    <img src={p.image_url} alt={p.caption ?? "post"} className="w-full h-full object-cover" />
+                    {p.text_slides?.length ? (
+                      <p className="w-full h-full p-2 text-[10px] leading-tight text-foreground whitespace-pre-wrap line-clamp-6 overflow-hidden">
+                        {p.text_slides[0]}
+                      </p>
+                    ) : (
+                      <img src={p.image_url ?? ""} alt={p.caption ?? "post"} className="w-full h-full object-cover" />
+                    )}
                     {p.caption && (
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2">
                         <p className="text-[11px] text-white truncate">{p.caption}</p>

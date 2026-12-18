@@ -36,7 +36,7 @@ interface Notif {
   listing_id: string | null;
   metadata: any;
   actor: { id: string; username: string; avatar_url: string | null } | null;
-  post: { image_url: string } | null;
+  post: { image_url: string | null } | null;
   listing: { title: string; seller_id: string } | null;
 }
 
@@ -78,7 +78,8 @@ const actionText: Record<NType, string> = {
 
 interface PostRow {
   id: string;
-  image_url: string;
+  image_url: string | null;
+  text_slides: string[];
   caption: string | null;
   media_type: string;
   created_at: string;
@@ -88,7 +89,7 @@ interface CommentRow {
   text: string;
   created_at: string;
   post_id: string;
-  postPreview?: { image_url: string } | null;
+  postPreview?: { image_url: string | null } | null;
 }
 interface VideoRow {
   id: string;
@@ -205,7 +206,7 @@ const ActivityView = () => {
     (async () => {
       setLoading(true);
       const [postsRes, commentsRes, commentsCount, videosRes] = await Promise.all([
-        signedQuery(supabase.from("posts").select("id, image_url, caption, media_type, created_at").eq("user_id", user.id).order("created_at", { ascending: false })),
+        signedQuery(supabase.from("posts").select("id, image_url, text_slides, caption, media_type, created_at").eq("user_id", user.id).order("created_at", { ascending: false })),
         supabase.from("comments").select("id, text, created_at, post_id").eq("user_id", user.id).order("created_at", { ascending: false }).range(0, COMMENTS_PAGE - 1),
         supabase.from("comments").select("id", { count: "exact", head: true }).eq("user_id", user.id),
         signedQuery(supabase.from("videos").select("id, title, thumbnail_url, created_at, duration_seconds").eq("artist_id", user.id).order("created_at", { ascending: false })),
@@ -547,7 +548,13 @@ const ActivityView = () => {
                 {posts.map((p) => (
                   <div key={p.id} className="relative aspect-square rounded-lg overflow-hidden neo-card-inset group">
                     <Link to={`/post/${p.id}`}>
-                      <img src={p.image_url} alt={p.caption ?? "Post"} className="w-full h-full object-cover" loading="lazy" />
+                      {p.text_slides?.length ? (
+                        <p className="w-full h-full p-2 text-[10px] leading-tight text-foreground whitespace-pre-wrap line-clamp-6 overflow-hidden">
+                          {p.text_slides[0]}
+                        </p>
+                      ) : (
+                        <img src={p.image_url ?? ""} alt={p.caption ?? "Post"} className="w-full h-full object-cover" loading="lazy" />
+                      )}
                     </Link>
                     <button
                       onClick={() => askDelete("posts", p.id, p.caption ?? "this post")}

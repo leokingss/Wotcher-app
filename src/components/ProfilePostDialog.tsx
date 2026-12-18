@@ -3,9 +3,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Heart, HeartCrack, MessageCircle, Send, Bookmark, MoreHorizontal, Play, Pause, Music as MusicIcon, Film } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import MediaComments from "./MediaComments";
+import { TextPostSlides } from "./text/TextSlideCard";
 import { usePlayer } from "@/hooks/usePlayer";
 
-export type MediaKind = "photo" | "song" | "video";
+export type MediaKind = "photo" | "song" | "video" | "text";
 
 export interface MediaItem {
   id: string;
@@ -18,6 +19,8 @@ export interface MediaItem {
   caption?: string;
   /** photo image, song cover, or video poster/thumbnail */
   image: string;
+  /** the slides of a text post */
+  slides?: string[];
   audioUrl?: string;
   videoUrl?: string;
   title?: string;
@@ -119,6 +122,14 @@ const MediaBody = ({ item, onDoubleTap }: { item: MediaItem; onDoubleTap: () => 
           </div>
         </div>
 
+      </div>
+    );
+  }
+
+  if (item.kind === "text") {
+    return (
+      <div className="relative px-4 py-3 select-none">
+        <TextPostSlides slides={item.slides ?? []} className="neo-card-inset rounded-2xl overflow-hidden" />
       </div>
     );
   }

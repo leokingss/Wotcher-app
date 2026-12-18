@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 
-export type PostMediaType = "image" | "video" | "audio";
+export type PostMediaType = "image" | "video" | "audio" | "text";
 
 export interface PostListingSummary {
   id: string;
@@ -29,8 +29,12 @@ export interface FeedPost {
   user_id: string;
   caption: string | null;
   location: string | null;
-  image_url: string;
+  image_url: string | null;
   media_type: PostMediaType;
+  /** The full text of a text post, or null for a photo, video or song. */
+  text_content: string | null;
+  /** The text post split into slides, at most 10. Empty for other posts. */
+  text_slides: string[];
   created_at: string;
   audience_circle: "private" | "family" | "friends" | "groups" | null;
   profile: {
@@ -60,7 +64,7 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
     // Popular looks back 30 days, Live/Algorithm pull recent 50
     let q = supabase
       .from("posts")
-      .select("id, user_id, caption, location, location_id, image_url, media_type, created_at, audience_circle, profile:profiles!posts_user_id_fkey(username, display_name, avatar_url), tagged_location:locations!posts_location_id_fkey(id, name, city, country)")
+      .select("id, user_id, caption, location, location_id, image_url, media_type, text_content, text_slides, created_at, audience_circle, profile:profiles!posts_user_id_fkey(username, display_name, avatar_url), tagged_location:locations!posts_location_id_fkey(id, name, city, country)")
       .order("created_at", { ascending: false });
 
     if (filterUserId) {
@@ -126,6 +130,8 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
     let result: FeedPost[] = postRows.map((p: any) => ({
       ...p,
       media_type: (p.media_type ?? "image") as PostMediaType,
+      text_content: p.text_content ?? null,
+      text_slides: Array.isArray(p.text_slides) ? p.text_slides : [],
       profile: p.profile,
       like_count: likeMap.get(p.id) ?? 0,
       dislike_count: dislikeMap.get(p.id) ?? 0,
