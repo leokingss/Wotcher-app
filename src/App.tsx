@@ -58,6 +58,7 @@ import AdminDisputes from "./pages/AdminDisputes";
 import AdminOrders from "./pages/AdminOrders";
 import InviteFriends from "./pages/InviteFriends";
 import AdminInvites from "./pages/AdminInvites";
+import Policies from "./pages/Policies";
 import { useNotificationToasts } from "@/hooks/useNotificationToasts";
 import ErrorBanner from "@/components/ErrorBanner";
 import DevPanel from "@/components/DevPanel";
@@ -112,6 +113,11 @@ const AnimatedRoutes = () => {
         <Route path="/live" element={<PageTransition><LiveIndex /></PageTransition>} />
         <Route path="/live/:id" element={<PageTransition><LiveRoom /></PageTransition>} />
         <Route path="/wallet" element={<PageTransition><ProtectedRoute><Wallet /></ProtectedRoute></PageTransition>} />
+        <Route path="/policies" element={<PageTransition><Policies /></PageTransition>} />
+        <Route path="/terms" element={<PageTransition><Policies slug="terms" /></PageTransition>} />
+        <Route path="/privacy" element={<PageTransition><Policies slug="privacy" /></PageTransition>} />
+        <Route path="/guidelines" element={<PageTransition><Policies slug="guidelines" /></PageTransition>} />
+        <Route path="/protection" element={<PageTransition><Policies slug="protection" /></PageTransition>} />
         <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
       </Routes>
       {!hideNav && <BottomNav />}

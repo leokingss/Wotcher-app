@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import MessageAboutItemButton from "@/components/MessageAboutItemButton";
 import { supabase } from "@/integrations/supabase/client";
@@ -123,7 +124,10 @@ const Orders = () => {
   return (
     <div className="min-h-screen bg-background text-foreground p-6 max-w-3xl mx-auto pb-24">
       <h1 className="text-2xl font-bold mb-1">Orders</h1>
-      <p className="text-muted-foreground mb-4">Track your purchases and manage your sales.</p>
+      <p className="text-muted-foreground mb-4">
+        Track your purchases and manage your sales.{" "}
+        <Link to="/protection" className="text-primary underline underline-offset-2">How buyer and seller protection works</Link>
+      </p>
 
       <Tabs defaultValue="purchases">
         <TabsList className="mb-4">

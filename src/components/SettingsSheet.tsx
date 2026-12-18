@@ -50,6 +50,7 @@ import { Slider } from "@/components/ui/slider";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import SavedPostsView from "@/components/SavedPostsView";
 import ArchiveView from "@/components/ArchiveView";
@@ -98,6 +99,7 @@ interface SettingsGroup {
 const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
   const { theme, toggleTheme } = useTheme();
   const { user, signOut, profile, refreshProfile } = useAuth();
+  const navigate = useNavigate();
   const [page, setPage] = useState<SettingsPage>("main");
   const [search, setSearch] = useState("");
   const [settingsFetchError, setSettingsFetchError] = useState<string | null>(null);
@@ -272,7 +274,7 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
       title: "More info and support",
       items: [
         { icon: HelpCircle, label: "Help", sublabel: "Help center, report a problem", action: () => goTo("help") },
-        { icon: FileText, label: "Terms & policies" },
+        { icon: FileText, label: "Terms & policies", sublabel: "Terms, privacy, guidelines, buyer and seller protection", action: () => { handleClose(); navigate("/policies"); } },
         { icon: Info, label: "About Watcher", action: () => goTo("about") },
       ],
     },

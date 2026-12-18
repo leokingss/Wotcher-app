@@ -354,6 +354,12 @@ const Auth = ({ join = false }: { join?: boolean }) => {
                 </label>
               )}
             </div>
+              <p className="text-xs text-muted-foreground">
+                By joining you agree to our{" "}
+                <Link to="/terms" className="text-primary underline underline-offset-2">Terms</Link>,{" "}
+                <Link to="/guidelines" className="text-primary underline underline-offset-2">Community Guidelines</Link> and{" "}
+                <Link to="/privacy" className="text-primary underline underline-offset-2">Privacy Policy</Link>.
+              </p>
               {stillNeeded.length > 0 && (
                 <p className="text-xs text-muted-foreground" data-testid="signup-still-needed">
                   Still needed: {stillNeeded.join(", ")}.
