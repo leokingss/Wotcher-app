@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { privateMessageError } from "@/lib/messageContacts";
 
 export interface InboxItem {
   conversation_id: string;
@@ -98,7 +99,7 @@ export const useInbox = () => {
 
 export const getOrCreateDM = async (otherUserId: string): Promise<string> => {
   const { data, error } = await supabase.rpc("get_or_create_dm", { _other: otherUserId });
-  if (error) throw error;
+  if (error) throw new Error(privateMessageError(error, "Could not open chat"));
   return data as string;
 };
 

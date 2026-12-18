@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { getOrCreateDM } from "@/hooks/useInbox";
 import { toast } from "sonner";
+import { privateMessageError } from "@/lib/messageContacts";
 
 interface Props {
   storyId: string;
@@ -43,7 +44,7 @@ const StoryReplyComposer = ({ storyId, ownerId, ownerUsername, preview, onFocusC
           caption: preview.caption ?? null,
         } as any,
       });
-      if (error) throw error;
+      if (error) throw new Error(privateMessageError(error, "Failed to send reply"));
       setText("");
       toast.success(`Reply sent to @${ownerUsername}`);
     } catch (e: any) {

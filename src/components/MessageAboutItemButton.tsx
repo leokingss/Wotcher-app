@@ -29,8 +29,8 @@ const MessageAboutItemButton = ({ otherUserId, listingId, label = "Message selle
     try {
       const conversationId = await getOrCreateDM(otherUserId);
       navigate(itemChatPath(conversationId, listingId));
-    } catch {
-      toast.error("The chat couldn't be opened. Please try again.");
+    } catch (error: any) {
+      toast.error(error.message ?? "The chat couldn't be opened. Please try again.");
       setBusy(false);
     }
   };

@@ -73,7 +73,7 @@ const Conversation = () => {
         const dur = elapsed;
         try {
           await sendMedia(new File([blob], "voice.webm", { type: "audio/webm" }), "voice", dur);
-        } catch (e: any) { toast.error("Voice upload failed"); }
+        } catch (e: any) { toast.error(e.message ?? "Voice upload failed"); }
         setElapsed(0);
       };
       mr.start();
@@ -104,11 +104,11 @@ const Conversation = () => {
     const type = f.type.startsWith("image/") ? "image" : f.type.startsWith("video/") ? "video" : null;
     if (!type) { toast.error("Only images and videos supported"); return; }
     if (f.size > 25 * 1024 * 1024) { toast.error("File too large (25MB max)"); return; }
-    try { await sendMedia(f, type as any); } catch { toast.error("Upload failed"); }
+    try { await sendMedia(f, type as any); } catch (error: any) { toast.error(error.message ?? "Upload failed"); }
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col pb-[calc(4.25rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-md">
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
           <button onClick={() => navigate("/messages")} className="neo-button-icon p-2"><ArrowLeft className="w-5 h-5" /></button>
@@ -222,7 +222,7 @@ const Conversation = () => {
         })}
       </main>
 
-      <div className="sticky bottom-0 bg-background/95 backdrop-blur-md border-t border-border/30">
+      <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] bg-background/95 backdrop-blur-md border-t border-border/30">
         <div className="max-w-lg mx-auto px-3 py-3">
           {recording ? (
             <div className="flex items-center gap-2 neo-card-inset p-2 rounded-xl">
@@ -256,7 +256,7 @@ const Conversation = () => {
                 className="flex-1 bg-transparent text-sm outline-none px-1"
               />
               {text.trim() ? (
-                <button onClick={handleSend} className="neo-button-icon p-2"><Send className="w-4 h-4 text-primary" /></button>
+                <button onClick={handleSend} className="neo-button-icon p-2" aria-label="Send"><Send className="w-4 h-4 text-primary" /></button>
               ) : (
                 <button onClick={startRec} className="neo-button-icon p-2" aria-label="Record"><Mic className="w-4 h-4 text-primary" /></button>
               )}

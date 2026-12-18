@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import type { ListingRef } from "@/lib/itemChat";
+import { privateMessageError } from "@/lib/messageContacts";
 
 export interface DMMessage {
   id: string;
@@ -81,7 +82,7 @@ export const useConversation = (conversationId: string | undefined) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ...(listingRef ? { listing_ref: listingRef as any } : {}),
     });
-    if (error) throw error;
+    if (error) throw new Error(privateMessageError(error));
   };
 
   const sendMedia = async (file: File, type: "voice" | "image" | "video", durationSec?: number) => {
@@ -91,12 +92,16 @@ export const useConversation = (conversationId: string | undefined) => {
     const { error: upErr } = await supabase.storage.from("dm-media").upload(path, file, { contentType: file.type, upsert: false });
     if (upErr) throw upErr;
     const { data: signed } = await supabase.storage.from("dm-media").createSignedUrl(path, 60);
-    await supabase.from("messages").insert({
+    const { error } = await supabase.from("messages").insert({
       conversation_id: conversationId, sender_id: user.id,
       media_url: signed?.signedUrl ?? null,
       media_type: type,
       duration_seconds: durationSec ?? null,
     });
+    if (error) {
+      await supabase.storage.from("dm-media").remove([path]);
+      throw new Error(privateMessageError(error));
+    }
   };
 
   return { messages, other, loading, sendText, sendMedia };

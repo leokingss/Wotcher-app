@@ -2337,6 +2337,7 @@ export type Database = {
           invite_allowance: number
           is_private: boolean
           location_id: string | null
+          message_contact_policy: string
           subscription_period_end: string | null
           subscription_status: string | null
           subscription_tier: string
@@ -2356,6 +2357,7 @@ export type Database = {
           invite_allowance?: number
           is_private?: boolean
           location_id?: string | null
+          message_contact_policy?: string
           subscription_period_end?: string | null
           subscription_status?: string | null
           subscription_tier?: string
@@ -2374,6 +2376,7 @@ export type Database = {
           invite_allowance?: number
           is_private?: boolean
           location_id?: string | null
+          message_contact_policy?: string
           subscription_period_end?: string | null
           subscription_status?: string | null
           subscription_tier?: string
@@ -3985,7 +3988,9 @@ export type Database = {
         }[]
       }
       can_bid: { Args: { _amount: number; _user_id: string }; Returns: boolean }
+      can_contact_member: { Args: { _recipient: string }; Returns: boolean }
       can_list_items: { Args: { _user_id: string }; Returns: boolean }
+      can_send_private_message: { Args: { _cid: string }; Returns: boolean }
       can_view_drop_media_object: { Args: { _name: string }; Returns: boolean }
       can_view_list: {
         Args: { _list: string; _viewer: string }

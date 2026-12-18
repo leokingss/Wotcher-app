@@ -55,6 +55,7 @@ import SavedPostsView from "@/components/SavedPostsView";
 import ArchiveView from "@/components/ArchiveView";
 import ActivityView from "@/components/ActivityView";
 import ErrorBanner from "@/components/ErrorBanner";
+import MessageContactSettings from "@/components/MessageContactSettings";
 interface SettingsSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -64,6 +65,7 @@ type SettingsPage =
   | "main"
   | "notifications"
   | "privacy"
+  | "messages"
   | "account"
   | "saved"
   | "archive"
@@ -228,6 +230,7 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
       title: "How others can interact with you",
       items: [
         { icon: Lock, label: "Privacy", sublabel: "Account privacy, story controls", action: () => goTo("privacy") },
+        { icon: MessageCircle, label: "Private messages", sublabel: "Choose who can contact you", action: () => goTo("messages") },
         { icon: MessageCircle, label: "Comments", sublabel: "Filters, blocked words, allow list", action: () => goTo("comments") },
         { icon: Grid3X3, label: "Posts", sublabel: "Tagging, mentions, sharing", action: () => goTo("posts") },
         { icon: AtSign, label: "Tags & mentions", sublabel: "Who can tag or mention you", toggle: { value: tagApproval, onChange: setTagApproval } },
@@ -331,6 +334,7 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
     {
       title: "Interactions",
       items: [
+        { icon: MessageCircle, label: "Private messages", sublabel: "Choose who can contact you", action: () => goTo("messages") },
         { icon: Activity, label: "Activity status", sublabel: "Show when you're active", toggle: { value: activityStatus, onChange: setActivityStatus } },
         { icon: Eye, label: "Read receipts", sublabel: "Show when you've read messages", toggle: { value: readReceipts, onChange: setReadReceipts } },
         { icon: AtSign, label: "Allow @mentions", toggle: { value: allowMentions, onChange: setAllowMentions } },
@@ -543,6 +547,7 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
     main: "Settings and activity",
     notifications: "Notifications",
     privacy: "Privacy",
+    messages: "Private messages",
     account: "Account center",
     saved: "Saved",
     archive: "Archive",
@@ -561,6 +566,7 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
   if (page === "main") body = renderGroups(mainGroups);
   else if (page === "notifications") body = renderGroups(notificationGroups);
   else if (page === "privacy") body = renderGroups(privacyGroups);
+  else if (page === "messages") body = <MessageContactSettings />;
   else if (page === "comments") body = renderGroups(commentsGroups);
   else if (page === "posts") body = renderGroups(postsGroups);
   else if (page === "account") body = renderGroups(accountGroups);

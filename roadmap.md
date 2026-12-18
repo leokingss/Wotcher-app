@@ -1,4 +1,5 @@
 # Current work
+- [x] Member private-message contact choices: following, followers or everyone; enforced for new and existing chats, item messages and story replies. Seven two-member browser checks and 138 automated tests passed; temporary chats removed.
 - [x] Add time-left filtering and full-catalogue navigation for active and upcoming auctions (owner request, 18 Dec 2026). Six browser checks passed with temporary fixtures; no real active auctions existed.
 - [x] Add songs from artist and personal music lists to Saved, My Top 10, or a member-created named playlist (owner chose all three on 18 Dec 2026). Real-browser checks passed for both flows; test playlists were deleted.
 - [x] Protect photo, song and video files so direct links follow post privacy.
