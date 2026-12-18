@@ -39,6 +39,14 @@ export const PRICE_RANGES: PriceRange[] = [
   { id: "500+", label: "$500+", min: 500, max: null },
 ];
 
+export const TIME_LEFT_RANGES = [
+  { id: "1h", label: "Within 1 hour", hours: 1 },
+  { id: "24h", label: "Within 24 hours", hours: 24 },
+  { id: "3d", label: "Within 3 days", hours: 72 },
+  { id: "7d", label: "Within 7 days", hours: 168 },
+] as const;
+export type MarketTimeLeft = (typeof TIME_LEFT_RANGES)[number]["id"];
+
 export type MarketType = "all" | "fixed" | "auction";
 export type MarketSort = "newest" | "price_asc" | "price_desc";
 
@@ -47,6 +55,7 @@ export interface MarketFilters {
   type: MarketType;
   min: number | null;
   max: number | null;
+  timeLeft: MarketTimeLeft | null;
   sort: MarketSort;
 }
 
@@ -61,14 +70,17 @@ export const parseMarketFilters = (params: URLSearchParams): MarketFilters => {
   const cat = params.get("cat");
   const type = params.get("type");
   const sort = params.get("sort");
+  const time = params.get("time");
   let min = amount(params.get("min"));
   let max = amount(params.get("max"));
   if (min != null && max != null && min > max) [min, max] = [max, min];
+  const timeLeft = TIME_LEFT_RANGES.some((range) => range.id === time) ? (time as MarketTimeLeft) : null;
   return {
     category: (MARKET_CATEGORY_IDS as readonly string[]).includes(cat ?? "") ? (cat as MarketCategoryId) : null,
-    type: type === "fixed" || type === "auction" ? type : "all",
+    type: timeLeft ? "auction" : type === "fixed" || type === "auction" ? type : "all",
     min,
     max,
+    timeLeft,
     sort: sort === "price_asc" || sort === "price_desc" ? sort : "newest",
   };
 };
@@ -89,4 +101,4 @@ export const itemDisplayPrice = (l: { price?: number | null; current_bid?: numbe
   l.price ?? l.current_bid ?? l.starting_bid ?? null;
 
 export const hasActiveMarketFilters = (f: MarketFilters): boolean =>
-  f.category != null || f.type !== "all" || f.min != null || f.max != null;
+  f.category != null || f.type !== "all" || f.min != null || f.max != null || f.timeLeft != null;

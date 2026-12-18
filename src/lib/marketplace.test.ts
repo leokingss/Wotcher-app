@@ -8,18 +8,27 @@ const parse = (q: string) => parseMarketFilters(new URLSearchParams(q));
 describe("marketplace filters", () => {
   it("shows everything when no filter is chosen", () => {
     const f = parse("");
-    expect(f).toEqual({ category: null, type: "all", min: null, max: null, sort: "newest" });
+    expect(f).toEqual({ category: null, type: "all", min: null, max: null, timeLeft: null, sort: "newest" });
     expect(hasActiveMarketFilters(f)).toBe(false);
   });
   it("reads a category, a price range and a kind of sale", () => {
     const f = parse("cat=watches&min=25&max=100&type=auction&sort=price_asc");
-    expect(f).toEqual({ category: "watches", type: "auction", min: 25, max: 100, sort: "price_asc" });
+    expect(f).toEqual({ category: "watches", type: "auction", min: 25, max: 100, timeLeft: null, sort: "price_asc" });
     expect(hasActiveMarketFilters(f)).toBe(true);
   });
   it("ignores values it does not know", () => {
     expect(parse("cat=cars&min=-5&max=abc&type=rent&sort=random")).toEqual(
-      { category: null, type: "all", min: null, max: null, sort: "newest" },
+      { category: null, type: "all", min: null, max: null, timeLeft: null, sort: "newest" },
     );
+  });
+  it("reads a time-left filter and shows auctions only", () => {
+    const f = parse("time=24h");
+    expect(f.timeLeft).toBe("24h");
+    expect(f.type).toBe("auction");
+    expect(hasActiveMarketFilters(f)).toBe(true);
+  });
+  it("ignores an unknown time-left filter", () => {
+    expect(parse("type=auction&time=weekend").timeLeft).toBeNull();
   });
   it("swaps a lowest price that is above the highest", () => {
     const f = parse("min=200&max=50");

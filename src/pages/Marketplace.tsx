@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Gavel, LayoutGrid, Store, Tag } from "lucide-react";
+import { ArrowLeft, Clock, Gavel, LayoutGrid, Store, Tag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { LISTING_COLUMNS } from "@/hooks/useListings";
 import { signMediaDeep } from "@/lib/mediaUrl";
 import { formatItemPrice, mayHaveMore, SHOP_PAGE_SIZE } from "@/lib/shopFeed";
 import {
   activeRangeId, hasActiveMarketFilters, MarketCategoryId, MarketFilters, MarketSort, MarketType,
-  parseMarketFilters, PRICE_RANGES,
+  parseMarketFilters, PRICE_RANGES, TIME_LEFT_RANGES,
 } from "@/lib/marketplace";
 import { SHOP_CATEGORIES } from "@/components/FeedFilter";
 import ListingDialog from "@/components/ListingDialog";
@@ -51,9 +51,14 @@ const fetchPage = async (f: MarketFilters, offset: number) => {
     .select(SELECT as any, offset === 0 ? { count: "exact" } : undefined)
     .eq("status", "active");
   // Auctions stay listed until their end time, including ones that have not opened yet.
-  if (f.type === "fixed") q = q.eq("type", "fixed");
-  else if (f.type === "auction") q = q.eq("type", "auction").gt("ends_at", new Date().toISOString());
-  else q = q.or(`type.eq.fixed,ends_at.gt.${new Date().toISOString()}`);
+  const now = new Date();
+  if (f.timeLeft) {
+    const hours = TIME_LEFT_RANGES.find((range) => range.id === f.timeLeft)!.hours;
+    const deadline = new Date(now.getTime() + hours * 3_600_000).toISOString();
+    q = q.eq("type", "auction").gt("ends_at", now.toISOString()).lte("ends_at", deadline);
+  } else if (f.type === "fixed") q = q.eq("type", "fixed");
+  else if (f.type === "auction") q = q.eq("type", "auction").gt("ends_at", now.toISOString());
+  else q = q.or(`type.eq.fixed,ends_at.gt.${now.toISOString()}`);
   if (f.category) q = q.eq("category", f.category);
   if (f.min != null) q = q.gte("display_price", f.min);
   if (f.max != null) q = q.lte("display_price", f.max);
@@ -101,7 +106,7 @@ const Marketplace = () => {
     }, { replace: true });
 
   const query = useInfiniteQuery({
-    queryKey: ["marketplace", filters.category, filters.type, filters.min, filters.max, filters.sort],
+    queryKey: ["marketplace", filters.category, filters.type, filters.min, filters.max, filters.timeLeft, filters.sort],
     initialPageParam: 0,
     queryFn: ({ pageParam }) => fetchPage(filters, pageParam),
     getNextPageParam: (last, pages) =>
@@ -138,7 +143,9 @@ const Marketplace = () => {
             <h1 className="text-xl font-bold leading-tight flex items-center gap-2">
               <Store className="w-5 h-5 text-primary" /> Marketplace
             </h1>
-            <p className="text-xs text-muted-foreground">Compare buy-now prices with current auction bids.</p>
+            <p className="text-xs text-muted-foreground">
+              {filters.type === "auction" ? "Browse every live and upcoming auction before you bid." : "Compare buy-now prices with current auction bids."}
+            </p>
           </div>
         </div>
 
@@ -164,7 +171,7 @@ const Marketplace = () => {
         {/* Kind of sale */}
         <div className="grid grid-cols-3 gap-2 mt-4" role="group" aria-label="Kind of sale" data-tour="marketplace-catalogue">
           {TYPES.map((t) => (
-            <button key={t.id} onClick={() => update({ type: t.id === "all" ? null : t.id })} aria-pressed={filters.type === t.id} className={chip(filters.type === t.id)}>
+            <button key={t.id} onClick={() => update({ type: t.id === "all" ? null : t.id, time: t.id === "auction" ? filters.timeLeft : null })} aria-pressed={filters.type === t.id} className={chip(filters.type === t.id)}>
               {t.label}
             </button>
           ))}
@@ -205,12 +212,35 @@ const Marketplace = () => {
           <button type="submit" className="neo-button px-4 py-2 rounded-lg text-xs font-semibold shrink-0">Apply</button>
         </form>
 
+        {filters.type === "auction" && (
+          <div className="mt-5">
+            <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mb-2 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5" /> Time left
+            </p>
+            <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-4 px-4 pb-1" role="group" aria-label="Time left">
+              <button onClick={() => update({ time: null })} aria-pressed={filters.timeLeft == null} className={chip(filters.timeLeft == null)}>
+                Any time
+              </button>
+              {TIME_LEFT_RANGES.map((range) => (
+                <button
+                  key={range.id}
+                  onClick={() => update({ type: "auction", time: range.id })}
+                  aria-pressed={filters.timeLeft === range.id}
+                  className={chip(filters.timeLeft === range.id)}
+                >
+                  {range.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Result bar */}
         <div className="flex items-center justify-between gap-3 mt-6 mb-3">
           <p className="text-xs text-muted-foreground" data-testid="market-count">
             {query.isLoading ? "Loading…" : total != null ? `${total} ${total === 1 ? "item" : "items"}` : `${items.length} items`}
             {hasActiveMarketFilters(filters) && (
-              <button onClick={() => update({ cat: null, type: null, min: null, max: null })} className="ml-2 text-primary font-semibold">
+              <button onClick={() => update({ cat: null, type: null, min: null, max: null, time: null })} className="ml-2 text-primary font-semibold">
                 Clear filters
               </button>
             )}

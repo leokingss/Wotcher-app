@@ -1,6 +1,7 @@
 import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useState } from "react";
-import { Gavel, Flame, Clock, Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Gavel, Flame, Clock, Sparkles, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Listing } from "@/hooks/useListings";
 import { SAMPLE_AUCTIONS, LISTING_WITH_IMAGE } from "@/hooks/useListings";
@@ -73,6 +74,17 @@ const AuctionsView = ({ onOpenListing }: Props) => {
 
   return (
     <div className="space-y-6">
+      <Link to="/marketplace?type=auction" className="neo-button w-full flex items-center justify-between gap-3 rounded-2xl px-4 py-3" data-testid="browse-all-auctions">
+        <span className="flex items-center gap-2">
+          <Gavel className="w-4 h-4 text-primary" />
+          <span>
+            <span className="block text-sm font-semibold">Browse all auctions</span>
+            <span className="block text-[11px] text-muted-foreground">Filter by category, price and time left</span>
+          </span>
+        </span>
+        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+      </Link>
+
       {/* Highlighted: happening now */}
       {hot.length > 0 && (
         <section>

@@ -1,4 +1,5 @@
 # Current work
+- [x] Add time-left filtering and full-catalogue navigation for active and upcoming auctions (owner request, 18 Dec 2026). Six browser checks passed with temporary fixtures; no real active auctions existed.
 - [x] Add songs from artist and personal music lists to Saved, My Top 10, or a member-created named playlist (owner chose all three on 18 Dec 2026). Real-browser checks passed for both flows; test playlists were deleted.
 - [x] Protect photo, song and video files so direct links follow post privacy.
 - [x] Check group and private-account privacy for photos, songs and videos.
@@ -11,7 +12,7 @@
 - [ ] Real seller payouts (owner asked 17 and 18 Dec 2026; re-checked 18 Dec: account unclaimed, Connect off; release now re-checks the bank with Stripe and members cannot mark their own bank ready): waits on the owner claiming the Stripe account, completing go-live and switching on seller payouts (Connect); then test bank setup and a payout end to end.
 - [x] Shop feed (Search → Shop): newest buy-now items with all their photos, price and a Buy now button; posts keep up to 10 photos.
 - [x] Who may list items: approved sellers (replaced the bank-account rule on 17 Dec 2026).
-- [x] Marketplace page (/marketplace, opened from Search → Shop): all items and auctions, filtered by category, price range and kind of sale; sellers pick a category when listing. Buy-now prices and auction bids appear side by side, with new bids updating without a reload.
+- [x] Marketplace page (/marketplace, opened from Search → Shop): all items and auctions, filtered by category, price range, time left and kind of sale; sellers pick a category when listing. Buy-now prices and auction bids appear side by side, with new bids updating without a reload. Search → Auctions links to the full auction catalogue.
 - [x] Buyer profile (menu → Buyer profile): name and contact, verification status, delivery address, and bids, purchases and saved items. Verification is needed for auction bidding only (owner's choice) and always waits for staff review.
 - [x] Buyer verification reviewer: the owner's L Kings account has admin rights; staff reach the review screen from menu → Review buyers. Approve and reject checked on the screen.
 - [x] Seller dashboard (/seller, from the menu and Search → Shop): list an item, see bids per auction, mark paid sales as sent, see earnings. Buyer confirms delivery (owner confirmed).
