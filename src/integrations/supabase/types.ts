@@ -1060,6 +1060,25 @@ export type Database = {
           },
         ]
       }
+      internal_keys: {
+        Row: {
+          created_at: string
+          name: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          name: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          name?: string
+          value?: string
+        }
+        Relationships: []
+      }
       invite_events: {
         Row: {
           actor_id: string | null
@@ -1898,6 +1917,7 @@ export type Database = {
         Row: {
           actor_id: string | null
           created_at: string
+          email_queued_at: string | null
           id: string
           listing_id: string | null
           metadata: Json | null
@@ -1910,6 +1930,7 @@ export type Database = {
         Insert: {
           actor_id?: string | null
           created_at?: string
+          email_queued_at?: string | null
           id?: string
           listing_id?: string | null
           metadata?: Json | null
@@ -1921,6 +1942,7 @@ export type Database = {
         Update: {
           actor_id?: string | null
           created_at?: string
+          email_queued_at?: string | null
           id?: string
           listing_id?: string | null
           metadata?: Json | null
@@ -4189,6 +4211,7 @@ export type Database = {
         Args: { _cid: string; _uid: string }
         Returns: boolean
       }
+      is_dm_blocked: { Args: { _cid: string; _uid: string }; Returns: boolean }
       is_hangout_host: {
         Args: { _room: string; _user: string }
         Returns: boolean

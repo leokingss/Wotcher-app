@@ -3,10 +3,14 @@
 // stripe.transfers.create({ amount: seller_net_cents, destination }).
 // Marketplace commission is already excluded (we only transfer seller_net_cents).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { corsHeaders, createStripeClient, isStripeEnvConfigured, type StripeEnv } from "../_shared/stripe.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  // Only the app's own scheduler may release money to sellers.
+  const denied = authenticateCronRequest(req);
+  if (denied) return denied;
 
   const sb = createClient(
     Deno.env.get("SUPABASE_URL")!,

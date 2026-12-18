@@ -1,0 +1,4 @@
+# supabase: backend security rules
+
+- Functions no member should call authenticate their caller in code: scheduled ones with `authenticateCronRequest` (`_shared/cron-auth.ts`, schedules made with the HTTP schedule tools), database-triggered ones with the `x-internal-key` kept in `internal_keys` (no member access). Return addresses for payment and identity steps come only from `appOrigin` (`_shared/app-origin.ts`), never from the request body. Why: public keys and caller-chosen addresses must never authorise money, email or redirects.
+- Privileged columns and rows (`profiles` allowance and membership fields, `account_flags`, seller bank and identity rows, feed match scores) have no member write path; they change only through role-checked database functions or server functions. Why: an own-row write policy would let members grant themselves access.

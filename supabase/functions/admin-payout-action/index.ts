@@ -61,6 +61,11 @@ Deno.serve(async (req) => {
         return json({ error: "Seller Stripe account not verified" }, 400);
       }
       const stripe = createStripeClient(STRIPE_ENV);
+      // Trust Stripe, not the saved flags: the bank must be ready and belong to the seller.
+      const live = await stripe.accounts.retrieve(acct.stripe_account_id);
+      if (!live.payouts_enabled || live.metadata?.user_id !== order.seller_id) {
+        return json({ error: "Seller bank account is not ready" }, 400);
+      }
       const transfer = await stripe.transfers.create(
         {
           amount: order.seller_net_cents,

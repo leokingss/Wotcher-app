@@ -207,7 +207,9 @@ Deno.serve(async (req) => {
   const freshList = [...fresh.values()];
 
   if (freshList.length > 0) {
-    const { error: saveErr } = await supabase.from("feed_interest_matches").upsert(
+    // Members cannot write verdicts themselves; only this function saves them.
+    const writer = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { error: saveErr } = await writer.from("feed_interest_matches").upsert(
       freshList.map((m) => ({
         user_id: userId,
         post_id: m.post_id,

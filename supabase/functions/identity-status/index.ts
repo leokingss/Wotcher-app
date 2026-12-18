@@ -43,6 +43,9 @@ Deno.serve(async (req) => {
       row.stripe_verification_session_id as string,
     );
 
+    // The check must have been started for this member.
+    if (session.metadata?.user_id !== user.id) return json({ exists: false, status: "not_started" });
+
     const update: Record<string, unknown> = {
       status: session.status,
       last_error: session.last_error?.reason ?? null,
@@ -51,7 +54,8 @@ Deno.serve(async (req) => {
 
     await admin.from("seller_identity_verifications")
       .update(update)
-      .eq("stripe_verification_session_id", session.id);
+      .eq("stripe_verification_session_id", session.id)
+      .eq("user_id", user.id);
 
     return json({
       exists: true,

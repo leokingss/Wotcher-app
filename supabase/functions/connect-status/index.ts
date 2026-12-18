@@ -38,6 +38,8 @@ Deno.serve(async (req) => {
 
     const stripe = createStripeClient(STRIPE_ENV);
     const acct = await stripe.accounts.retrieve(row.stripe_account_id);
+    // The bank account must have been opened for this member.
+    if (acct.metadata?.user_id !== user.id) return json({ connected: false });
 
     await admin.from("seller_stripe_accounts").update({
       charges_enabled: !!acct.charges_enabled,

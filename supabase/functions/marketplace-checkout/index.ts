@@ -12,6 +12,7 @@ import {
   PLATFORM_FEE_BPS,
   type StripeEnv,
 } from "../_shared/stripe.ts";
+import { appOrigin } from "../_shared/app-origin.ts";
 
 // Finds the buyer's payment customer by their member id, or creates one, so
 // their payments can be looked up later.
@@ -70,11 +71,19 @@ Deno.serve(async (req) => {
       // Payments are not connected: say so plainly instead of failing.
       return json({ unavailable: true, reason: "payments_not_connected" });
     }
-    const origin = req.headers.get("origin") ?? "";
+    const origin = appOrigin(req);
     const returnUrl = `${origin}/orders?paid=1&session_id={CHECKOUT_SESSION_ID}`;
     const shipping = body.shipping ?? null;
 
-    if (!listingId) return json({ error: "listing_id required" }, 400);
+    if (typeof listingId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(listingId)) {
+      return json({ error: "listing_id required" }, 400);
+    }
+
+    // The buyer must be allowed to see the item: private or circle-only
+    // items cannot be bought by guessing their id.
+    const { data: visible } = await userClient
+      .from("listings").select("id").eq("id", listingId).maybeSingle();
+    if (!visible) return json({ error: "Listing not found" }, 404);
 
     const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 

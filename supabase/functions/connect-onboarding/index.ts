@@ -2,6 +2,7 @@
 // and returns a Stripe-hosted onboarding URL.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, createStripeClient, isStripeEnvConfigured, parseStripeEnv, type StripeEnv } from "../_shared/stripe.ts";
+import { appOrigin } from "../_shared/app-origin.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -26,9 +27,10 @@ Deno.serve(async (req) => {
       // Payments are not connected: say so plainly instead of failing.
       return json({ unavailable: true, reason: "payments_not_connected" });
     }
-    const origin = req.headers.get("origin") ?? "";
-    const returnUrl: string = body.return_url || `${origin}/payouts?onboarded=1`;
-    const refreshUrl: string = body.refresh_url || `${origin}/payouts?refresh=1`;
+    // Return addresses are always this app; a caller cannot choose them.
+    const origin = appOrigin(req);
+    const returnUrl = `${origin}/payouts?onboarded=1`;
+    const refreshUrl = `${origin}/payouts?refresh=1`;
 
     const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const stripe = createStripeClient(STRIPE_ENV);

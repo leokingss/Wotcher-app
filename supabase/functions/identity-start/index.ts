@@ -3,6 +3,7 @@
 // liveness, and selfie-to-document matching. No images touch our database.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, createStripeClient, isStripeEnvConfigured, parseStripeEnv, type StripeEnv } from "../_shared/stripe.ts";
+import { appOrigin } from "../_shared/app-origin.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -27,8 +28,8 @@ Deno.serve(async (req) => {
       // Payments are not connected: say so plainly instead of failing.
       return json({ unavailable: true, reason: "payments_not_connected" });
     }
-    const origin = req.headers.get("origin") ?? "";
-    const returnUrl: string = body.return_url || `${origin}/payouts?identity=done`;
+    // The return address is always this app; a caller cannot choose it.
+    const returnUrl = `${appOrigin(req)}/payouts?identity=done`;
 
     const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const stripe = createStripeClient(STRIPE_ENV);
@@ -46,8 +47,10 @@ Deno.serve(async (req) => {
 
     if (sessionId && existing?.status !== "verified" && existing?.status !== "canceled") {
       session = await stripe.identity.verificationSessions.retrieve(sessionId);
+      // Only ever reuse a check that was started for this member.
+      if (session.metadata?.user_id !== user.id) session = null;
       // If Stripe says it's done in some terminal state we shouldn't reuse, create new.
-      if (session.status === "canceled") session = null;
+      if (session?.status === "canceled") session = null;
     }
 
     if (!session) {

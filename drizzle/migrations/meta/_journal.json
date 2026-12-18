@@ -253,6 +253,20 @@
       "when": 1797593121017,
       "tag": "0035_optimize_personal_playlist_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797594204228,
+      "tag": "0036_security_hardening_pass",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797594295847,
+      "tag": "0037_security_hardening_followups",
+      "breakpoints": true
     }
   ]
 }
