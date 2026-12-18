@@ -2,7 +2,7 @@ import { ShoppingBag, Gavel, Tag } from "lucide-react";
 import { Listing } from "@/hooks/useListings";
 import { useAuth } from "@/hooks/useAuth";
 import TimeLeft from "./TimeLeft";
-import { auctionPhase } from "@/lib/auctionSchedule";
+import { useAuctionPhase } from "@/hooks/useAuctionPhase";
 import VibeTrackBar from "./music/VibeTrackBar";
 import SocialProofBar from "./social/SocialProofBar";
 import GroupBuyCard from "./social/GroupBuyCard";
@@ -24,6 +24,7 @@ const ListingBar = ({ listing, onOpen }: Props) => {
     ? listing.current_bid ?? listing.starting_bid
     : listing.price;
   const isSeller = user?.id === listing.seller_id;
+  const phase = useAuctionPhase(listing);
 
   // Select a group buy: explicit match wins, else for fixed-price listings deterministically
   // attach one of the seeded open group buys so the feature is visible.
@@ -57,7 +58,7 @@ const ListingBar = ({ listing, onOpen }: Props) => {
           className="action-button action-button-primary flex items-center gap-1.5 shrink-0"
         >
           <ShoppingBag className="w-4 h-4" />
-          {isAuction ? (auctionPhase(listing) === "scheduled" ? "View" : "Bid now") : "Buy now"}
+          {isAuction ? (phase === "scheduled" ? "View" : "Bid now") : "Buy now"}
         </button>
       </div>
       <SocialProofBar listingId={listing.id} isAuction={isAuction} />

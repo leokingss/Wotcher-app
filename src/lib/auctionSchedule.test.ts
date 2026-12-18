@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auctionPhase, minNextBid, resolveAuctionWindow } from "./auctionSchedule";
+import { auctionPhase, minNextBid, nextPhaseChange, resolveAuctionWindow } from "./auctionSchedule";
 
 const NOW = new Date("2026-12-16T12:00:00Z").getTime();
 const at = (h: number) => new Date(NOW + h * 3_600_000).toISOString();
@@ -15,6 +15,18 @@ describe("auctionPhase", () => {
   it("is ended after the end time or once closed", () => {
     expect(auctionPhase({ starts_at: at(-5), ends_at: at(-1), status: "active" }, NOW)).toBe("ended");
     expect(auctionPhase({ starts_at: at(-1), ends_at: at(5), status: "cancelled" }, NOW)).toBe("ended");
+  });
+});
+
+describe("nextPhaseChange", () => {
+  it("opens at the scheduled start, then closes at the end", () => {
+    const l = { starts_at: at(2), ends_at: at(5), status: "active" };
+    expect(nextPhaseChange(l, NOW)).toBe(new Date(at(2)).getTime());
+    expect(auctionPhase(l, new Date(at(2)).getTime())).toBe("live");
+    expect(nextPhaseChange(l, NOW + 3 * 3_600_000)).toBe(new Date(at(5)).getTime());
+  });
+  it("has nothing left to change once ended", () => {
+    expect(nextPhaseChange({ starts_at: at(-5), ends_at: at(-1), status: "active" }, NOW)).toBeNull();
   });
 });
 

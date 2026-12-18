@@ -48,3 +48,5 @@
 - [ ] Found while testing checkout, owner to decide: checkout charges in US dollars (Stripe offered the test buyer a converted price); the seller gets no notification when an item sells.
 - [x] Sign-up, listing an item and a private chat walked at phone size by what a screen reader is given; names, states, spoken updates and focus fixed.
 - [ ] Only a person can do: try the app with a real screen reader (VoiceOver or TalkBack) and on a real phone on mobile data.
+- [x] Auction opening (18 Dec 2026): a scheduled auction is marked open within a minute of its start time and the seller is notified; checked in the database with temporary rows that were undone. The View to Bid now switch on cards was not watched on screen.
+- [x] Sellers are notified when a payout is sent. Not exercised: no payout can be sent until the owner claims Stripe and switches on seller payouts.

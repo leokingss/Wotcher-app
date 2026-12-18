@@ -1,3 +1,4 @@
+import { systemNotificationText } from "@/lib/marketNotifications";
 import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
 import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
@@ -11,7 +12,7 @@ import EmptyState from "@/components/EmptyState";
 import ActivityPinnedDrops from "@/components/wallet/ActivityPinnedDrops";
 import { useNavigate } from "react-router-dom";
 
-type NType = "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "new_listing" | "drop" | "packet";
+type NType = "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "drop" | "packet";
 
 
 interface Notif {
@@ -37,6 +38,8 @@ const typeIcon: Record<NType, any> = {
   auction_won: Trophy,
   item_sold: Tag,
   auction_ending: Clock,
+  auction_opened: Gavel,
+  payout_sent: Tag,
   new_listing: Sparkles,
   drop: Gift,
   packet: PartyPopper,
@@ -52,6 +55,8 @@ const actionText: Record<NType, string> = {
   auction_won: "— you won the auction!",
   item_sold: "bought your item",
   auction_ending: "your auction is ending soon",
+  auction_opened: "your auction is now open for bids",
+  payout_sent: "your payout is on its way",
   new_listing: "posted a new listing",
   drop: "sent you a drop",
   packet: "sent you a red packet",
@@ -86,7 +91,7 @@ const TIMES: { id: TimeRange; label: string }[] = [
 ];
 
 const SOCIAL_TYPES: NType[] = ["like", "dislike", "comment", "follow", "mention"];
-const MARKET_TYPES: NType[] = ["outbid", "auction_won", "item_sold", "auction_ending", "new_listing"];
+const MARKET_TYPES: NType[] = ["outbid", "auction_won", "item_sold", "auction_ending", "auction_opened", "payout_sent", "new_listing"];
 
 const Activity = () => {
   const { user, profile } = useAuth();
@@ -322,10 +327,12 @@ const Activity = () => {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm">
+                            {!systemNotificationText(n.type, n.metadata) && (<>
                             <button onClick={() => n.actor?.username && navigate(`/profile/${n.actor.username}`)} className="font-semibold hover:underline">
                               @{n.actor?.username ?? "someone"}
                             </button>{" "}
-                            <button type="button" className="text-muted-foreground text-left inline">{n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before, n.metadata.reminder_kind) : n.metadata?.saved_search ? SAVED_SEARCH_NOTIFICATION_TEXT : actionText[n.type]}</button>
+                            </>)}
+                            <button type="button" className="text-muted-foreground text-left inline">{systemNotificationText(n.type, n.metadata) ?? (n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before, n.metadata.reminder_kind) : n.metadata?.saved_search ? SAVED_SEARCH_NOTIFICATION_TEXT : actionText[n.type])}</button>
                             {n.listing?.title && (
                               <span className="text-foreground font-medium"> · {n.listing.title}</span>
                             )}

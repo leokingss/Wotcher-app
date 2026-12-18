@@ -1,3 +1,4 @@
+import { systemNotificationText } from "@/lib/marketNotifications";
 import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
 import { useEffect, useRef, useState } from "react";
@@ -8,7 +9,7 @@ import { createElement } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-type NType = "like" | "dislike" | "comment" | "follow" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "new_listing" | "message";
+type NType = "like" | "dislike" | "comment" | "follow" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "message";
 
 const typeIcon: Record<string, any> = {
   like: Heart,
@@ -19,6 +20,8 @@ const typeIcon: Record<string, any> = {
   auction_won: Trophy,
   item_sold: Tag,
   auction_ending: Clock,
+  auction_opened: Gavel,
+  payout_sent: Tag,
   new_listing: Sparkles,
   message: MessageCircle,
 };
@@ -46,6 +49,8 @@ const settingsMap: Record<string, keyof NotifSettings> = {
   auction_won: "toast_auctions",
   item_sold: "toast_auctions",
   auction_ending: "toast_auctions",
+  auction_opened: "toast_auctions",
+  payout_sent: "toast_auctions",
   new_listing: "toast_auctions",
 };
 
@@ -157,7 +162,9 @@ export const useNotificationToasts = () => {
           }
 
           const Icon = typeIcon[n.type] ?? Bell;
-          const action = (n as any).metadata?.reminder ? reminderNotificationText((n as any).metadata.minutes_before, (n as any).metadata.reminder_kind) : (n as any).metadata?.saved_search ? SAVED_SEARCH_NOTIFICATION_TEXT : actionText[n.type] ?? "new activity";
+          const system = systemNotificationText(n.type, n.metadata);
+          if (system) actorName = "Wotcher";
+          const action = system ? system.replace(/^Your/, "— your") : (n as any).metadata?.reminder ? reminderNotificationText((n as any).metadata.minutes_before, (n as any).metadata.reminder_kind) : (n as any).metadata?.saved_search ? SAVED_SEARCH_NOTIFICATION_TEXT : actionText[n.type] ?? "new activity";
           const isMessage = n.type === "message";
           const preview: string | undefined = n.metadata?.preview;
 

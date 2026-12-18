@@ -309,6 +309,13 @@
       "when": 1797601698428,
       "tag": "0043_staff_cannot_change_own_privileged_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797608607250,
+      "tag": "0044_auction_opening_and_payout_notifications",
+      "breakpoints": true
     }
   ]
 }

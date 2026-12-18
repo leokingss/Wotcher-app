@@ -1258,6 +1258,7 @@ export type Database = {
           fulfillment: string
           id: string
           location_id: string | null
+          opened_at: string | null
           post_id: string | null
           price: number | null
           return_policy: string
@@ -1284,6 +1285,7 @@ export type Database = {
           fulfillment?: string
           id?: string
           location_id?: string | null
+          opened_at?: string | null
           post_id?: string | null
           price?: number | null
           return_policy?: string
@@ -1309,6 +1311,7 @@ export type Database = {
           fulfillment?: string
           id?: string
           location_id?: string | null
+          opened_at?: string | null
           post_id?: string | null
           price?: number | null
           return_policy?: string
@@ -4657,6 +4660,7 @@ export type Database = {
           fulfillment: string
           id: string
           location_id: string | null
+          opened_at: string | null
           post_id: string | null
           price: number | null
           return_policy: string
@@ -5020,6 +5024,8 @@ export type Database = {
         | "new_listing"
         | "message"
         | "mention"
+        | "auction_opened"
+        | "payout_sent"
       reaction_type: "like" | "dislike"
       release_type: "single" | "ep" | "album"
       saved_item_type: "post" | "listing"
@@ -5170,6 +5176,8 @@ export const Constants = {
         "new_listing",
         "message",
         "mention",
+        "auction_opened",
+        "payout_sent",
       ],
       reaction_type: ["like", "dislike"],
       release_type: ["single", "ep", "album"],

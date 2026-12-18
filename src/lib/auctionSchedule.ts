@@ -26,6 +26,14 @@ export const auctionPhase = (l: Timed, now = Date.now()): AuctionPhase => {
   return "live";
 };
 
+/** When the phase next changes by the clock: the start, then the end; null once ended. */
+export const nextPhaseChange = (l: Timed, now = Date.now()): number | null => {
+  const phase = auctionPhase(l, now);
+  if (phase === "scheduled") return new Date(l.starts_at as string).getTime();
+  if (phase === "live" && l.ends_at) return new Date(l.ends_at).getTime();
+  return null;
+};
+
 /** The first bid may equal the starting bid; later bids must beat the highest by MIN_RAISE. */
 export const minNextBid = (startingBid?: number | null, currentBid?: number | null): number =>
   currentBid != null ? Number(currentBid) + MIN_RAISE : Number(startingBid ?? 0);
