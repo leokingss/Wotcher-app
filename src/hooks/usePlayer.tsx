@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { isLibraryTrackId, nextInQueue, previousInQueue } from "@/lib/playerQueue";
 import { needsListeningCorrection } from "@/lib/listening";
 import { fetchTrackAudio } from "@/lib/trackAudio";
+import { recordFeedMediaActivity } from "@/lib/feedActivity";
 
 export interface PlayerTrack {
   id: string | number;
@@ -178,11 +179,19 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const audio = getAudio();
     const onEnded = () => next();
     const onError = () => { if (audio.getAttribute("src") && live.current.hasAudio) fail(); };
+    const onPlaying = () => {
+      const current = live.current.track;
+      if (current && isLibraryTrackId(current.id)) {
+        void recordFeedMediaActivity({ kind: "listen", trackId: current.id });
+      }
+    };
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
+    audio.addEventListener("playing", onPlaying);
     return () => {
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
+      audio.removeEventListener("playing", onPlaying);
       audio.pause();
     };
   }, [getAudio, next, fail]);

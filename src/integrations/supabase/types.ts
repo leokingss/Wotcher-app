@@ -906,6 +906,73 @@ export type Database = {
           },
         ]
       }
+      feed_media_activity: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          post_id: string | null
+          track_id: string | null
+          user_id: string
+          video_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          post_id?: string | null
+          track_id?: string | null
+          user_id: string
+          video_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          post_id?: string | null
+          track_id?: string | null
+          user_id?: string
+          video_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_media_activity_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_media_activity_track_id_fkey"
+            columns: ["track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_media_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_media_activity_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feed_media_activity_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -4371,6 +4438,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      for_you_activity_signals: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_id: string
+          media_type: string
+          signal: string
+          signal_weight: number
+        }[]
+      }
       generate_invite_code: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4722,6 +4798,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      record_feed_media_activity: {
+        Args: {
+          _kind: string
+          _post_id?: string
+          _track_id?: string
+          _video_id?: string
+        }
+        Returns: undefined
       }
       remove_hangout_guest: {
         Args: { _room: string; _user: string }

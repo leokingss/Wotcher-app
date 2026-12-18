@@ -8,6 +8,7 @@ import VoiceNotePlayer from "./VoiceNotePlayer";
 import { useTargetComments } from "@/hooks/useTargetComments";
 import { useAuth } from "@/hooks/useAuth";
 import { formatRelative } from "@/lib/time";
+import { isUuid, recordFeedMediaActivity } from "@/lib/feedActivity";
 
 interface VideoCardProps {
   id: string | number;
@@ -52,6 +53,11 @@ const VideoCard = ({ id, title, duration, thumbnail, videoUrl, likes, comments, 
 
   const totalComments = isCommentsOpen ? count : comments;
 
+  const handleVideoPlay = () => {
+    player.pause();
+    if (videoId && isUuid(videoId)) void recordFeedMediaActivity({ kind: "watch", videoId });
+  };
+
   const handleLike = () => {
     if (isDisliked) { setIsDisliked(false); setDislikeCount(p => p - 1); }
     setIsLiked(!isLiked);
@@ -86,7 +92,7 @@ const VideoCard = ({ id, title, duration, thumbnail, videoUrl, likes, comments, 
   return (
     <div className="neo-card p-3 rounded-xl">
       <div className="relative aspect-video rounded-lg overflow-hidden mb-3">
-        {videoOpen && videoUrl ? <video src={videoUrl} poster={thumbnail} controls autoPlay playsInline onPlay={player.pause} className="w-full h-full object-contain" /> : <>
+        {videoOpen && videoUrl ? <video src={videoUrl} poster={thumbnail} controls autoPlay playsInline onPlay={handleVideoPlay} className="w-full h-full object-contain" /> : <>
           <img src={thumbnail} alt={title} className="w-full h-full object-cover" />
           <button aria-label={`Play video ${title}`} disabled={!videoUrl} onClick={() => setVideoOpen(true)} className="absolute inset-0 flex items-center justify-center bg-black/30">
             <div className="neo-button-icon p-4 bg-background/80 backdrop-blur-sm"><Play className="w-6 h-6 fill-current" /></div>

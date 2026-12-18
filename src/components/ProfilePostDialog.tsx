@@ -5,6 +5,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import MediaComments from "./MediaComments";
 import { TextPostSlides } from "./text/TextSlideCard";
 import { usePlayer } from "@/hooks/usePlayer";
+import { isUuid, recordFeedMediaActivity } from "@/lib/feedActivity";
 
 export type MediaKind = "photo" | "song" | "video" | "text";
 
@@ -55,7 +56,11 @@ const MediaBody = ({ item, onDoubleTap }: { item: MediaItem; onDoubleTap: () => 
             src={item.videoUrl}
             poster={item.image}
             controls
-            onPlay={player.pause}
+            onPlay={() => {
+              player.pause();
+              const videoId = item.id.replace(/^video-/, "");
+              if (isUuid(videoId)) void recordFeedMediaActivity({ kind: "watch", videoId });
+            }}
             playsInline
             className="w-full max-h-[65vh] object-contain"
           />

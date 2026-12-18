@@ -2,6 +2,7 @@ import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
+import { ForYouActivitySignal, rankForYouPosts } from "@/lib/forYouPersonalization";
 
 export type PostMediaType = "image" | "video" | "audio" | "text";
 
@@ -89,8 +90,11 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
     const followingPromise = (mode === "algorithm" && user)
       ? supabase.from("follows").select("following_id").eq("follower_id", user.id).eq("status", "accepted")
       : Promise.resolve({ data: [] as any[] });
+    const activityPromise = (mode === "algorithm" && user)
+      ? supabase.rpc("for_you_activity_signals")
+      : Promise.resolve({ data: [] as ForYouActivitySignal[] });
 
-    const [reactions, comments, mine, follows, listings] = await Promise.all([
+    const [reactions, comments, mine, follows, listings, activity] = await Promise.all([
       supabase.from("post_reactions").select("post_id, reaction").in("post_id", ids),
       supabase.from("comments").select("post_id").in("post_id", ids),
       user
@@ -103,6 +107,7 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
         .in("post_id", ids)
         .in("status", ["active", "sold", "ended"])
         .order("created_at", { ascending: false }),
+      activityPromise,
     ]);
     const likeMap = new Map<string, number>();
     const dislikeMap = new Map<string, number>();
@@ -149,15 +154,15 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
       };
       result = [...result].sort((a, b) => score(b) - score(a)).slice(0, 50);
     } else if (mode === "algorithm") {
-      // Personalized: followed authors + engagement + recency
-      const score = (p: FeedPost) => {
-        const ageHrs = Math.max(1, (Date.now() - new Date(p.created_at).getTime()) / 36e5);
-        const followBoost = followingSet.has(p.user_id) ? 25 : 0;
-        const engagement = p.like_count * 1.5 + p.comment_count * 2 - p.dislike_count * 0.5;
-        const recency = 30 / Math.pow(ageHrs, 0.5);
-        return followBoost + engagement + recency;
-      };
-      result = [...result].sort((a, b) => score(b) - score(a));
+      // Personal activity joins follows, engagement and recency; interest matches are ranked later.
+      result = rankForYouPosts(
+        result,
+        followingSet,
+        ((activity.data ?? []) as ForYouActivitySignal[]).map((s) => ({
+          ...s,
+          signal_weight: Number(s.signal_weight),
+        })),
+      );
     }
     // "live" stays in chronological order from the query
 

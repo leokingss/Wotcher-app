@@ -43,15 +43,15 @@ const FeedInterestsCard = ({ status }: Props) => {
   };
 
   return (
-    <section className="mx-4 mt-3 mb-4" aria-label="Your interests">
+    <section className="mx-4 mt-3 mb-4" aria-label="Train For You">
       {showEditor ? (
         <div className="space-y-3">
           <div className="flex items-start gap-2">
             <Sparkles className="w-4 h-4 text-primary mt-0.5 shrink-0" />
             <div>
-              <h2 className="text-sm font-semibold">What are you into?</h2>
+              <h2 className="text-sm font-semibold">Train For You</h2>
               <p className="text-[11px] text-muted-foreground leading-snug">
-                Describe it in your own words. AI brings matching posts to the top of For You — and tells you why.
+                Tell Wotcher what you enjoy. Your interests work alongside what you like, watch, listen to, save and comment on to shape this feed.
               </p>
             </div>
           </div>
