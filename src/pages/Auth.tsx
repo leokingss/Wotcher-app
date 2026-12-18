@@ -27,6 +27,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
   const [inviteCheck, setInviteCheck] = useState<{ valid: boolean; reason?: string; inviter?: string | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [inviteSubmitted, setInviteSubmitted] = useState(false);
 
   const MIN_AGE = 16;
   const getAge = (iso: string) => {
@@ -47,7 +48,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
 
   // Auto-validate invite code with debounce
   useEffect(() => {
-    if (mode !== "signup") return;
+    if (mode !== "signup" || (join && !inviteSubmitted)) return;
     setInviteCheck(null);
     // Email-bound invitations cannot be checked until an email is entered.
     if (!invite || invite.length < 6 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
@@ -63,7 +64,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
       }
     }, 350);
     return () => { cancelled = true; clearTimeout(t); };
-  }, [invite, email, mode]);
+  }, [invite, email, mode, join, inviteSubmitted]);
 
   // After verified signin, try to consume any pending invite
   useEffect(() => {
@@ -181,19 +182,51 @@ const Auth = ({ join = false }: { join?: boolean }) => {
     );
   }
 
+  if (join && mode === "signup" && !inviteSubmitted) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
+        <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-7 text-center">
+          <WotcherMark className="w-36" />
+          <div className="space-y-3">
+            <p className="text-xs uppercase tracking-[0.2em] text-primary font-semibold">Your invitation starts here</p>
+            <h1 className="text-3xl font-bold tracking-tight">Congratulations!<br />You’re invited.</h1>
+            <p className="text-sm text-muted-foreground">Your feed. Your people. Your rules.</p>
+            <p className="text-sm text-muted-foreground">Add your invitation code below and take your first step into wotcher.</p>
+          </div>
+          <form className="space-y-4" onSubmit={(e) => {
+            e.preventDefault();
+            if (invite.trim().length >= 6) {
+              setInvite(invite.trim().toUpperCase());
+              setInviteSubmitted(true);
+            }
+          }}>
+            <label htmlFor="welcome-invite" className="block text-xs uppercase tracking-wider text-muted-foreground font-semibold">Invitation code</label>
+            <input id="welcome-invite" type="text" required minLength={6} autoComplete="off" placeholder="Enter your invitation code"
+              value={invite} onChange={(e) => setInvite(e.target.value.toUpperCase())}
+              className="neo-card-inset w-full px-4 py-4 rounded-xl bg-transparent outline-none text-center text-sm font-mono tracking-widest" />
+            <button type="submit" disabled={invite.trim().length < 6} className="action-button action-button-primary w-full disabled:opacity-40">Let’s go →</button>
+            <p className="text-xs text-muted-foreground">We’ll check your code with your email on the next step.</p>
+          </form>
+          <p className="text-sm text-muted-foreground">Already part of wotcher? <button onClick={() => setMode("signin")} className="text-primary font-medium">Sign in</button></p>
+          <Link to="/" className="block text-xs text-muted-foreground">Browse as guest</Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
       <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-6">
         <div className="text-center space-y-1">
           {join && <WotcherMark className="w-28 mb-4" />}
           <h1 className="text-2xl font-bold tracking-tight">
-            {mode === "signin" ? "Welcome back" : join ? "Join wotcher" : "Create account"}
+            {mode === "signin" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="text-sm text-muted-foreground">
             {mode === "signin" ? "Sign in to continue" : join ? "Others decide what you see. Here, you decide." : "This app is invite-only"}
           </p>
           {join && mode === "signup" && (
-            <p className="text-xs text-muted-foreground pt-1">wotcher is invite-only for now.</p>
+            <button onClick={() => { setInviteSubmitted(false); setInviteCheck(null); }} className="text-xs text-primary pt-1">← Change invitation code</button>
           )}
         </div>
 
@@ -259,10 +292,11 @@ const Auth = ({ join = false }: { join?: boolean }) => {
         )}
 
         <div className="space-y-2">
-          <button onClick={() => oauth("google")} disabled={!signupReady} className="action-button w-full disabled:opacity-40">
+          <button onClick={() => oauth("google")} disabled={!signupReady} className="w-full h-11 rounded-full border border-[#747775] bg-white text-[#1F1F1F] dark:bg-[#131314] dark:text-[#E3E3E3] dark:border-[#8E918F] flex items-center justify-center gap-2.5 px-3 text-sm font-medium disabled:opacity-40">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
             Continue with Google
           </button>
-          <button onClick={() => oauth("apple")} disabled={!signupReady} className="action-button w-full disabled:opacity-40">
+          <button onClick={() => oauth("apple")} disabled={!signupReady} className="w-full h-11 rounded-full bg-black text-white dark:bg-white dark:text-black px-4 text-[19px] font-medium disabled:opacity-40">
             Continue with Apple
           </button>
         </div>
