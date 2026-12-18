@@ -20,6 +20,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
   );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [username, setUsername] = useState("");
   const [dob, setDob] = useState("");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
@@ -93,6 +94,8 @@ const Auth = ({ join = false }: { join?: boolean }) => {
       if (mode === "signup") {
         const code = invite.trim().toUpperCase();
         if (!code) throw new Error("This app is invite-only. Enter an invite code.");
+        if (password.length < 6) throw new Error("Choose a password of at least 6 characters.");
+        if (password !== confirmPassword) throw new Error("The two passwords don't match.");
         if (!dob) throw new Error("Please enter your date of birth.");
         if (!ageOk) throw new Error(`You must be at least ${MIN_AGE} years old to join.`);
         if (!ageConfirmed) throw new Error("Please confirm your age is correct.");
@@ -134,7 +137,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
       return;
     }
     if (mode === "signup") {
-      if (!email.trim()) { toast.error("Enter the email for this account first."); return; }
+      if (!email.trim()) { toast.error(`Enter the email of your ${provider === "google" ? "Google" : "Apple"} account in the Email box first.`); return; }
       if (!dob) { toast.error("Please enter your date of birth."); return; }
       if (!ageOk) { toast.error(`You must be at least ${MIN_AGE} years old to join.`); return; }
       if (!ageConfirmed) { toast.error("Please confirm your age is correct."); return; }
@@ -161,8 +164,16 @@ const Auth = ({ join = false }: { join?: boolean }) => {
     else toast.success("Check your email for a reset link");
   };
 
-  const inviteOk = mode !== "signup" || (inviteCheck?.valid ?? false);
-  const signupReady = mode !== "signup" || (inviteOk && ageOk && ageConfirmed && !!dob);
+  const emailEntered = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const inviteRejected = mode === "signup" && inviteCheck?.valid === false;
+  // What is still missing before any sign-up button can work, in the order shown on screen.
+  const stillNeeded = mode !== "signup" ? [] : [
+    !emailEntered && "your email",
+    !dob && "your date of birth",
+    !!dob && !ageOk && `to be ${MIN_AGE} or older`,
+    !!dob && ageOk && !ageConfirmed && "to tick the age confirmation",
+  ].filter(Boolean) as string[];
+  const passwordsMatch = password === confirmPassword;
 
   if (sentTo) {
     return (
@@ -250,53 +261,19 @@ const Auth = ({ join = false }: { join?: boolean }) => {
               </p>
             )}
             {!inviteCheck && invite.trim().length >= 6 && (
-              <p className="text-xs text-muted-foreground">Enter your email below to check this invitation.</p>
+              <p className="text-xs text-muted-foreground">We’ll check this code against the email you enter below.</p>
             )}
           </div>
         )}
 
-        {mode === "signup" && (
-          <div className="space-y-2">
-            <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
-              Date of birth
-            </label>
-            <input
-              type="date"
-              aria-label="Date of birth"
-              required
-              max={maxDob}
-              value={dob}
-              onChange={(e) => setDob(e.target.value)}
-              className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
-            />
-            {dob && !ageOk && (
-              <p className="text-xs text-destructive flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                You must be at least {MIN_AGE} years old to join.
-              </p>
-            )}
-            {dob && ageOk && (
-              <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={ageConfirmed}
-                  onChange={(e) => setAgeConfirmed(e.target.checked)}
-                  className="mt-0.5 accent-primary"
-                />
-                <span>
-                  I confirm I am {age} years old and meet the minimum age of {MIN_AGE}. Providing false information may result in account removal.
-                </span>
-              </label>
-            )}
-          </div>
-        )}
-
+        {mode === "signin" && (
+          <>
         <div className="space-y-2">
-          <button onClick={() => oauth("google")} disabled={!signupReady} className="w-full h-11 rounded-full border border-[#747775] bg-white text-[#1F1F1F] dark:bg-[#131314] dark:text-[#E3E3E3] dark:border-[#8E918F] flex items-center justify-center gap-2.5 px-3 text-sm font-medium disabled:opacity-40">
+          <button onClick={() => oauth("google")} type="button" disabled={inviteRejected} className="w-full h-11 rounded-full border border-[#747775] bg-white text-[#1F1F1F] dark:bg-[#131314] dark:text-[#E3E3E3] dark:border-[#8E918F] flex items-center justify-center gap-2.5 px-3 text-sm font-medium disabled:opacity-40">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
             Continue with Google
           </button>
-          <button onClick={() => oauth("apple")} disabled={!signupReady} className="w-full h-11 rounded-full bg-black text-white dark:bg-white dark:text-black px-4 text-[19px] font-medium disabled:opacity-40">
+          <button onClick={() => oauth("apple")} type="button" disabled={inviteRejected} className="w-full h-11 rounded-full bg-black text-white dark:bg-white dark:text-black px-4 text-[19px] font-medium disabled:opacity-40">
             Continue with Apple
           </button>
         </div>
@@ -306,11 +283,13 @@ const Auth = ({ join = false }: { join?: boolean }) => {
           <span className="text-xs text-muted-foreground">or</span>
           <div className="h-px flex-1 bg-border" />
         </div>
+          </>
+        )}
 
         <form onSubmit={handleEmail} className="space-y-3">
           {mode === "signup" && (
             <input
-              type="text" placeholder="Username" value={username}
+              type="text" placeholder="Username" aria-label="Username" value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
             />
@@ -321,18 +300,78 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
           />
           <input
-            type="password" required minLength={6} placeholder="Password" value={password}
+            type="password" required minLength={6} aria-label="Password"
+            placeholder={mode === "signup" ? "Choose a password" : "Password"}
+            autoComplete={mode === "signup" ? "new-password" : "current-password"}
+            value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
           />
+          {mode === "signup" && (
+            <>
+              <input
+                type="password" required minLength={6} placeholder="Repeat password" aria-label="Repeat password"
+                autoComplete="new-password" value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+              />
+              {confirmPassword && !passwordsMatch && (
+                <p className="text-xs text-destructive">The two passwords don’t match.</p>
+              )}
+            <div className="space-y-2">
+              <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                Date of birth
+              </label>
+              <input
+                type="date"
+                aria-label="Date of birth"
+                required
+                max={maxDob}
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+              />
+              {!dob && (
+                <p className="text-xs text-muted-foreground">Choose the day you were born — it isn’t filled in yet.</p>
+              )}
+              {dob && !ageOk && (
+                <p className="text-xs text-destructive flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  You must be at least {MIN_AGE} years old to join.
+                </p>
+              )}
+              {dob && ageOk && (
+                <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={ageConfirmed}
+                    onChange={(e) => setAgeConfirmed(e.target.checked)}
+                    className="mt-0.5 accent-primary"
+                  />
+                  <span>
+                    I confirm I am {age} years old and meet the minimum age of {MIN_AGE}. Providing false information may result in account removal.
+                  </span>
+                </label>
+              )}
+            </div>
+              {stillNeeded.length > 0 && (
+                <p className="text-xs text-muted-foreground" data-testid="signup-still-needed">
+                  Still needed: {stillNeeded.join(", ")}.
+                </p>
+              )}
+            </>
+          )}
           <button
             type="submit"
-            disabled={submitting || !signupReady}
+            disabled={submitting || inviteRejected}
             className="action-button action-button-primary w-full flex items-center justify-center gap-2 disabled:opacity-40"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            {mode === "signin" ? "Sign in" : "Sign up"}
+            {mode === "signin" ? "Sign in" : "Sign up with email"}
           </button>
+          {mode === "signup" && (
+            <p className="text-xs text-muted-foreground text-center">We’ll email you a link to confirm your account.</p>
+          )}
           {mode === "signin" && (
             <button
               type="button" onClick={sendReset}
@@ -342,6 +381,29 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             </button>
           )}
         </form>
+
+        {mode === "signup" && (
+          <>
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-xs text-muted-foreground">or</span>
+          <div className="h-px flex-1 bg-border" />
+        </div>
+
+            <p className="text-xs text-muted-foreground text-center">
+              Prefer Google or Apple? Fill in the email of that account and your date of birth above — no password needed.
+            </p>
+        <div className="space-y-2">
+          <button onClick={() => oauth("google")} type="button" disabled={inviteRejected} className="w-full h-11 rounded-full border border-[#747775] bg-white text-[#1F1F1F] dark:bg-[#131314] dark:text-[#E3E3E3] dark:border-[#8E918F] flex items-center justify-center gap-2.5 px-3 text-sm font-medium disabled:opacity-40">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+            Continue with Google
+          </button>
+          <button onClick={() => oauth("apple")} type="button" disabled={inviteRejected} className="w-full h-11 rounded-full bg-black text-white dark:bg-white dark:text-black px-4 text-[19px] font-medium disabled:opacity-40">
+            Continue with Apple
+          </button>
+        </div>
+          </>
+        )}
 
         <p className="text-center text-sm text-muted-foreground">
           {mode === "signin" ? "No account?" : "Already have one?"}{" "}
