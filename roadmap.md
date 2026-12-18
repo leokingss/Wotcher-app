@@ -1,4 +1,5 @@
 # Current work
+- [x] Add songs from artist and personal music lists to Saved, My Top 10, or a member-created named playlist (owner chose all three on 18 Dec 2026). Real-browser checks passed for both flows; test playlists were deleted.
 - [x] Protect photo, song and video files so direct links follow post privacy.
 - [x] Check group and private-account privacy for photos, songs and videos.
 - [x] Fix item loading on feed, shop and auction screens.

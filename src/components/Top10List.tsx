@@ -74,7 +74,7 @@ const Top10List = ({ songs, openCommentsId, onToggleComments, onAddSong, isOwnPr
                       queue={queue}
                       isCommentsOpen={openCommentsId === song.id}
                       onToggleComments={() => onToggleComments(song.id)}
-                      showAddToTop10={!isOwnProfile}
+                      showAddToPlaylists
                     />
                   </div>
                 </motion.div>

@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 
-export type MusicFilter = "featured" | "releases" | "singles" | "saved" | "top10";
+export type MusicFilter = "featured" | "releases" | "singles" | "saved" | "top10" | "playlists";
 
 interface MusicFilterChipsProps {
   active: MusicFilter;
@@ -14,11 +14,12 @@ const ALL_CHIPS: { id: MusicFilter; label: string }[] = [
   { id: "releases", label: "Releases" },
   { id: "singles", label: "Singles" },
   { id: "saved", label: "Saved" },
+  { id: "playlists", label: "Playlists" },
 ];
 
 const MusicFilterChips = ({ active, onChange, isOwnProfile = true }: MusicFilterChipsProps) => {
-  // "Saved" and "My Top 10" only show on your own profile
-  const ownOnly: MusicFilter[] = ["saved", "top10"];
+  // Personal collections only show on your own profile
+  const ownOnly: MusicFilter[] = ["saved", "top10", "playlists"];
   const chips = ALL_CHIPS.filter((c) => !ownOnly.includes(c.id) || isOwnProfile);
 
   return (

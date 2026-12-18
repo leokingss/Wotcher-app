@@ -8,6 +8,7 @@ import SongCard from "@/components/SongCard";
 import { useMusicLibrary } from "@/hooks/useMusicLibrary";
 import MusicFilterChips, { MusicFilter } from "@/components/MusicFilterChips";
 import Top10List from "@/components/Top10List";
+import PersonalPlaylists from "@/components/PersonalPlaylists";
 import FeaturedSongRow from "@/components/FeaturedSongRow";
 import VideoCard from "@/components/VideoCard";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -259,10 +260,10 @@ const Profile = () => {
 
   const [musicFilter, setMusicFilter] = useState<MusicFilter>(() => {
     const requested = searchParams.get("filter");
-    return requested === "featured" || requested === "releases" || requested === "singles" || (isOwnProfile && requested === "saved") ? requested : isOwnProfile ? "top10" : "releases";
+    return requested === "featured" || requested === "releases" || requested === "singles" || (isOwnProfile && (requested === "saved" || requested === "playlists")) ? requested : isOwnProfile ? "top10" : "releases";
   });
   const [musicSearch, setMusicSearch] = useState("");
-  const library = useMusicLibrary(profileUserId, musicFilter, musicSearch, activeTab === "music" && musicFilter !== "top10");
+  const library = useMusicLibrary(profileUserId, musicFilter, musicSearch, activeTab === "music" && musicFilter !== "top10" && musicFilter !== "playlists");
   const isArtist = profile?.account_type === "artist";
   const { isOfficial } = useOfficial();
   const isVerified = isOfficial(profile?.username);
@@ -722,7 +723,9 @@ const Profile = () => {
               onChange={setMusicFilter}
               isOwnProfile={isOwnProfile}
             />
-            {musicFilter === "top10" ? (
+            {musicFilter === "playlists" ? (
+              <PersonalPlaylists openCommentsId={openCommentsId} onToggleComments={handleToggleComments} />
+            ) : musicFilter === "top10" ? (
               <Top10List
                 songs={isOwnProfile ? myTop10Songs : playlist}
                 openCommentsId={openCommentsId}
@@ -738,7 +741,7 @@ const Profile = () => {
                   <EmptyState icon={musicFilter === "saved" ? Bookmark : Music} title={musicSearch ? "No matching songs" : musicFilter === "saved" ? "Nothing saved yet" : musicFilter === "featured" ? "No featured tracks" : "No releases yet"} description={musicFilter === "saved" ? "Bookmark a song on an artist’s profile to keep it here." : musicFilter === "featured" ? "Artists can feature songs from their Releases list." : "Uploaded songs appear here."} />
                 ) : library.songs.map((song) => (
                   <div key={song.id} data-testid={`library-song-${song.id}`}>
-                    <SongCard {...song} queue={library.songs} isCommentsOpen={openCommentsId === song.id} onToggleComments={() => handleToggleComments(song.id)} showAddToTop10 />
+                    <SongCard {...song} queue={library.songs} isCommentsOpen={openCommentsId === song.id} onToggleComments={() => handleToggleComments(song.id)} showAddToPlaylists />
                     {isOwnProfile && isArtist && song.artistId === user?.id && (
                       <button className="neo-button px-3 py-2 mt-2 text-xs" disabled={library.feature.isPending} onClick={() => library.feature.mutate({ id: String(song.id), featured: !song.isFeatured }, { onError: () => toast.error("Couldn’t update Featured") })}>{song.isFeatured ? "Remove from Featured" : "Add to Featured"}</button>
                     )}
