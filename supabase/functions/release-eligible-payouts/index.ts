@@ -53,6 +53,16 @@ Deno.serve(async (req) => {
           continue;
         }
 
+        // Trust Stripe, not the saved flags: the bank must be ready right now.
+        const live = await stripe.accounts.retrieve(acct.stripe_account_id);
+        if (!live.payouts_enabled || live.metadata?.user_id !== o.seller_id) {
+          await sb.from("seller_stripe_accounts")
+            .update({ charges_enabled: !!live.charges_enabled, payouts_enabled: !!live.payouts_enabled })
+            .eq("user_id", o.seller_id).eq("environment", STRIPE_ENV);
+          results.push({ id: o.id, skipped: "seller_bank_not_ready" });
+          continue;
+        }
+
         // Idempotency: use order id so retries don't double-transfer
         const transfer = await stripe.transfers.create(
           {
@@ -83,7 +93,8 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ processed: results.length, results });
+  console.log("payout release", JSON.stringify(results));
+  return json({ processed: results.length });
 });
 
 function json(body: unknown, status = 200) {

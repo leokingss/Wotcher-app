@@ -232,6 +232,13 @@
       "when": 1797588519336,
       "tag": "0032_close_message_membership_and_scope_room_peer_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797590886620,
+      "tag": "0033_seller_bank_accounts_server_only",
+      "breakpoints": true
     }
   ]
 }
