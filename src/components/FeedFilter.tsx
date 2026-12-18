@@ -100,6 +100,7 @@ const VIDEO_MOODS: { id: VideoMood; label: string; icon: any }[] = [
 interface Props {
   value: FeedFilterState;
   onChange: (v: FeedFilterState) => void;
+  compact?: boolean;
 }
 
 const isDefault = (f: FeedFilterState) =>
@@ -127,7 +128,7 @@ const countShop = (f: FeedFilterState) =>
 export const countActiveFilters = (f: FeedFilterState) =>
   countPhotos(f) + countMusic(f) + countVideo(f) + countShop(f);
 
-const FeedFilter = ({ value, onChange }: Props) => {
+const FeedFilter = ({ value, onChange, compact = false }: Props) => {
   const [open, setOpen] = useState(false);
   const active = !isDefault(value);
   const activeCat = CATS.find((c) => c.id === value.category) ?? CATS[0];
@@ -147,23 +148,31 @@ const FeedFilter = ({ value, onChange }: Props) => {
 
   return (
     <>
-      <div className="max-w-lg mx-auto px-4 pt-1 pb-3">
+      <div className={compact ? "w-full" : "max-w-lg mx-auto px-4 pt-1 pb-3"}>
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`Open feed filter — currently ${activeCat.label}`}
-          className={`w-full neo-button rounded-full relative flex items-center px-4 text-sm font-semibold transition-colors ${
-            active ? "text-primary" : "text-foreground"
-          }`}
-          style={{ height: '30px' }}
+          className={`w-full neo-button rounded-full relative flex items-center font-semibold transition-colors ${
+            compact ? "justify-center px-1 text-xs" : "px-4 text-sm"
+          } ${active ? "text-primary" : "text-foreground"}`}
+          style={{ height: compact ? "44px" : "30px" }}
         >
-          <SlidersHorizontal className={`w-4 h-4 ${active ? "text-primary" : "text-muted-foreground"}`} />
-          <span className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
-            <ActiveIcon className={`w-4 h-4 ${active ? "text-primary" : "text-muted-foreground"}`} />
-            <span>{activeCat.label}{totalCount > 0 ? ` · ${totalCount}` : ""}</span>
-            {active && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
+          {!compact && <SlidersHorizontal className={`w-4 h-4 ${active ? "text-primary" : "text-muted-foreground"}`} />}
+          <span className={compact
+            ? "flex min-w-0 items-center justify-center gap-1"
+            : "absolute left-1/2 -translate-x-1/2 flex items-center gap-2"
+          }>
+            <ActiveIcon className={`${compact ? "w-3.5 h-3.5" : "w-4 h-4"} shrink-0 ${active ? "text-primary" : "text-muted-foreground"}`} />
+            <span className="truncate">{activeCat.label}{!compact && totalCount > 0 ? ` · ${totalCount}` : ""}</span>
+            {!compact && active && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
           </span>
-          <ChevronDown className="ml-auto w-4 h-4 text-muted-foreground" />
+          {!compact && <ChevronDown className="ml-auto w-4 h-4 text-muted-foreground" />}
+          {compact && totalCount > 0 && (
+            <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[9px] leading-4 text-center">
+              {totalCount}
+            </span>
+          )}
         </button>
       </div>
 
