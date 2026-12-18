@@ -21,7 +21,7 @@ interface FeedProps {
 }
 
 const Feed = ({ mode = "live", filter = DEFAULT_FILTER }: FeedProps) => {
-  const { posts, loading, refresh } = usePosts(undefined, mode);
+  const { posts, loading, error: loadFailed, refresh } = usePosts(undefined, mode);
 
   // For You: posts that fit the member's described interests rise to the top.
   const forYou = mode === "algorithm";
@@ -105,7 +105,7 @@ const Feed = ({ mode = "live", filter = DEFAULT_FILTER }: FeedProps) => {
       {forYou && <FeedInterestsCard status={matchStatus} />}
 
       {loading ? (
-        <div className="space-y-6 px-4 pt-2" aria-label="Loading feed">
+        <div className="space-y-6 px-4 pt-2" role="status" aria-label="Loading feed">
           {[0, 1, 2].map((i) => (
             <div key={i} className="neo-card p-4 rounded-3xl space-y-3">
               <div className="flex items-center gap-3">
@@ -123,6 +123,15 @@ const Feed = ({ mode = "live", filter = DEFAULT_FILTER }: FeedProps) => {
               </div>
             </div>
           ))}
+        </div>
+      ) : loadFailed && posts.length === 0 ? (
+        <div role="alert">
+          <EmptyState
+            icon={RefreshCw}
+            title="The feed couldn't be loaded"
+            description="Check your connection and try again."
+            action={<button onClick={() => refresh()} className="neo-button px-4 py-2 rounded-xl text-sm font-semibold">Try again</button>}
+          />
         </div>
       ) : filteredPosts.length === 0 ? (
         <EmptyState

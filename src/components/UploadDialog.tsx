@@ -1,3 +1,4 @@
+import { uploadSizeError } from "@/lib/uploadLimits";
 import { useState, useRef, useEffect } from "react";
 import { guessCategory, MarketCategoryId } from "@/lib/marketplace";
 import { SHOP_CATEGORIES } from "@/components/FeedFilter";
@@ -90,7 +91,9 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
     Array.from(files).forEach((file) => {
       const isVideo = file.type.startsWith("video/");
       const isImage = file.type.startsWith("image/");
-      
+      const problem = uploadSizeError(file);
+      if (problem) { toast.error(problem); return; }
+
       if (isImage || isVideo) {
         newMediaFiles.push({
           id: Math.random().toString(36).substr(2, 9),

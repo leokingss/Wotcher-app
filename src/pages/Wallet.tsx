@@ -51,13 +51,13 @@ const Wallet = () => {
     <div className="min-h-screen bg-background pb-28">
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur">
         <div className="max-w-lg mx-auto h-14 px-3 flex items-center justify-between">
-          <button onClick={() => navigate(-1)} className="neo-button-icon p-2"><ArrowLeft className="w-5 h-5" /></button>
+          <button onClick={() => navigate(-1)} aria-label="Back" className="neo-button-icon p-2"><ArrowLeft className="w-5 h-5" /></button>
           <h1 className="font-bold">Wallet</h1>
           <div className="w-9" />
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto px-4 space-y-6">
+      <div className="max-w-lg mx-auto px-4 space-y-6">
         {/* Balance hero */}
         <div className="neo-card rounded-3xl p-6 flex flex-col items-center gap-3 relative overflow-hidden">
           <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full opacity-20"
@@ -100,7 +100,7 @@ const Wallet = () => {
               <div className="py-10 text-center">
                 <Sparkles className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
                 <p className="text-sm text-muted-foreground">No transactions yet</p>
-                <p className="text-xs text-muted-foreground/70">Top up, tip a creator, or grab a packet to start.</p>
+                <p className="text-xs text-muted-foreground">Top up, tip a creator, or grab a packet to start.</p>
               </div>
             ) : txs.map((tx) => <TxRow key={tx.id} tx={tx} />)}
           </div>
@@ -117,7 +117,7 @@ const Wallet = () => {
             {packets.map((p) => <RedPacketCard key={p.id} packet={p} />)}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 };

@@ -255,7 +255,7 @@ const BuyerProfile = () => {
 
       <section className="space-y-3 pt-2" data-testid="buyer-activity">
         <h2 className="text-lg font-bold">Shopping activity</h2>
-        <div className="flex gap-2" role="tablist" aria-label="Shopping activity">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Shopping activity">
           {TABS.map((t) => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition ${tab === t.id ? "neo-button-icon-active text-primary" : "neo-button text-muted-foreground"}`}>

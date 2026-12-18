@@ -15,7 +15,7 @@ const previewFor = (lm: any) => {
 };
 
 const Messages = () => {
-  const { items, loading } = useInbox();
+  const { items, loading, error, reload } = useInbox();
   const navigate = useNavigate();
   const [newOpen, setNewOpen] = useState(false);
   const [username, setUsername] = useState("");
@@ -37,9 +37,9 @@ const Messages = () => {
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-md" data-tour="messages-inbox">
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <button onClick={() => navigate(-1)} className="neo-button-icon p-2"><ArrowLeft className="w-5 h-5" /></button>
+          <button onClick={() => navigate(-1)} aria-label="Back" className="neo-button-icon p-2"><ArrowLeft className="w-5 h-5" /></button>
           <h1 className="font-semibold text-lg">Messages</h1>
-          <button onClick={() => setNewOpen((v) => !v)} className="neo-button-icon p-2 text-primary"><Plus className="w-5 h-5" /></button>
+          <button onClick={() => setNewOpen((v) => !v)} aria-label="New message" aria-expanded={newOpen} className="neo-button-icon p-2 text-primary"><Plus className="w-5 h-5" /></button>
         </div>
         {newOpen && (
           <div className="max-w-lg mx-auto px-4 pb-3">
@@ -49,6 +49,7 @@ const Messages = () => {
                 onChange={(e) => setUsername(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && startNew()}
                 placeholder="Start chat with @username"
+                aria-label="Username to message"
                 className="flex-1 bg-transparent text-sm outline-none px-2"
                 autoFocus
               />
@@ -58,9 +59,18 @@ const Messages = () => {
         )}
       </header>
 
-      <main className="max-w-lg mx-auto px-4 pt-2">
+      <div className="max-w-lg mx-auto px-4 pt-2">
         {loading ? (
-          <div className="text-center text-muted-foreground text-sm py-12">Loading…</div>
+          <div className="text-center text-muted-foreground text-sm py-12" role="status">Loading…</div>
+        ) : error && items.length === 0 ? (
+          <div role="alert">
+            <EmptyState
+              icon={MessageCircle}
+              title="Your messages couldn't be loaded"
+              description="Check your connection and try again."
+              action={<button onClick={() => reload()} className="neo-button px-4 py-2 rounded-xl text-sm font-semibold">Try again</button>}
+            />
+          </div>
         ) : items.length === 0 ? (
           <EmptyState icon={MessageCircle} title="No messages yet" description="Start a conversation by tapping +" />
         ) : (
@@ -94,7 +104,7 @@ const Messages = () => {
             ))}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 };

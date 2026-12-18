@@ -52,6 +52,7 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
   const { user } = useAuth();
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const fetchPosts = useCallback(async () => {
     setLoading(true);
@@ -71,7 +72,8 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
       q = q.limit(50);
     }
 
-    const { data: rawPostRows } = await q;
+    const { data: rawPostRows, error: loadError } = await q;
+    setError(!!loadError);
     const postRows = rawPostRows ? await signMediaDeep(rawPostRows) : rawPostRows;
     if (!postRows) {
       setPosts([]);
@@ -161,7 +163,7 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
     fetchPosts();
   }, [fetchPosts]);
 
-  return { posts, loading, refresh: fetchPosts };
+  return { posts, loading, error, refresh: fetchPosts };
 };
 
 export const togglePostReaction = async (

@@ -1,3 +1,4 @@
+import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
 import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useState } from "react";
@@ -216,6 +217,10 @@ const Activity = () => {
     if (!n.read) {
       await supabase.from("notifications").update({ read: true }).eq("id", n.id);
     }
+    if (n.metadata?.saved_search && n.listing_id) {
+      navigate(savedSearchItemPath(n.listing_id));
+      return;
+    }
     if (n.listing_id && n.listing?.seller_id) {
       const { data: p } = await supabase.from("profiles").select("username").eq("id", n.listing.seller_id).maybeSingle();
       if (p?.username) navigate(`/profile/${p.username}?tab=shop`);
@@ -284,7 +289,7 @@ const Activity = () => {
 
 
 
-      <main className="max-w-lg mx-auto px-4 pt-3">
+      <div className="max-w-lg mx-auto px-4 pt-3">
         {notifs.length === 0 && virtualNotifs.length === 0 ? (
           <EmptyState icon={Bell} title="No activity yet" description="Likes, comments, follows, drops and packets will show up here." />
         ) : filtered.length === 0 ? (
@@ -320,7 +325,7 @@ const Activity = () => {
                             <button onClick={() => n.actor?.username && navigate(`/profile/${n.actor.username}`)} className="font-semibold hover:underline">
                               @{n.actor?.username ?? "someone"}
                             </button>{" "}
-                            <span className="text-muted-foreground">{n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before, n.metadata.reminder_kind) : actionText[n.type]}</span>
+                            <button type="button" className="text-muted-foreground text-left inline">{n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before, n.metadata.reminder_kind) : n.metadata?.saved_search ? SAVED_SEARCH_NOTIFICATION_TEXT : actionText[n.type]}</button>
                             {n.listing?.title && (
                               <span className="text-foreground font-medium"> · {n.listing.title}</span>
                             )}
@@ -361,7 +366,7 @@ const Activity = () => {
             ))}
           </div>
         )}
-      </main>
+      </div>
 
     </div>
   );

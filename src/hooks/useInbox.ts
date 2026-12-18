@@ -17,16 +17,19 @@ export const useInbox = () => {
   const { user } = useAuth();
   const [items, setItems] = useState<InboxItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) { setItems([]); setLoading(false); return; }
     setLoading(true);
 
     // 1. my participations
-    const { data: parts } = await supabase
+    const { data: parts, error: partsError } = await supabase
       .from("conversation_participants")
       .select("conversation_id, last_read_at")
       .eq("user_id", user.id);
+    setError(!!partsError);
+    if (partsError) { setLoading(false); return; }
     const ids = (parts ?? []).map((p) => p.conversation_id);
     if (!ids.length) { setItems([]); setLoading(false); return; }
 
@@ -94,7 +97,7 @@ export const useInbox = () => {
     return () => { supabase.removeChannel(ch); };
   }, [user, load]);
 
-  return { items, loading, reload: load };
+  return { items, loading, error, reload: load };
 };
 
 export const getOrCreateDM = async (otherUserId: string): Promise<string> => {

@@ -40,7 +40,7 @@ const Labs = () => {
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto px-4 pt-4">
+      <div className="max-w-lg mx-auto px-4 pt-4">
         <AnimatePresence mode="wait">
           {!active ? (
             <motion.div
@@ -88,7 +88,7 @@ const Labs = () => {
             </motion.div>
           )}
         </AnimatePresence>
-      </main>
+      </div>
     </div>
   );
 };

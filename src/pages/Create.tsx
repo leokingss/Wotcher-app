@@ -22,7 +22,7 @@ const Create = () => {
       {/* Header */}
       <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-md">
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="neo-button-icon p-2">
+          <Link to="/" aria-label="Close" className="neo-button-icon p-2">
             <X className="w-6 h-6" />
           </Link>
           <h1 className="font-semibold">New post</h1>
@@ -32,7 +32,7 @@ const Create = () => {
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto px-4">
+      <div className="max-w-lg mx-auto px-4">
         {/* Selected Image Preview */}
         <div className="neo-card-inset p-2 rounded-2xl mb-4">
           <img 
@@ -55,7 +55,7 @@ const Create = () => {
               <LayoutGrid className="w-4 h-4" />
               <span>Select multiple</span>
             </button>
-            <button className="neo-button-icon p-2.5">
+            <button aria-label="Open camera" className="neo-button-icon p-2.5">
               <Camera className="w-5 h-5" />
             </button>
           </div>
@@ -64,12 +64,12 @@ const Create = () => {
         {/* Photo Grid */}
         <div className="grid grid-cols-4 gap-2">
           {recentPhotos.map((photo, index) => (
-            <div key={index} className="neo-card p-0.5 rounded-xl cursor-pointer">
+            <div key={index} className="neo-card p-0.5 rounded-xl">
               <img src={photo} alt="" className="w-full aspect-square object-cover rounded-lg" />
             </div>
           ))}
         </div>
-      </main>
+      </div>
     </div>
   );
 };

@@ -50,7 +50,7 @@ export const AdminShell = ({ children, title }: { children: React.ReactNode; tit
           ))}
         </nav>
       </header>
-      <main className="max-w-7xl mx-auto px-4 py-6">{children}</main>
+      <div className="max-w-7xl mx-auto px-4 py-6">{children}</div>
     </div>
   );
 };

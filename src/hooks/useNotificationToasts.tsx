@@ -1,3 +1,4 @@
+import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -156,7 +157,7 @@ export const useNotificationToasts = () => {
           }
 
           const Icon = typeIcon[n.type] ?? Bell;
-          const action = (n as any).metadata?.reminder ? reminderNotificationText((n as any).metadata.minutes_before, (n as any).metadata.reminder_kind) : actionText[n.type] ?? "new activity";
+          const action = (n as any).metadata?.reminder ? reminderNotificationText((n as any).metadata.minutes_before, (n as any).metadata.reminder_kind) : (n as any).metadata?.saved_search ? SAVED_SEARCH_NOTIFICATION_TEXT : actionText[n.type] ?? "new activity";
           const isMessage = n.type === "message";
           const preview: string | undefined = n.metadata?.preview;
 
@@ -168,6 +169,8 @@ export const useNotificationToasts = () => {
                 toast.dismiss(t);
                 if (isMessage && n.metadata?.conversation_id) {
                   navigate(`/messages/${n.metadata.conversation_id}`);
+                } else if (n.metadata?.saved_search && n.listing_id) {
+                  navigate(savedSearchItemPath(n.listing_id));
                 } else {
                   navigate("/activity");
                 }

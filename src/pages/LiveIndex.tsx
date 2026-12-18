@@ -98,7 +98,7 @@ const LiveIndex = () => {
     <div className="min-h-screen bg-background pb-24 overflow-x-hidden">
       <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-md">
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <button onClick={() => navigate(-1)} className="neo-button-icon p-2">
+          <button onClick={() => navigate(-1)} aria-label="Back" className="neo-button-icon p-2">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <h1 className="font-semibold flex items-center gap-2">
@@ -173,7 +173,7 @@ const LiveIndex = () => {
       </header>
 
       <AnimatePresence mode="wait">
-        <motion.main
+        <motion.div
           key={tab}
           drag="x"
           dragConstraints={{ left: 0, right: 0 }}
@@ -197,7 +197,7 @@ const LiveIndex = () => {
               )}
             </>
           )}
-        </motion.main>
+        </motion.div>
       </AnimatePresence>
       <GoLiveDialog open={hangoutOpen} onOpenChange={setHangoutOpen} initialKind="together" />
     </div>

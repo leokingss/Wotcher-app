@@ -120,7 +120,7 @@ const BidderRegistration = () => {
 
   return (
     <div className="max-w-xl mx-auto p-4 pb-24 space-y-4">
-      <button onClick={() => navigate(-1)} className="neo-button-icon p-2 rounded-full">
+      <button onClick={() => navigate(-1)} aria-label="Back" className="neo-button-icon p-2 rounded-full">
         <ArrowLeft className="w-4 h-4" />
       </button>
 

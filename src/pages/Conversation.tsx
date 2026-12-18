@@ -146,7 +146,7 @@ const Conversation = () => {
 
       <CallOverlay open={!!call} mode={call ?? "audio"} other={other} onClose={() => setCall(null)} />
 
-      <main ref={scrollerRef} className="flex-1 max-w-lg w-full mx-auto px-4 py-4 overflow-y-auto space-y-2">
+      <div ref={scrollerRef} className="flex-1 max-w-lg w-full mx-auto px-4 py-4 overflow-y-auto space-y-2">
         {loading ? (
           <div className="text-center text-muted-foreground text-sm py-12">Loading…</div>
         ) : messages.length === 0 ? (
@@ -220,7 +220,7 @@ const Conversation = () => {
             </div>
           );
         })}
-      </main>
+      </div>
 
       <div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] bg-background/95 backdrop-blur-md border-t border-border/30">
         <div className="max-w-lg mx-auto px-3 py-3">

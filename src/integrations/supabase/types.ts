@@ -2619,6 +2619,109 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_market_searches: {
+        Row: {
+          alerts_enabled: boolean
+          category: string | null
+          created_at: string
+          id: string
+          listing_type: string
+          max_price: number | null
+          min_price: number | null
+          time_left: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alerts_enabled?: boolean
+          category?: string | null
+          created_at?: string
+          id?: string
+          listing_type?: string
+          max_price?: number | null
+          min_price?: number | null
+          time_left?: string | null
+          user_id?: string
+        }
+        Update: {
+          alerts_enabled?: boolean
+          category?: string | null
+          created_at?: string
+          id?: string
+          listing_type?: string
+          max_price?: number | null
+          min_price?: number | null
+          time_left?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_market_searches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_market_searches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_search_alerts: {
+        Row: {
+          created_at: string
+          listing_id: string
+          search_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          listing_id: string
+          search_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          search_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_search_alerts_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_search_alerts_search_id_fkey"
+            columns: ["search_id"]
+            isOneToOne: false
+            referencedRelation: "saved_market_searches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_search_alerts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_search_alerts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seller_identity_verifications: {
         Row: {
           created_at: string
@@ -4165,6 +4268,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      deliver_saved_search_alerts: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       email_queue_dispatch: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -4433,6 +4540,10 @@ export type Database = {
       }
       media_ref_matches: {
         Args: { _name: string; _url: string }
+        Returns: boolean
+      }
+      member_can_see_listing: {
+        Args: { _listing: string; _user: string }
         Returns: boolean
       }
       move_to_dlq: {

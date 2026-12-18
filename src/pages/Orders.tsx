@@ -46,16 +46,19 @@ const Orders = () => {
   const [purchases, setPurchases] = useState<Order[]>([]);
   const [sales, setSales] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [shipDialog, setShipDialog] = useState<Order | null>(null);
   const [disputeDialog, setDisputeDialog] = useState<Order | null>(null);
 
   const load = async () => {
     if (!user) return;
     setLoading(true);
-    const [{ data: p }, { data: s }] = await Promise.all([
+    const [{ data: p, error: pError }, { data: s, error: sError }] = await Promise.all([
       supabase.from("marketplace_orders").select("*").eq("buyer_id", user.id).order("created_at", { ascending: false }),
       supabase.from("marketplace_orders").select("*").eq("seller_id", user.id).order("created_at", { ascending: false }),
     ]);
+    setLoadFailed(!!(pError || sError));
+    if (pError || sError) { setLoading(false); return; }
     const all = [...(p ?? []), ...(s ?? [])];
     const listingIds = Array.from(new Set(all.map((o) => o.listing_id)));
     const userIds = Array.from(new Set(all.flatMap((o) => [o.buyer_id, o.seller_id]).filter((id) => id !== user.id)));
@@ -129,6 +132,12 @@ const Orders = () => {
         <Link to="/protection" className="text-primary underline underline-offset-2">How buyer and seller protection works</Link>
       </p>
 
+      {loadFailed && (
+        <div role="alert" className="neo-card rounded-2xl p-4 mb-4 text-sm">
+          Your orders couldn't be loaded.{" "}
+          <button onClick={() => { setLoading(true); load(); }} className="text-primary font-semibold underline">Try again</button>
+        </div>
+      )}
       <Tabs defaultValue="purchases">
         <TabsList className="mb-4">
           <TabsTrigger value="purchases">Purchases ({purchases.length})</TabsTrigger>
@@ -136,7 +145,7 @@ const Orders = () => {
         </TabsList>
 
         <TabsContent value="purchases">
-          {loading ? <Skeleton /> : purchases.length === 0 ? (
+          {loading ? <Skeleton /> : loadFailed && purchases.length === 0 ? null : purchases.length === 0 ? (
             <Empty text="You haven't bought anything yet." />
           ) : (
             <div className="space-y-3">
@@ -150,7 +159,7 @@ const Orders = () => {
         </TabsContent>
 
         <TabsContent value="sales">
-          {loading ? <Skeleton /> : sales.length === 0 ? (
+          {loading ? <Skeleton /> : loadFailed && sales.length === 0 ? null : sales.length === 0 ? (
             <Empty text="You haven't sold anything yet." />
           ) : (
             <div className="space-y-3">
@@ -434,7 +443,7 @@ export const ShipDialog = ({ order, onClose, onShipped }: {
 };
 
 const Skeleton = () => (
-  <div className="flex items-center gap-2 text-muted-foreground">
+  <div className="flex items-center gap-2 text-muted-foreground" role="status">
     <Loader2 className="size-4 animate-spin" /> Loading orders…
   </div>
 );

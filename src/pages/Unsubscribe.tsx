@@ -49,7 +49,7 @@ const Unsubscribe = () => {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-background px-6">
+    <div className="min-h-screen flex items-center justify-center bg-background px-6">
       <div className="neo-card max-w-md w-full p-8 text-center space-y-5 rounded-3xl">
         <h1 className="text-2xl font-bold">Email preferences</h1>
 
@@ -82,7 +82,7 @@ const Unsubscribe = () => {
           <p className="text-destructive">{state.message}</p>
         )}
       </div>
-    </main>
+    </div>
   );
 };
 

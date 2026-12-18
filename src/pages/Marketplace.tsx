@@ -17,6 +17,9 @@ import TimeLeft from "@/components/TimeLeft";
 import SaveButton from "@/components/SaveButton";
 import WatchButton from "@/components/WatchButton";
 import { useListingFavorites } from "@/hooks/useListingFavorites";
+import SavedSearches from "@/components/SavedSearches";
+import EndingSoon from "@/components/EndingSoon";
+import { criteriaFromFilters } from "@/lib/savedSearches";
 
 interface MarketItem {
   id: string;
@@ -93,7 +96,6 @@ const Marketplace = () => {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const filters = parseMarketFilters(params);
-  const [openId, setOpenId] = useState<string | null>(null);
   const favorites = useListingFavorites();
   const mineKey = filters.mine ? favorites.ids.join(",") : "";
   const [minText, setMinText] = useState(filters.min?.toString() ?? "");
@@ -111,6 +113,10 @@ const Marketplace = () => {
       Object.entries(changes).forEach(([k, v]) => (v == null || v === "" ? next.delete(k) : next.set(k, v)));
       return next;
     }, { replace: true });
+
+  // The open item lives in the address, so a notification can link straight to it.
+  const openId = params.get("item");
+  const setOpenId = (id: string | null) => update({ item: id });
 
   const query = useInfiniteQuery({
     queryKey: ["marketplace", filters.mine ? "mine" : "all", mineKey, filters.category, filters.type, filters.min, filters.max, filters.timeLeft, filters.sort],
@@ -155,6 +161,8 @@ const Marketplace = () => {
             </p>
           </div>
         </div>
+
+        <EndingSoon onOpen={setOpenId} />
 
         {/* Categories */}
         <div className="flex gap-4 overflow-x-auto scrollbar-none -mx-4 px-4 py-2" role="group" aria-label="Category">
@@ -252,6 +260,8 @@ const Marketplace = () => {
             </div>
           </div>
         )}
+
+        <SavedSearches current={criteriaFromFilters(filters)} onApply={update} />
 
         {/* Result bar */}
         <div className="flex items-center justify-between gap-3 mt-6 mb-3">

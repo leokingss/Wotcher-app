@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import PageTransition from "@/components/PageTransition";
@@ -72,6 +72,8 @@ const AnimatedRoutes = () => {
   const { user } = useAuth();
   const hideNav = !user || location.pathname === "/auth" || location.pathname === "/join" || location.pathname === "/reset-password" || location.pathname === "/showcase" || location.pathname.startsWith("/live/");
   return (
+    <>
+    <main>
     <AnimatePresence mode="wait" initial={false}>
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<PageTransition><Root /></PageTransition>} />
@@ -120,8 +122,10 @@ const AnimatedRoutes = () => {
         <Route path="/protection" element={<PageTransition><Policies slug="protection" /></PageTransition>} />
         <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
       </Routes>
-      {!hideNav && <BottomNav />}
     </AnimatePresence>
+    </main>
+    {!hideNav && <BottomNav />}
+    </>
   );
 };
 
@@ -155,6 +159,7 @@ const App = () => (
                         <GroupBuysProvider>
                           <NotificationCenterProvider>
                             <PredictProvider>
+                              <MotionConfig reducedMotion="user">
                               <TooltipProvider>
                                 <Toaster />
                                 <Sonner />
@@ -164,6 +169,7 @@ const App = () => (
                                 <AppTourOverlay />
                                 <MiniPlayer />
                               </TooltipProvider>
+                              </MotionConfig>
                             </PredictProvider>
                           </NotificationCenterProvider>
                         </GroupBuysProvider>

@@ -1,3 +1,4 @@
+import { MAX_AUDIO_MB, MAX_VIDEO_MB, uploadSizeError } from "@/lib/uploadLimits";
 import { useRef, useState } from "react";
 import AudiencePicker from "@/components/stories/AudiencePicker";
 import type { FriendCircleEnum } from "@/hooks/useFriendCircles";
@@ -15,6 +16,14 @@ interface Props {
 }
 
 type Mode = "track" | "video";
+
+/** Keeps a chosen file only when it is small enough to upload; otherwise says why. */
+const pick = (file: File | undefined): File | null => {
+  if (!file) return null;
+  const problem = uploadSizeError(file);
+  if (problem) { toast.error(problem); return null; }
+  return file;
+};
 
 const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
   const { user, profile } = useAuth();
@@ -159,7 +168,7 @@ const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
                 {mediaFile?.name || (mode === "track" ? "Choose audio file" : "Choose video file")}
               </p>
               <p className="text-xs text-muted-foreground">
-                {mediaFile ? `${(mediaFile.size / 1024 / 1024).toFixed(1)} MB` : mode === "track" ? "MP3, WAV, M4A" : "MP4, MOV"}
+                {mediaFile ? `${(mediaFile.size / 1024 / 1024).toFixed(1)} MB` : mode === "track" ? `MP3, WAV, M4A · up to ${MAX_AUDIO_MB} MB` : `MP4, MOV · up to ${MAX_VIDEO_MB} MB`}
               </p>
             </div>
           </button>
@@ -167,7 +176,7 @@ const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
             ref={mediaRef}
             type="file"
             accept={mode === "track" ? "audio/*" : "video/*"}
-            onChange={(e) => setMediaFile(e.target.files?.[0] ?? null)}
+            onChange={(e) => setMediaFile(pick(e.target.files?.[0]))}
             className="hidden"
           />
 
@@ -188,7 +197,7 @@ const ArtistUploadDialog = ({ open, onOpenChange, onUploaded }: Props) => {
             ref={coverRef}
             type="file"
             accept="image/*"
-            onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
+            onChange={(e) => setCoverFile(pick(e.target.files?.[0]))}
             className="hidden"
           />
 

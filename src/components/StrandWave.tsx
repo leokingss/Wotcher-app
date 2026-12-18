@@ -34,6 +34,7 @@ const StrandWave = ({ isPlaying, height = 22, className = "" }: StrandWaveProps)
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const draw = () => {
       const rect = canvas.getBoundingClientRect();
       const w = rect.width;
@@ -99,7 +100,8 @@ const StrandWave = ({ isPlaying, height = 22, className = "" }: StrandWaveProps)
       ctx.stroke();
 
       phaseRef.current += isPlaying ? 0.06 + pseudoIntensity * 0.04 : 0.012;
-      rafRef.current = requestAnimationFrame(draw);
+      // People who ask for less motion get a still wave.
+      if (!reduceMotion) rafRef.current = requestAnimationFrame(draw);
     };
 
     draw();

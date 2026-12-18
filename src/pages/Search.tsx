@@ -138,6 +138,7 @@ const Search = () => {
 
   return (
     <div className="min-h-screen bg-background pb-24">
+      <h1 className="sr-only">Search</h1>
       {/* Search Bar */}
       <div className="sticky top-0 z-50 bg-background/90 backdrop-blur-md p-4">
         <div className="max-w-lg mx-auto">
@@ -290,7 +291,7 @@ const Search = () => {
                       <img
                         src={item.src}
                         alt=""
-                        className="w-full object-cover rounded-xl hover:opacity-90 transition-opacity cursor-pointer"
+                        className="w-full object-cover rounded-xl hover:opacity-90 transition-opacity"
                       />
                       {item.reason && (
                         <Tooltip>

@@ -428,7 +428,8 @@ const Profile = () => {
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto px-4">
+      <div className="max-w-lg mx-auto px-4">
+        <h1 className="sr-only">Profile</h1>
         {/* Profile Stats - hero with grain texture */}
         <div className="grain-overlay rounded-3xl">
         <div className="flex items-center justify-center gap-8 py-6">
@@ -470,6 +471,7 @@ const Profile = () => {
             {isOwnProfile && (
               <button
                 onClick={() => setProfilePhotoDialogOpen(true)}
+                aria-label="Change profile photo"
                 className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary rounded-full flex items-center justify-center text-primary-foreground shadow-lg z-10"
               >
                 <Plus className="w-4 h-4" />
@@ -614,19 +616,20 @@ const Profile = () => {
         {/* Tabs - icon buttons with sliding active indicator */}
         <div className="flex justify-between mb-4">
           {[
-            { id: "posts", Icon: Grid3X3 },
-            { id: "music", Icon: Music },
-            { id: "videos", Icon: Film },
-            { id: "photos", Icon: UserSquare2 },
-            { id: "links", Icon: LinkIcon },
-            { id: "shop", Icon: ShoppingBag },
-            { id: "saved", Icon: Bookmark },
-          ].map(({ id, Icon }) => {
+            { id: "posts", label: "All posts", Icon: Grid3X3 },
+            { id: "music", label: "Music", Icon: Music },
+            { id: "videos", label: "Videos", Icon: Film },
+            { id: "photos", label: "Photos", Icon: UserSquare2 },
+            { id: "links", label: "Links", Icon: LinkIcon },
+            { id: "shop", label: "Shop", Icon: ShoppingBag },
+            { id: "saved", label: "Saved", Icon: Bookmark },
+          ].map(({ id, label, Icon }) => {
             const isActive = activeTab === id;
             return (
               <button
                 key={id}
                 onClick={() => setActiveTab(id)}
+                aria-label={label}
                 className={`relative w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
                   isActive ? "text-primary" : "neo-button-icon text-muted-foreground"
                 }`}
@@ -926,7 +929,7 @@ const Profile = () => {
         </AnimatePresence>
         </>
         )}
-      </main>
+      </div>
 
       {/* Profile Photo Dialog */}
       <Dialog open={profilePhotoDialogOpen} onOpenChange={setProfilePhotoDialogOpen}>

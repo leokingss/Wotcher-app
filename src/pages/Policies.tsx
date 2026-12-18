@@ -62,7 +62,7 @@ const Policies = ({ slug }: { slug?: PolicySlug }) => {
 
   if (!policy) {
     return (
-      <main className="min-h-screen pb-32 px-5 pt-6 max-w-xl mx-auto">
+      <div className="min-h-screen pb-32 px-5 pt-6 max-w-xl mx-auto">
         <BackButton />
         <h1 className="text-2xl font-bold tracking-tight">Terms & policies</h1>
         <p className="text-sm text-muted-foreground mt-1 mb-6">
@@ -86,12 +86,12 @@ const Policies = ({ slug }: { slug?: PolicySlug }) => {
           })}
         </nav>
         <Contact />
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen pb-32 px-5 pt-6 max-w-2xl mx-auto">
+    <div className="min-h-screen pb-32 px-5 pt-6 max-w-2xl mx-auto">
       <BackButton to="/policies" />
       <h1 className="text-2xl font-bold tracking-tight">{policy.title}</h1>
       <p className="text-sm text-muted-foreground mt-1">{policy.summary}</p>
@@ -119,7 +119,7 @@ const Policies = ({ slug }: { slug?: PolicySlug }) => {
         ))}
       </nav>
       <Contact />
-    </main>
+    </div>
   );
 };
 

@@ -36,7 +36,7 @@ const BottomNav = () => {
   return (
     <>
       <div className="fixed bottom-0 left-0 right-0 z-50">
-        <nav className="neo-card max-w-lg mx-auto px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between rounded-none rounded-t-2xl">
+        <nav aria-label="Main" className="neo-card max-w-lg mx-auto px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between rounded-none rounded-t-2xl">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = item.path ? location.pathname === item.path : false;
@@ -61,6 +61,8 @@ const BottomNav = () => {
               <Link
                 key={item.path}
                 to={item.path!}
+                aria-label={showBadge ? `${item.label}, ${unread} unread` : item.label}
+                aria-current={isActive ? "page" : undefined}
                 onClick={(e) => { if (!requireAuth(item.path)) e.preventDefault(); }}
                 className={`relative w-11 h-11 flex items-center justify-center rounded-full transition-all ${
                   isActive
@@ -69,6 +71,7 @@ const BottomNav = () => {
                 }`}
               >
                 <Icon
+                  aria-hidden="true"
                   className={`w-5 h-5 ${isActive ? 'stroke-[2.5px]' : ''}`}
                   fill={isActive ? 'currentColor' : 'none'}
                 />

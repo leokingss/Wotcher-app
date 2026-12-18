@@ -60,7 +60,7 @@ const InviteFriends = () => {
 
   return (
     <div className="min-h-screen pb-32 px-5 pt-6 max-w-xl mx-auto">
-      <button onClick={() => navigate(-1)} className="neo-button-icon p-2 mb-4">
+      <button onClick={() => navigate(-1)} aria-label="Back" className="neo-button-icon p-2 mb-4">
         <ArrowLeft className="w-5 h-5" />
       </button>
 
@@ -83,7 +83,7 @@ const InviteFriends = () => {
           <input
             type="email" placeholder="friend@example.com" value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="neo-card-inset flex-1 px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+            className="neo-card-inset flex-1 min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
           />
           <button
             disabled={!email || submitting === "email" || remaining <= 0}
@@ -99,7 +99,7 @@ const InviteFriends = () => {
           <input
             type="tel" placeholder="+1 555 123 4567" value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="neo-card-inset flex-1 px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+            className="neo-card-inset flex-1 min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
           />
           <button
             disabled={!phone || submitting === "sms" || remaining <= 0}

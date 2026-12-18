@@ -99,7 +99,7 @@ const ListDetail = () => {
         </div>
       </header>
 
-      <main className="max-w-lg mx-auto px-4 pt-2">
+      <div className="max-w-lg mx-auto px-4 pt-2">
         {items.length === 0 ? (
           <EmptyState icon={Bookmark} title="Empty list" description="Save posts and listings to fill this list." />
         ) : (
@@ -160,7 +160,7 @@ const ListDetail = () => {
             ))}
           </div>
         )}
-      </main>
+      </div>
 
       {openListing && <ListingDialog listingId={openListing} open={!!openListing} onOpenChange={(v) => !v && setOpenListing(null)} />}
     </div>

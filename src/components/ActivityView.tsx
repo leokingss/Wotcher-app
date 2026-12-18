@@ -1,3 +1,4 @@
+import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
 import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
@@ -305,6 +306,10 @@ const ActivityView = () => {
       await supabase.from("notifications").update({ read: true }).eq("id", n.id);
       setNotifs((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
     }
+    if (n.metadata?.saved_search && n.listing_id) {
+      navigate(savedSearchItemPath(n.listing_id));
+      return;
+    }
     if (n.listing_id && n.listing?.seller_id) {
       const { data: p } = await supabase.from("profiles").select("username").eq("id", n.listing.seller_id).maybeSingle();
       if (p?.username) navigate(`/profile/${p.username}?tab=shop`);
@@ -493,7 +498,7 @@ const ActivityView = () => {
                             <button onClick={() => n.actor?.username && navigate(`/profile/${n.actor.username}`)} className="font-semibold hover:underline">
                               @{n.actor?.username ?? "someone"}
                             </button>{" "}
-                            <span className="text-muted-foreground">{n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before, n.metadata.reminder_kind) : actionText[n.type]}</span>
+                            <button type="button" className="text-muted-foreground text-left inline">{n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before, n.metadata.reminder_kind) : n.metadata?.saved_search ? SAVED_SEARCH_NOTIFICATION_TEXT : actionText[n.type]}</button>
                             {n.listing?.title && (
                               <span className="text-foreground font-medium"> · {n.listing.title}</span>
                             )}

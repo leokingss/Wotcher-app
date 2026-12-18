@@ -28,7 +28,7 @@ const EmptyState = ({ icon: Icon, title, description, action }: EmptyStateProps)
         <Icon className="w-8 h-8 text-primary" />
       </div>
     </div>
-    <h3 className="font-semibold text-base mb-1">{title}</h3>
+    <h2 className="font-semibold text-base mb-1">{title}</h2>
     {description && (
       <p className="text-sm text-muted-foreground max-w-xs">{description}</p>
     )}
