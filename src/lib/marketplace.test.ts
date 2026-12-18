@@ -8,17 +8,17 @@ const parse = (q: string) => parseMarketFilters(new URLSearchParams(q));
 describe("marketplace filters", () => {
   it("shows everything when no filter is chosen", () => {
     const f = parse("");
-    expect(f).toEqual({ category: null, type: "all", min: null, max: null, timeLeft: null, sort: "newest" });
+    expect(f).toEqual({ category: null, type: "all", min: null, max: null, timeLeft: null, mine: false, sort: "newest" });
     expect(hasActiveMarketFilters(f)).toBe(false);
   });
   it("reads a category, a price range and a kind of sale", () => {
     const f = parse("cat=watches&min=25&max=100&type=auction&sort=price_asc");
-    expect(f).toEqual({ category: "watches", type: "auction", min: 25, max: 100, timeLeft: null, sort: "price_asc" });
+    expect(f).toEqual({ category: "watches", type: "auction", min: 25, max: 100, timeLeft: null, mine: false, sort: "price_asc" });
     expect(hasActiveMarketFilters(f)).toBe(true);
   });
   it("ignores values it does not know", () => {
     expect(parse("cat=cars&min=-5&max=abc&type=rent&sort=random")).toEqual(
-      { category: null, type: "all", min: null, max: null, timeLeft: null, sort: "newest" },
+      { category: null, type: "all", min: null, max: null, timeLeft: null, mine: false, sort: "newest" },
     );
   });
   it("reads a time-left filter and shows auctions only", () => {
@@ -59,5 +59,11 @@ describe("marketplace filters", () => {
     expect(guessCategory("Leather boots")).toBe("shoes");
     expect(guessCategory("Spring collection")).toBe("other");
     expect(guessCategory("Mystery box")).toBe("other");
+  });
+
+  it("reads the favourites and watched filter from the address", () => {
+    expect(parse("mine=1").mine).toBe(true);
+    expect(parse("mine=yes").mine).toBe(false);
+    expect(hasActiveMarketFilters(parse("mine=1"))).toBe(true);
   });
 });

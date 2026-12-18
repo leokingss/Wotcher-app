@@ -274,6 +274,13 @@
       "when": 1797594735324,
       "tag": "0038_member_message_contact_choices",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797595433331,
+      "tag": "0039_watch_items_and_auction_start_reminders",
+      "breakpoints": true
     }
   ]
 }

@@ -38,3 +38,4 @@
 - [ ] Optional extra protection for admin accounts: a second sign-in step (owner's decision).
 - [x] Launch policies (18 Dec 2026): Terms, Privacy Policy, Community Guidelines and Buyer & Seller Protection at /policies, linked from Settings, sign-up and Orders; written from the app's real rules.
 - [ ] Policies show the owner's placeholders "Company name here" and "add email here" (owner will supply the real ones later; law is England and Wales); owner to have the wording reviewed by a qualified person before real purchases.
+- [x] Marketplace favourites and watching (18 Dec 2026): heart on buy-now items, eye on auctions; watching asks about a notification before the auction starts and before it closes; "My favourites & watched auctions" filter.

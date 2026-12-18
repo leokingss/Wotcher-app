@@ -138,6 +138,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          kind: string
           listing_id: string
           minutes_before: number
           remind_at: string
@@ -148,6 +149,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          kind?: string
           listing_id: string
           minutes_before: number
           remind_at: string
@@ -157,6 +159,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          kind?: string
           listing_id?: string
           minutes_before?: number
           remind_at?: string

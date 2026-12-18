@@ -493,7 +493,7 @@ const ActivityView = () => {
                             <button onClick={() => n.actor?.username && navigate(`/profile/${n.actor.username}`)} className="font-semibold hover:underline">
                               @{n.actor?.username ?? "someone"}
                             </button>{" "}
-                            <span className="text-muted-foreground">{n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before) : actionText[n.type]}</span>
+                            <span className="text-muted-foreground">{n.metadata?.reminder ? reminderNotificationText(n.metadata.minutes_before, n.metadata.reminder_kind) : actionText[n.type]}</span>
                             {n.listing?.title && (
                               <span className="text-foreground font-medium"> · {n.listing.title}</span>
                             )}

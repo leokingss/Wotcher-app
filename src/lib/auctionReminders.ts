@@ -10,7 +10,24 @@ export const REMINDER_PRESETS: { label: string; minutes: number }[] = [
   { label: "1 day", minutes: 1440 },
 ];
 
-/** When the reminder fires: the auction's end time minus the chosen lead. */
+/** A reminder counts down to the auction opening ("start") or closing ("end"). */
+export type ReminderKind = "start" | "end";
+
+/** What the Watch question pre-selects: 15 minutes before it opens, 1 hour before it closes. */
+export const DEFAULT_LEAD: Record<ReminderKind, number> = { start: 15, end: 60 };
+
+/** The lead times still ahead for a reminder before the given moment (the start or the end). */
+export const availableLeads = (at: string | null | undefined, now = Date.now()) =>
+  REMINDER_PRESETS.filter((p) => canSetReminder(at, p.minutes, now));
+
+/** The lead to pre-select: the usual one when still possible, else the longest one that is. */
+export const suggestedLead = (kind: ReminderKind, at: string | null | undefined, now = Date.now()): number | null => {
+  const leads = availableLeads(at, now).map((p) => p.minutes);
+  if (leads.length === 0) return null;
+  return leads.includes(DEFAULT_LEAD[kind]) ? DEFAULT_LEAD[kind] : leads[leads.length - 1];
+};
+
+/** When the reminder fires: the auction's start or end time minus the chosen lead. */
 export const reminderTime = (endsAt: string | null | undefined, minutes: number): number | null => {
   if (!endsAt) return null;
   const ends = new Date(endsAt).getTime();
@@ -32,5 +49,7 @@ export const formatLead = (minutes: number): string => {
 };
 
 /** Text shown for a delivered reminder notification. */
-export const reminderNotificationText = (minutes: number | null | undefined): string =>
-  minutes ? `reminder — ends in ${formatLead(minutes)}` : "reminder — ending soon";
+export const reminderNotificationText = (minutes: number | null | undefined, kind: ReminderKind | null = "end"): string => {
+  if (kind === "start") return minutes ? `reminder — bidding opens in ${formatLead(minutes)}` : "reminder — bidding opens soon";
+  return minutes ? `reminder — ends in ${formatLead(minutes)}` : "reminder — ending soon";
+};

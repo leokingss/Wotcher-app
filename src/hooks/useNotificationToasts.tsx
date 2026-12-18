@@ -156,7 +156,7 @@ export const useNotificationToasts = () => {
           }
 
           const Icon = typeIcon[n.type] ?? Bell;
-          const action = (n as any).metadata?.reminder ? reminderNotificationText((n as any).metadata.minutes_before) : actionText[n.type] ?? "new activity";
+          const action = (n as any).metadata?.reminder ? reminderNotificationText((n as any).metadata.minutes_before, (n as any).metadata.reminder_kind) : actionText[n.type] ?? "new activity";
           const isMessage = n.type === "message";
           const preview: string | undefined = n.metadata?.preview;
 

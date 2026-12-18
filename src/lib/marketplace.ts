@@ -56,6 +56,8 @@ export interface MarketFilters {
   min: number | null;
   max: number | null;
   timeLeft: MarketTimeLeft | null;
+  /** Only the member's own favourites and watched auctions. */
+  mine: boolean;
   sort: MarketSort;
 }
 
@@ -81,6 +83,7 @@ export const parseMarketFilters = (params: URLSearchParams): MarketFilters => {
     min,
     max,
     timeLeft,
+    mine: params.get("mine") === "1",
     sort: sort === "price_asc" || sort === "price_desc" ? sort : "newest",
   };
 };
@@ -101,4 +104,4 @@ export const itemDisplayPrice = (l: { price?: number | null; current_bid?: numbe
   l.price ?? l.current_bid ?? l.starting_bid ?? null;
 
 export const hasActiveMarketFilters = (f: MarketFilters): boolean =>
-  f.category != null || f.type !== "all" || f.min != null || f.max != null || f.timeLeft != null;
+  f.category != null || f.type !== "all" || f.min != null || f.max != null || f.timeLeft != null || f.mine;

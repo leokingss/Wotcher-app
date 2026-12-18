@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Clock, Gavel, LayoutGrid, Store, Tag } from "lucide-react";
+import { ArrowLeft, Clock, Gavel, Heart, LayoutGrid, Store, Tag } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { LISTING_COLUMNS } from "@/hooks/useListings";
 import { signMediaDeep } from "@/lib/mediaUrl";
@@ -14,6 +15,8 @@ import { SHOP_CATEGORIES } from "@/components/FeedFilter";
 import ListingDialog from "@/components/ListingDialog";
 import TimeLeft from "@/components/TimeLeft";
 import SaveButton from "@/components/SaveButton";
+import WatchButton from "@/components/WatchButton";
+import { useListingFavorites } from "@/hooks/useListingFavorites";
 
 interface MarketItem {
   id: string;
@@ -44,7 +47,8 @@ const SORTS: { id: MarketSort; label: string }[] = [
 
 const categoryLabel = (id: string) => SHOP_CATEGORIES.find((c) => c.id === id)?.label ?? "Other";
 
-const fetchPage = async (f: MarketFilters, offset: number) => {
+const fetchPage = async (f: MarketFilters, offset: number, mineIds: string[]) => {
+  if (f.mine && mineIds.length === 0) return { items: [] as MarketItem[], count: 0, received: 0 };
   let q = supabase
     .from("listings")
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,6 +63,7 @@ const fetchPage = async (f: MarketFilters, offset: number) => {
   } else if (f.type === "fixed") q = q.eq("type", "fixed");
   else if (f.type === "auction") q = q.eq("type", "auction").gt("ends_at", now.toISOString());
   else q = q.or(`type.eq.fixed,ends_at.gt.${now.toISOString()}`);
+  if (f.mine) q = q.in("id", mineIds);
   if (f.category) q = q.eq("category", f.category);
   if (f.min != null) q = q.gte("display_price", f.min);
   if (f.max != null) q = q.lte("display_price", f.max);
@@ -89,6 +94,8 @@ const Marketplace = () => {
   const [params, setParams] = useSearchParams();
   const filters = parseMarketFilters(params);
   const [openId, setOpenId] = useState<string | null>(null);
+  const favorites = useListingFavorites();
+  const mineKey = filters.mine ? favorites.ids.join(",") : "";
   const [minText, setMinText] = useState(filters.min?.toString() ?? "");
   const [maxText, setMaxText] = useState(filters.max?.toString() ?? "");
 
@@ -106,9 +113,9 @@ const Marketplace = () => {
     }, { replace: true });
 
   const query = useInfiniteQuery({
-    queryKey: ["marketplace", filters.category, filters.type, filters.min, filters.max, filters.timeLeft, filters.sort],
+    queryKey: ["marketplace", filters.mine ? "mine" : "all", mineKey, filters.category, filters.type, filters.min, filters.max, filters.timeLeft, filters.sort],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => fetchPage(filters, pageParam),
+    queryFn: ({ pageParam }) => fetchPage(filters, pageParam, favorites.ids),
     getNextPageParam: (last, pages) =>
       mayHaveMore(last.received) ? pages.reduce((n, p) => n + p.received, 0) : undefined,
   });
@@ -177,6 +184,17 @@ const Marketplace = () => {
           ))}
         </div>
 
+        <button
+          onClick={() => {
+            if (!favorites.signedIn) { toast.error("Sign in to see your favourites and watched auctions"); return; }
+            update({ mine: filters.mine ? null : "1" });
+          }}
+          aria-pressed={filters.mine}
+          className={`${chip(filters.mine)} mt-3 flex items-center gap-1.5`}
+        >
+          <Heart className="w-3.5 h-3.5" /> My favourites & watched auctions
+        </button>
+
         {/* Price */}
         <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold mt-5 mb-2">Price</p>
         <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-4 px-4 pb-1" role="group" aria-label="Price range">
@@ -240,7 +258,7 @@ const Marketplace = () => {
           <p className="text-xs text-muted-foreground" data-testid="market-count">
             {query.isLoading ? "Loading…" : total != null ? `${total} ${total === 1 ? "item" : "items"}` : `${items.length} items`}
             {hasActiveMarketFilters(filters) && (
-              <button onClick={() => update({ cat: null, type: null, min: null, max: null, time: null })} className="ml-2 text-primary font-semibold">
+              <button onClick={() => update({ cat: null, type: null, min: null, max: null, time: null, mine: null })} className="ml-2 text-primary font-semibold">
                 Clear filters
               </button>
             )}
@@ -269,7 +287,7 @@ const Marketplace = () => {
         ) : items.length === 0 ? (
           <div className="neo-card rounded-2xl py-10 px-4 text-center" data-testid="market-empty">
             <p className="text-sm text-muted-foreground">
-              {hasActiveMarketFilters(filters) ? "Nothing matches these filters right now." : "Nothing is for sale yet."}
+              {filters.mine && favorites.ids.length === 0 ? "You haven't added a favourite or watched an auction yet." : hasActiveMarketFilters(filters) ? "Nothing matches these filters right now." : "Nothing is for sale yet."}
             </p>
           </div>
         ) : (
@@ -293,6 +311,10 @@ const Marketplace = () => {
                     <span className="absolute top-2 left-2 px-2 py-1 rounded-full text-[10px] font-semibold bg-background/80 backdrop-blur-md flex items-center gap-1">
                       {it.type === "auction" ? <><Gavel className="w-3 h-3" /> Auction</> : <><Tag className="w-3 h-3" /> Buy now</>}
                     </span>
+                    <WatchButton
+                      listingId={it.id} type={it.type} title={it.title} startsAt={it.starts_at} endsAt={it.ends_at}
+                      className="absolute top-2 right-2 w-8 h-8 rounded-full"
+                    />
                     <SaveButton
                       itemType="listing" itemId={it.id} itemTitle={it.title}
                       className="absolute bottom-2 right-2 w-8 h-8 rounded-full" iconClassName="w-4 h-4 text-white"
