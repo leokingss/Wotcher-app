@@ -53,7 +53,7 @@ const AdminDisputes = () => {
 
   return (
     <AdminShell title="Disputes">
-      <div className="flex gap-2 mb-4">
+      <div className="flex flex-wrap gap-2 mb-4">
         {["open", "refunded", "resolved", "rejected", "all"].map((s) => (
           <button key={s} onClick={() => setStatus(s)}
             className={`px-3 py-1.5 rounded-full text-xs font-medium ${status === s ? "neo-button-icon-active" : "neo-card-inset text-muted-foreground"}`}>

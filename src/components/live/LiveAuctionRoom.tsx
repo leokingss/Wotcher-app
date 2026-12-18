@@ -118,7 +118,7 @@ const LiveAuctionRoom = ({ roomId }: { roomId: string }) => {
             </span>
           </div>
           {isHost ? (
-            <button onClick={onEnd} className="px-3 py-1.5 rounded-full bg-destructive text-white text-xs font-bold">End live</button>
+            <button onClick={onEnd} className="px-3 py-1.5 rounded-full bg-destructive text-destructive-foreground text-xs font-bold">End live</button>
           ) : (
             <button onClick={onShare} aria-label="Share" className="neo-button-icon p-2 bg-background/40 backdrop-blur-sm">
               <Share2 className="w-5 h-5 text-white" />

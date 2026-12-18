@@ -54,6 +54,8 @@ const ShopView = ({ onOpenListing }: Props) => {
   const [featuredSellers, setFeaturedSellers] = useState<SectionState<FeaturedSeller>>({ loading: true, data: [] });
   const [saved, setSaved] = useState<SectionState<Listing>>({ loading: true, data: [] });
   const [forYou, setForYou] = useState<SectionState<ForYouItem>>({ loading: true, data: [] });
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const savedListingIds = useMemo(() => {
     const ids = new Set<string>();
@@ -69,6 +71,9 @@ const ShopView = ({ onOpenListing }: Props) => {
 
   useEffect(() => {
     const nowIso = new Date().toISOString();
+    setFailed(false);
+    setEndingSoon({ loading: true, data: [] });
+    setJustListed({ loading: true, data: [] });
 
     // Ending soon
     supabase
@@ -79,7 +84,7 @@ const ShopView = ({ onOpenListing }: Props) => {
       .gt("ends_at", nowIso)
       .order("ends_at", { ascending: true })
       .limit(10)
-      .then(async ({ data }) => setEndingSoon({ loading: false, data: mapImg(await signMediaDeep((data ?? []) as any[])) }));
+      .then(async ({ data, error }) => { if (error) setFailed(true); setEndingSoon({ loading: false, data: mapImg(await signMediaDeep((data ?? []) as any[])) }); });
 
     // Just listed
     supabase
@@ -88,7 +93,7 @@ const ShopView = ({ onOpenListing }: Props) => {
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .limit(10)
-      .then(async ({ data }) => setJustListed({ loading: false, data: mapImg(await signMediaDeep((data ?? []) as any[])) }));
+      .then(async ({ data, error }) => { if (error) setFailed(true); setJustListed({ loading: false, data: mapImg(await signMediaDeep((data ?? []) as any[])) }); });
 
     // Featured sellers
     (async () => {
@@ -127,7 +132,7 @@ const ShopView = ({ onOpenListing }: Props) => {
         .filter(Boolean) as FeaturedSeller[];
       setFeaturedSellers({ loading: false, data: mapped });
     })();
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     if (!user) {
@@ -267,6 +272,15 @@ const ShopView = ({ onOpenListing }: Props) => {
     fromFollowing.data.length === 0 &&
     featuredSellers.data.length === 0 &&
     saved.data.length === 0;
+
+  if (failed && endingSoon.data.length === 0 && justListed.data.length === 0) {
+    return (
+      <div role="alert" className="neo-card rounded-2xl p-6 text-center">
+        <p className="text-sm text-muted-foreground mb-3">The shop couldn't be loaded.</p>
+        <button className="action-button action-button-outline" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+      </div>
+    );
+  }
 
   if (allEmpty) {
     return (

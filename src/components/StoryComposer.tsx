@@ -282,7 +282,7 @@ const StoryComposer = ({ open, onOpenChange, onPublished }: StoryComposerProps) 
           )}
         </div>
       )}
-      <DialogContent className="neo-card border-0 max-w-md w-[95vw] p-0 rounded-3xl overflow-hidden max-h-[92vh] flex flex-col">
+      <DialogContent className="neo-card border-0 max-w-md w-[95vw] p-0 rounded-3xl overflow-hidden max-h-[92vh] flex flex-col [&>button.absolute]:hidden">
         <DialogHeader className="px-4 py-3 border-b border-border/50 flex-shrink-0">
           <div className="flex items-center justify-between gap-2">
             <button onClick={handleClose} className="neo-button-icon p-2" aria-label="Close">

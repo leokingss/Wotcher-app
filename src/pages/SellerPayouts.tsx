@@ -273,7 +273,7 @@ const StepCard = ({
   locked?: boolean;
   children: React.ReactNode;
 }) => (
-  <div className={`p-5 rounded-xl border bg-card ${locked ? "opacity-60" : ""}`}>
+  <div className={`p-5 rounded-xl border bg-card ${locked ? "border-dashed" : ""}`}>
     <div className="flex items-center gap-3 mb-2">
       <div className={`size-7 rounded-full flex items-center justify-center text-xs font-semibold ${
         done ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"

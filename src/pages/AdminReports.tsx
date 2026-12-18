@@ -80,11 +80,11 @@ const AdminReports = () => {
       <div className="flex flex-wrap gap-2 items-center mb-4">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by id, reason, details…" className="pl-9 neo-card-inset border-0" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by id, reason, details…" aria-label="Search reports" className="pl-9 neo-card-inset border-0" />
         </div>
-        <Select value={status} onChange={setStatus} options={["all", ...STATUSES]} />
-        <Select value={type} onChange={setType} options={TYPES} />
-        <Select value={sort} onChange={(v) => setSort(v as any)} options={["risk", "newest"]} labelPrefix="Sort:" />
+        <Select value={status} onChange={setStatus} options={["all", ...STATUSES]} label="Filter by status" />
+        <Select value={type} onChange={setType} options={TYPES} label="Filter by type" />
+        <Select value={sort} onChange={(v) => setSort(v as any)} options={["risk", "newest"]} labelPrefix="Sort:" label="Sort reports" />
         <Button variant="outline" onClick={load} disabled={loading}>{loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Refresh"}</Button>
       </div>
 
@@ -115,8 +115,8 @@ const AdminReports = () => {
   );
 };
 
-const Select = ({ value, onChange, options, labelPrefix }: { value: string; onChange: (v: string) => void; options: string[]; labelPrefix?: string }) => (
-  <select value={value} onChange={(e) => onChange(e.target.value)}
+const Select = ({ value, onChange, options, labelPrefix, label }: { value: string; onChange: (v: string) => void; options: string[]; labelPrefix?: string; label: string }) => (
+  <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}
     className="neo-card-inset rounded-full px-3 py-2 text-xs border-0 bg-transparent">
     {options.map((o) => <option key={o} value={o}>{labelPrefix ? labelPrefix + " " : ""}{o}</option>)}
   </select>

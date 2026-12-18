@@ -19,7 +19,7 @@ const ChartRow = ({ rank, track, movement, rightSlot, onClick }: Props) => {
     >
       <span
         className={`text-2xl font-black tabular-nums w-7 text-center shrink-0 ${
-          isOne ? "text-primary" : rank <= 3 ? "text-foreground/80" : "text-muted-foreground/60"
+          isOne ? "text-primary" : rank <= 3 ? "text-foreground/80" : "text-muted-foreground"
         }`}
       >
         {rank}

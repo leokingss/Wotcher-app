@@ -224,6 +224,7 @@ const StoryViewer = ({
       className="fixed inset-0 z-[100] bg-black flex items-center justify-center"
       role="dialog"
       aria-modal
+      aria-label="Story viewer"
       style={{
         // Visual signature: ambient glow tinted by circle audience.
         background: audienceCircle

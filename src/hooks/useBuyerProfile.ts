@@ -34,5 +34,5 @@ export const useBuyerProfile = (userId?: string | null) => {
     return { error };
   };
 
-  return { profile: query.data ?? null, loading: query.isLoading, error: query.error, save };
+  return { profile: query.data ?? null, loading: query.isLoading, error: query.error, refetch: query.refetch, save };
 };

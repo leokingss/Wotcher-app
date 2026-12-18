@@ -469,17 +469,18 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
     "close-friends": { title: "Close friends", description: "Add people to your close friends list. Share stories and posts with only this group." },
     language: { title: "Language", description: "Choose your app language. Currently set to English." },
     help: { title: "Help center", description: "Browse common topics, contact support, or report a problem with the app." },
-    about: { title: "About Watcher", description: "Version 1.0.0\nWatcher — a neumorphic social platform for music lovers, artists and fans." },
+    about: { title: "About Wotcher", description: "Version 1.0.0\nWotcher — a neumorphic social platform for music lovers, artists and fans." },
   };
 
   const renderItem = (item: SettingsItem, idx: number) => {
     const Icon = item.icon;
     const colorClass = item.destructive ? "text-destructive" : "text-foreground";
+    const Row: any = item.toggle || item.slider ? "div" : "button";
+    const rowProps = Row === "button" ? { onClick: item.action, disabled: !item.action } : {};
     return (
-      <button
+      <Row
         key={idx}
-        onClick={item.action}
-        disabled={!item.action && !item.toggle && !item.slider}
+        {...rowProps}
         className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted/40 active:bg-muted/60 transition-colors disabled:cursor-default text-left"
       >
         <div className="neo-button-icon w-9 h-9 flex items-center justify-center flex-shrink-0">
@@ -511,12 +512,12 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
           <Switch
             checked={item.toggle.value}
             onCheckedChange={item.toggle.onChange}
-            onClick={(e) => e.stopPropagation()}
+            aria-label={item.label}
           />
         ) : item.action && !item.slider ? (
           <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
         ) : null}
-      </button>
+      </Row>
     );
   };
 

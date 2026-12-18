@@ -60,7 +60,7 @@ const PredictTab = () => {
           <div className="neo-card-inset rounded-xl p-2 text-center">
             <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Streak</p>
             <p className="text-lg font-black flex items-center justify-center gap-1">
-              <Flame className="w-4 h-4 text-orange-400" />{state.streak}
+              <Flame className="w-4 h-4 text-orange-700 dark:text-orange-400" />{state.streak}
             </p>
           </div>
           <div className="neo-card-inset rounded-xl p-2 text-center">
@@ -145,7 +145,7 @@ const PredictTab = () => {
                       onClick={() => (pick === "up" ? clearPrediction(entry.trackId) : setPrediction(entry.trackId, "up"))}
                       className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                         pick === "up"
-                          ? "bg-emerald-500/20 text-emerald-400 ring-2 ring-emerald-400/60"
+                          ? "bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 ring-2 ring-emerald-400/60"
                           : "neo-button text-muted-foreground"
                       } ${locked ? "opacity-40" : ""}`}
                       aria-label="Predict rise"
@@ -157,7 +157,7 @@ const PredictTab = () => {
                       onClick={() => (pick === "down" ? clearPrediction(entry.trackId) : setPrediction(entry.trackId, "down"))}
                       className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                         pick === "down"
-                          ? "bg-red-500/20 text-red-400 ring-2 ring-red-400/60"
+                          ? "bg-red-500/20 text-red-700 dark:text-red-400 ring-2 ring-red-400/60"
                           : "neo-button text-muted-foreground"
                       } ${locked ? "opacity-40" : ""}`}
                       aria-label="Predict fall"
@@ -199,11 +199,11 @@ const PredictTab = () => {
                       </p>
                     </div>
                     {correct ? (
-                      <span className="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                      <span className="w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 flex items-center justify-center">
                         <Check className="w-4 h-4" />
                       </span>
                     ) : (
-                      <span className="w-7 h-7 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center">
+                      <span className="w-7 h-7 rounded-full bg-red-500/20 text-red-700 dark:text-red-400 flex items-center justify-center">
                         <X className="w-4 h-4" />
                       </span>
                     )}
@@ -240,7 +240,7 @@ const PredictTab = () => {
                   {row.name}{(row as any).isMe ? " (you)" : ""}
                 </p>
                 <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                  <Flame className="w-3 h-3 text-orange-400" />{row.streak} week streak
+                  <Flame className="w-3 h-3 text-orange-700 dark:text-orange-400" />{row.streak} week streak
                 </p>
               </div>
               <p className="text-sm font-black text-primary">{row.points}</p>

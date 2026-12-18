@@ -130,7 +130,7 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
               )}
             </div>
           </div>
-          <button className="neo-button-icon p-2">
+          <button className="neo-button-icon p-2" aria-label="More options">
             <MoreHorizontal className="w-5 h-5" />
           </button>
         </div>
@@ -139,7 +139,7 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
           className="relative aspect-[4/5] bg-muted cursor-pointer mx-4 rounded-2xl overflow-hidden neo-card-inset"
           onDoubleClick={handleDoubleTap}
         >
-          <img src={post.image_url} alt="Post" className="w-full h-full object-cover" />
+          <img src={post.image_url} alt={post.caption ? `Photo: ${post.caption}` : `Photo by ${username}`} className="w-full h-full object-cover" />
           {showHeart && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <Heart className="w-24 h-24 text-primary fill-primary double-tap-heart drop-shadow-lg" />
@@ -158,6 +158,8 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
                   whileTap={{ scale: 0.85 }}
                   animate={isLiked ? { scale: [1, 1.35, 1] } : { scale: 1 }}
                   transition={{ duration: 0.35 }}
+                  aria-label="Like"
+                  aria-pressed={isLiked}
                   className="neo-button-icon p-2.5 relative"
                 >
                   <Heart className={`w-5 h-5 ${isLiked ? "fill-red-500 text-red-500" : ""}`} />
@@ -183,6 +185,8 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
                 <motion.button
                   onClick={handleDislike}
                   whileTap={{ scale: 0.85 }}
+                  aria-label="Dislike"
+                  aria-pressed={isDisliked}
                   className="neo-button-icon p-2.5 relative overflow-visible"
                 >
                   <motion.div
@@ -235,13 +239,15 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => setShowComments(!showComments)}
+                  aria-label="Comments"
+                  aria-expanded={showComments}
                   className={`neo-button-icon p-2.5 ${showComments ? "neo-card-inset text-primary" : ""}`}
                 >
                   <MessageCircle className={`w-5 h-5 ${showComments ? "fill-primary" : ""}`} />
                 </button>
                 <span className="text-sm font-medium">{commentCount}</span>
               </div>
-              <button className="neo-button-icon p-2.5">
+              <button className="neo-button-icon p-2.5" aria-label="Share">
                 <Send className="w-5 h-5" />
               </button>
               <TipButton recipient={username} source="post" variant="icon" />

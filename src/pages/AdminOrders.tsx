@@ -96,7 +96,7 @@ const AdminOrders = () => {
   return (
     <AdminShell title="Orders & Payouts">
       <div className="flex flex-wrap gap-2 items-center mb-4">
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {PAYOUT_STATUSES.map((s) => (
             <button key={s} onClick={() => setStatus(s)}
               className={`px-3 py-1.5 rounded-full text-xs font-medium ${status === s ? "neo-button-icon-active" : "neo-card-inset text-muted-foreground"}`}>

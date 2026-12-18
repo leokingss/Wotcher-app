@@ -111,14 +111,14 @@ const Conversation = () => {
     <div className="min-h-screen bg-background flex flex-col pb-[calc(4.25rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-md">
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <button onClick={() => navigate("/messages")} className="neo-button-icon p-2"><ArrowLeft className="w-5 h-5" /></button>
+          <button onClick={() => navigate("/messages")} className="neo-button-icon p-2" aria-label="Back to messages"><ArrowLeft className="w-5 h-5" /></button>
           {other && (
             <button onClick={() => navigate(`/profile/${other.username}`)} className="flex items-center gap-2 flex-1 min-w-0">
               <div className="neo-button-icon p-0.5">
                 <img src={other.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${other.username}`} alt="" className="w-9 h-9 rounded-full object-cover" />
               </div>
               <div className="text-left min-w-0">
-                <p className="font-semibold text-sm truncate">{other.display_name || other.username}</p>
+                <h1 className="font-semibold text-sm truncate">{other.display_name || other.username}</h1>
                 <p className="text-xs text-muted-foreground truncate">@{other.username}</p>
               </div>
             </button>

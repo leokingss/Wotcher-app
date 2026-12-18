@@ -288,6 +288,13 @@
       "when": 1797595813860,
       "tag": "0040_saved_marketplace_searches_and_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797597655596,
+      "tag": "0041_security_review_followups_chat_and_bidder",
+      "breakpoints": true
     }
   ]
 }

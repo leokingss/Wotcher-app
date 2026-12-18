@@ -29,6 +29,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <h1 className="sr-only">Your feed</h1>
       <Header activeTab={activeTab} onTabChange={handleTabChange} />
       <div className="pt-1.5 pb-24">
         <div className="max-w-6xl mx-auto px-0 lg:px-6 lg:flex lg:gap-8 lg:items-start">

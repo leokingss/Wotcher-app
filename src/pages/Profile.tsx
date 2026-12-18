@@ -76,6 +76,8 @@ const Profile = () => {
   // Viewed profile (may differ from signed-in user)
   const [viewedProfile, setViewedProfile] = useState<any>(null);
   const [viewedLoading, setViewedLoading] = useState(!!routeUsername);
+  const [viewedFailed, setViewedFailed] = useState(false);
+  const [viewedAttempt, setViewedAttempt] = useState(0);
 
   useEffect(() => {
     if (!routeUsername) { setViewedProfile(null); return; }
@@ -85,23 +87,27 @@ const Profile = () => {
       .select("id, username, display_name, bio, avatar_url, account_type, is_private")
       .eq("username", routeUsername)
       .maybeSingle()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        setViewedFailed(!!error);
         setViewedProfile(data);
         setViewedLoading(false);
       });
-  }, [routeUsername]);
+  }, [routeUsername, viewedAttempt]);
 
   const profile = routeUsername ? viewedProfile : myProfile;
   const profileUserId = routeUsername ? viewedProfile?.id : user?.id;
   const isOwnProfile = !routeUsername || (user && viewedProfile && user.id === viewedProfile.id);
   const unreadFromProfile = useUnreadFromUser(!isOwnProfile ? profileUserId : null);
 
-  const { posts: cloudPosts } = usePosts(profileUserId);
-  const { featuredSongs: artistFeatured, playlist, videos } = useUserMedia(profileUserId, profile?.display_name ?? profile?.username);
+  const { posts: cloudPosts, loading: postsLoading, error: postsFailed, refresh: refreshPosts } = usePosts(profileUserId);
+  const { featuredSongs: artistFeatured, playlist, videos, loading: mediaLoading, failed: mediaFailed, refresh: refreshMedia } = useUserMedia(profileUserId, profile?.display_name ?? profile?.username);
   const { songs: myTop10Songs } = useMyTop10();
   const topSavedFeatured = useUserTopSaves(profileUserId, 2);
   const featuredSongs = artistFeatured.length > 0 ? artistFeatured : topSavedFeatured;
   const userPosts = cloudPosts.map((p) => ({ image: p.image_url }));
+  const contentLoading = postsLoading || mediaLoading;
+  const contentFailed = postsFailed || mediaFailed;
+  const countLabel = (n: number) => (contentFailed ? "–" : contentLoading ? "…" : n);
   const [openPostIndex, setOpenPostIndex] = useState<number | null>(null);
 
   // Unified media timeline for the post dialog
@@ -402,6 +408,14 @@ const Profile = () => {
   if (routeUsername && viewedLoading) {
     return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">Loading profile…</div>;
   }
+  if (routeUsername && viewedFailed) {
+    return (
+      <div role="alert" className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-muted-foreground px-6 text-center">
+        <p>This profile couldn't be loaded.</p>
+        <button className="action-button action-button-outline" onClick={() => setViewedAttempt((n) => n + 1)}>Try again</button>
+      </div>
+    );
+  }
   if (routeUsername && !viewedProfile) {
     return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">User not found</div>;
   }
@@ -488,10 +502,10 @@ const Profile = () => {
         {/* Stats chips row */}
         <div className={locked ? "hidden" : "flex items-center justify-center gap-2 mb-3 flex-wrap"}>
           <span className="neo-card-inset px-3 py-1 rounded-full text-[11px] font-medium text-muted-foreground">
-            <span className="text-foreground font-semibold">{userPosts.length + playlist.length + videos.length}</span> posts
+            <span className="text-foreground font-semibold">{countLabel(userPosts.length + playlist.length + videos.length)}</span> posts
           </span>
           <span className="neo-card-inset px-3 py-1 rounded-full text-[11px] font-medium text-muted-foreground">
-            <span className="text-foreground font-semibold">{playlist.length}</span> tracks
+            <span className="text-foreground font-semibold">{countLabel(playlist.length)}</span> tracks
           </span>
           <span className="neo-card-inset px-3 py-1 rounded-full text-[11px] font-medium text-muted-foreground">
             <span className="text-foreground font-semibold">{videos.length}</span> videos
@@ -652,6 +666,23 @@ const Profile = () => {
         <AnimatePresence mode="wait">
         {activeTab === "posts" && (
           <motion.div key="posts" {...tabFade} className="grid grid-cols-3 gap-2">
+            {contentFailed ? (
+              <p role="alert" className="col-span-3 text-center text-sm text-muted-foreground py-6">
+                Some posts couldn't be loaded.{" "}
+                <button className="text-primary font-semibold underline" onClick={() => { refreshPosts(); refreshMedia(); }}>Try again</button>
+              </p>
+            ) : contentLoading && userPosts.length + playlist.length + videos.length === 0 ? (
+              <>
+                <p role="status" className="sr-only">Loading posts…</p>
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={`sk-${i}`} aria-hidden="true" className="neo-card-inset rounded-xl aspect-square animate-pulse" />
+                ))}
+              </>
+            ) : userPosts.length + playlist.length + videos.length === 0 ? (
+              <p className="col-span-3 text-center text-sm text-muted-foreground py-10">
+                {isOwnProfile ? "You haven't posted anything yet." : "No posts yet."}
+              </p>
+            ) : null}
             {userPosts.map((post, index) => (
               <motion.div
                 key={`photo-${index}`}

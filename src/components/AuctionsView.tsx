@@ -23,8 +23,11 @@ interface Props {
 const AuctionsView = ({ onOpenListing }: Props) => {
   const [loading, setLoading] = useState(true);
   const [auctions, setAuctions] = useState<Listing[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    setLoading(true);
     const nowIso = new Date().toISOString();
     supabase
       .from("listings")
@@ -34,7 +37,8 @@ const AuctionsView = ({ onOpenListing }: Props) => {
       .gt("ends_at", nowIso)
       .order("ends_at", { ascending: true })
       .limit(60)
-      .then(async ({ data }) => {
+      .then(async ({ data, error }) => {
+        setFailed(!!error);
         const mapped = (await signMediaDeep((data ?? []) as any[])).map((l: any) => ({
           ...l,
           image_url: l.posts?.image_url ?? null,
@@ -43,7 +47,7 @@ const AuctionsView = ({ onOpenListing }: Props) => {
         setAuctions(mapped.length > 0 ? mapped : SAMPLE_AUCTIONS);
         setLoading(false);
       });
-  }, []);
+  }, [attempt]);
 
   const { hot, upcoming } = useMemo(() => {
     const now = Date.now();
@@ -58,9 +62,18 @@ const AuctionsView = ({ onOpenListing }: Props) => {
     return { hot, upcoming };
   }, [auctions]);
 
+  if (failed && !loading) {
+    return (
+      <div role="alert" className="neo-card rounded-2xl p-6 text-center">
+        <p className="text-sm text-muted-foreground mb-3">Auctions couldn't be loaded.</p>
+        <button className="action-button action-button-outline" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" role="status" aria-label="Loading auctions">
         <div className="h-48 neo-card-inset rounded-3xl animate-pulse" />
         <div className="grid grid-cols-2 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (

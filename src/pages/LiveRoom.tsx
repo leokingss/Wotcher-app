@@ -143,7 +143,8 @@ const LiveRoom = () => {
 
       {/* Top controls */}
       <div className="relative z-10 p-3 flex items-center justify-between">
-        <button onClick={() => navigate(-1)} className="neo-button-icon p-2 bg-background/40 backdrop-blur-sm">
+        <h1 className="sr-only">{room.title}</h1>
+        <button onClick={() => navigate(-1)} aria-label="Back" className="neo-button-icon p-2 bg-background/40 backdrop-blur-sm">
           <ChevronLeft className="w-5 h-5 text-white" />
         </button>
         <div className="flex items-center gap-2">
@@ -152,7 +153,7 @@ const LiveRoom = () => {
             <Users className="w-3 h-3" /> {room.viewers.toLocaleString()}
           </span>
         </div>
-        <button onClick={onShare} className="neo-button-icon p-2 bg-background/40 backdrop-blur-sm">
+        <button onClick={onShare} aria-label="Share" className="neo-button-icon p-2 bg-background/40 backdrop-blur-sm">
           <Share2 className="w-5 h-5 text-white" />
         </button>
       </div>
@@ -267,6 +268,7 @@ const LiveRoom = () => {
               }
             }}
             placeholder="Say something…"
+            aria-label="Chat message"
             className="flex-1 neo-card-inset rounded-full px-4 py-2 bg-transparent outline-none text-sm text-white placeholder:text-white/50"
           />
           <button
@@ -276,6 +278,7 @@ const LiveRoom = () => {
                 setChatText("");
               }
             }}
+            aria-label="Send message"
             className="neo-button-icon p-2.5 rounded-full"
           >
             <Send className="w-4 h-4 text-primary" />
@@ -283,6 +286,7 @@ const LiveRoom = () => {
           <TipButton recipient={room.host.name.replace(/\s+/g, "_").toLowerCase()} source="live" variant="icon" />
           <button
             onClick={() => setHeartTrigger((n) => n + 1)}
+            aria-label="Send a heart"
             className="neo-button-icon p-2.5 rounded-full"
           >
             <Heart className="w-4 h-4 text-destructive fill-destructive" />

@@ -21,7 +21,7 @@ const TipButton = ({ recipient, source, variant = "pill", label = "Tip", classNa
 
   return (
     <>
-      <button onClick={(e) => { e.stopPropagation(); setOpen(true); }} className={`${cls} ${className}`}>
+      <button onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={variant === "icon" ? `Send a tip to ${recipient}` : undefined} className={`${cls} ${className}`}>
         <Heart className={`${variant === "pill" ? "w-4 h-4" : "w-3.5 h-3.5"} text-primary`} />
         {variant !== "icon" && <span>{label}</span>}
       </button>

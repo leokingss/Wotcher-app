@@ -62,7 +62,7 @@ const Tile = ({ member, stream, isMe, inCall, muted, camOff, connected, label, a
       </div>
       {muted && (
         <div className="absolute bottom-1.5 left-1.5 p-1 rounded-full bg-black/60">
-          <MicOff className="w-3 h-3 text-destructive" />
+          <MicOff className="w-3 h-3 text-red-400" />
         </div>
       )}
       {children}
@@ -203,7 +203,7 @@ const HangOutRoom = ({ roomId }: { roomId: string }) => {
           >
             <FloatingHearts trigger={heartTrigger} />
             <div className="absolute bottom-2 left-2 right-2 pointer-events-none">
-              <p className="text-xs text-white/95 line-clamp-1 font-semibold drop-shadow text-right">{room.title}</p>
+              <h1 className="text-xs text-white/95 line-clamp-1 font-semibold drop-shadow text-right">{room.title}</h1>
             </div>
             {!isHost && user && (
               <button onClick={() => report(room.host_id)} className="absolute top-1.5 right-1.5 neo-button-icon p-1 bg-background/40 backdrop-blur-sm" aria-label="Report host">
@@ -298,7 +298,7 @@ const HangOutRoom = ({ roomId }: { roomId: string }) => {
         </div>
 
         {call.mediaError && inCall && (
-          <p className="mx-3 mt-1 text-[11px] text-destructive" data-testid="hangout-media-error">{call.mediaError}</p>
+          <p className="mx-3 mt-1 text-[11px] text-red-400" data-testid="hangout-media-error">{call.mediaError}</p>
         )}
 
         {/* Seat actions */}
@@ -306,15 +306,15 @@ const HangOutRoom = ({ roomId }: { roomId: string }) => {
           {inCall ? (
             <div className="flex items-center justify-center gap-3">
               <button onClick={call.toggleMute} className="neo-button-icon p-2.5 rounded-full" aria-label={call.muted ? "Unmute microphone" : "Mute microphone"}>
-                {call.muted ? <MicOff className="w-4 h-4 text-destructive" /> : <Mic className="w-4 h-4 text-white" />}
+                {call.muted ? <MicOff className="w-4 h-4 text-red-400" /> : <Mic className="w-4 h-4 text-white" />}
               </button>
               <button onClick={call.toggleCamera} className="neo-button-icon p-2.5 rounded-full" aria-label={call.camOff ? "Turn camera on" : "Turn camera off"}>
-                {call.camOff ? <VideoOff className="w-4 h-4 text-destructive" /> : <Video className="w-4 h-4 text-white" />}
+                {call.camOff ? <VideoOff className="w-4 h-4 text-red-400" /> : <Video className="w-4 h-4 text-white" />}
               </button>
               <button
                 disabled={busy}
                 onClick={() => run(async () => { await (isHost ? endRoom() : leave()); navigate("/live"); })}
-                className="action-button px-4 py-2 text-xs flex items-center gap-1.5 text-destructive"
+                className="action-button px-4 py-2 text-xs flex items-center gap-1.5 text-red-400"
               >
                 <PhoneOff className="w-4 h-4" /> {isHost ? "End Hang Out" : "Leave"}
               </button>
@@ -357,7 +357,7 @@ const HangOutRoom = ({ roomId }: { roomId: string }) => {
             <Send className="w-4 h-4 text-primary" />
           </button>
           <button onClick={() => setHeartTrigger((n) => n + 1)} className="neo-button-icon p-2.5 rounded-full" aria-label="Send a heart">
-            <Heart className="w-4 h-4 text-destructive fill-destructive" />
+            <Heart className="w-4 h-4 text-red-400 fill-red-400" />
           </button>
         </div>
       </div>

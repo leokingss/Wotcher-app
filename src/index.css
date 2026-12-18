@@ -19,7 +19,7 @@
     --popover-foreground: 225 15% 20%;
 
     /* WCAG AA: 200 90% 30% on bg 225 25% 92% ≈ 7.2:1 contrast */
-    --primary: 200 90% 30%;
+    --primary: 200 90% 26%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 225 25% 88%;
@@ -31,12 +31,13 @@
     --accent: 280 70% 60%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 60%;
+    /* Readable as small text on the light base and under white text */
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 225 20% 85%;
     --input: 225 25% 88%;
-    --ring: 200 90% 30%;
+    --ring: 200 90% 26%;
 
     --radius: 1rem;
 
@@ -85,8 +86,9 @@
     --accent: 280 80% 65%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 98%;
+    /* Readable as small text on the dark base; dark text sits on it */
+    --destructive: 0 85% 66%;
+    --destructive-foreground: 220 15% 10%;
 
     --border: 220 8% 18%;
     --input: 220 8% 14%;

@@ -67,7 +67,7 @@ const AdminInvites = () => {
 
   return (
     <div className="min-h-screen pb-32 px-5 pt-6 max-w-3xl mx-auto">
-      <button onClick={() => navigate(-1)} className="neo-button-icon p-2 mb-4">
+      <button onClick={() => navigate(-1)} aria-label="Back" className="neo-button-icon p-2 mb-4">
         <ArrowLeft className="w-5 h-5" />
       </button>
 
@@ -89,7 +89,7 @@ const AdminInvites = () => {
             className="neo-card-inset flex-1 px-4 py-3 rounded-xl bg-transparent outline-none text-sm font-mono"
           />
           <input
-            type="number" min={1} max={500}
+            type="number" min={1} max={500} aria-label="Extra invitations to grant"
             value={grantAmt} onChange={(e) => setGrantAmt(parseInt(e.target.value) || 1)}
             className="neo-card-inset w-24 px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
           />
@@ -123,7 +123,7 @@ const AdminInvites = () => {
                 </div>
               </div>
               {(r.status === "pending" || r.status === "claimed") && (
-                <button onClick={() => revoke(r.id)} className="neo-button-icon p-2 text-destructive">
+                <button onClick={() => revoke(r.id)} aria-label="Cancel this invitation" className="neo-button-icon p-2 text-destructive">
                   <Trash2 className="w-4 h-4" />
                 </button>
               )}

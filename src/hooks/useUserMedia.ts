@@ -19,6 +19,7 @@ export interface UserMedia {
   playlist: PlaylistItem[];
   videos: VideoItem[];
   loading: boolean;
+  failed: boolean;
   refresh: () => void;
 }
 
@@ -26,7 +27,8 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
   const [featuredSongs, setFeaturedSongs] = useState<FeaturedSong[]>([]);
   const [playlist, setPlaylist] = useState<PlaylistItem[]>([]);
   const [videos, setVideos] = useState<VideoItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!userId);
+  const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(0);
   const pinned = useQuery({
     queryKey: ["music-library", "featured-preview", userId, artistName], enabled: !!userId,
@@ -42,12 +44,13 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
       setFeaturedSongs([]);
       setPlaylist([]);
       setVideos([]);
+      setLoading(false);
       return;
     }
     let cancelled = false;
     setLoading(true);
     (async () => {
-      const [{ data: rawTracks }, { data: rawVids }] = await Promise.all([
+      const [{ data: rawTracks, error: tracksError }, { data: rawVids, error: vidsError }] = await Promise.all([
         supabase
           .from("tracks")
           .select("id, title, audio_url, cover_url, duration_seconds, release_type, created_at")
@@ -62,6 +65,7 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
       const tracks = await signMediaDeep(rawTracks ?? []);
       const vids = await signMediaDeep(rawVids ?? []);
       if (cancelled) return;
+      setFailed(!!tracksError || !!vidsError);
 
       const name = artistName ?? "Artist";
       const mappedPlaylist: PlaylistItem[] = (tracks ?? []).map((t: any) => ({
@@ -104,5 +108,5 @@ export const useUserMedia = (userId?: string | null, artistName?: string): UserM
     };
   }, [userId, artistName, tick]);
 
-  return { featuredSongs: pinned.data?.length ? pinned.data : featuredSongs, playlist, videos, loading, refresh: () => setTick((t) => t + 1) };
+  return { featuredSongs: pinned.data?.length ? pinned.data : featuredSongs, playlist, videos, loading, failed, refresh: () => setTick((t) => t + 1) };
 };

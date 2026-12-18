@@ -15,15 +15,17 @@ export type BidderRegistration = {
 export const useBidderRegistration = (userId?: string | null) => {
   const [registration, setRegistration] = useState<BidderRegistration | null>(null);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!userId) { setRegistration(null); return; }
     setLoading(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("bidder_registrations")
       .select("*")
       .eq("user_id", userId)
       .maybeSingle();
+    setFailed(!!error);
     setRegistration((data as any) ?? null);
     setLoading(false);
   }, [userId]);
@@ -37,5 +39,5 @@ export const useBidderRegistration = (userId?: string | null) => {
     (!registration.expires_at || new Date(registration.expires_at) > new Date())
   );
 
-  return { registration, loading, refresh, isApproved };
+  return { registration, loading, failed, refresh, isApproved };
 };

@@ -18,11 +18,12 @@ export interface ShippingAddress {
 export const useDefaultShippingAddress = (userId?: string | null) => {
   const [address, setAddress] = useState<ShippingAddress | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!userId) { setAddress(null); setLoading(false); return; }
     setLoading(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("shipping_addresses")
       .select("*")
       .eq("user_id", userId)
@@ -30,12 +31,13 @@ export const useDefaultShippingAddress = (userId?: string | null) => {
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+    setFailed(!!error);
     setAddress((data as ShippingAddress) ?? null);
     setLoading(false);
   }, [userId]);
 
   useEffect(() => { refresh(); }, [refresh]);
-  return { address, loading, refresh };
+  return { address, loading, failed, refresh };
 };
 
 export const upsertAddress = async (

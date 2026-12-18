@@ -210,6 +210,7 @@ const Stories = () => {
           {own && (
             <button
               onClick={() => handleOpen(grouped.indexOf(own))}
+              aria-label="View your story"
               className="flex flex-col items-center gap-2 flex-shrink-0 group"
             >
               <div className="w-[72px] h-[112px] rounded-full flex flex-col items-center pt-2 transition-transform active:scale-95 neo-button-icon">
@@ -219,7 +220,7 @@ const Stories = () => {
                     style={{ backgroundImage: ringGradientFor(own.audienceCircle) }}
                   >
                     <div className="w-full h-full rounded-full overflow-hidden border-2 border-background">
-                      <img src={own.avatar ?? ""} alt="My story" className="w-full h-full object-cover" />
+                      <img src={own.avatar ?? ""} alt="" className="w-full h-full object-cover" />
                     </div>
                   </div>
                   {own.audienceCircle && <CircleBadge circle={own.audienceCircle} />}
@@ -239,6 +240,7 @@ const Stories = () => {
               <button
                 key={story.user_id}
                 onClick={() => handleOpen(groupIndex)}
+                aria-label={`View ${story.username}'s story`}
                 className="flex flex-col items-center gap-2 flex-shrink-0 group"
               >
                 <div
@@ -258,7 +260,7 @@ const Stories = () => {
                       <div className="w-full h-full rounded-full overflow-hidden border-2 border-background">
                         <img
                           src={story.avatar ?? ""}
-                          alt={story.username}
+                          alt=""
                           className={`w-full h-full object-cover ${watched ? "grayscale" : ""}`}
                         />
                       </div>

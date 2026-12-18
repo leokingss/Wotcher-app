@@ -30,14 +30,14 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-const Section = ({ icon: Icon, title, done, children, testId }: {
-  icon: typeof User; title: string; done: boolean; children: React.ReactNode; testId: string;
+const Section = ({ icon: Icon, title, done, unknown, children, testId }: {
+  icon: typeof User; title: string; done: boolean; unknown?: boolean; children: React.ReactNode; testId: string;
 }) => (
   <section className="neo-card rounded-3xl p-5 space-y-3" data-testid={testId}>
     <div className="flex items-center gap-2">
       <Icon className="w-5 h-5 text-primary" />
       <h2 className="font-semibold flex-1">{title}</h2>
-      {done
+      {unknown ? null : done
         ? <CheckCircle2 className="w-5 h-5 text-primary" aria-label="Done" />
         : <Circle className="w-5 h-5 text-muted-foreground" aria-label="Not done yet" />}
     </div>
@@ -49,6 +49,12 @@ const Thumb = ({ src, alt }: { src: string | null; alt: string }) => (
   <div className="w-14 h-14 rounded-xl overflow-hidden neo-card-inset shrink-0">
     {src && <img src={src} alt={alt} className="w-full h-full object-cover" loading="lazy" />}
   </div>
+);
+
+const LoadFailed = ({ what, retry }: { what: string; retry: () => void }) => (
+  <p role="alert" className="text-sm text-muted-foreground">
+    {what} couldn't be loaded. <button className="text-primary font-semibold underline" onClick={retry}>Try again</button>
+  </p>
 );
 
 const OUTCOME_TONE: Record<BidOutcome, string> = {
@@ -66,9 +72,9 @@ const BuyerProfile = () => {
   const tab: TabId = (TABS.find((t) => t.id === params.get("tab"))?.id ?? "bids") as TabId;
   const setTab = (id: TabId) => setParams((prev) => { const p = new URLSearchParams(prev); p.set("tab", id); return p; }, { replace: true });
 
-  const { profile, loading: profileLoading, save } = useBuyerProfile(user?.id);
-  const { registration, loading: regLoading } = useBidderRegistration(user?.id);
-  const { address, loading: addrLoading, refresh: refreshAddress } = useDefaultShippingAddress(user?.id);
+  const { profile, loading: profileLoading, error: profileError, refetch: refetchProfile, save } = useBuyerProfile(user?.id);
+  const { registration, loading: regLoading, failed: regFailed, refresh: refreshRegistration } = useBidderRegistration(user?.id);
+  const { address, loading: addrLoading, failed: addrFailed, refresh: refreshAddress } = useDefaultShippingAddress(user?.id);
   const { itemsByList } = useSavedLists();
 
   const [form, setForm] = useState({ full_name: "", email: "", phone: "" });
@@ -145,9 +151,11 @@ const BuyerProfile = () => {
         </Link>
       </header>
 
-      <Section icon={User} title="Your details" done={!!profile} testId="buyer-details">
+      <Section icon={User} title="Your details" done={!!profile} unknown={profileLoading || !!profileError} testId="buyer-details">
         {profileLoading ? (
           <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p>
+        ) : profileError ? (
+          <LoadFailed what="Your details" retry={() => refetchProfile()} />
         ) : showForm ? (
           <form onSubmit={saveDetails} className="space-y-3">
             <div>
@@ -191,9 +199,11 @@ const BuyerProfile = () => {
         )}
       </Section>
 
-      <Section icon={ShieldCheck} title="Verification" done={state === "approved"} testId="buyer-verification">
+      <Section icon={ShieldCheck} title="Verification" done={state === "approved"} unknown={(regLoading && !registration) || regFailed} testId="buyer-verification">
         {regLoading && !registration ? (
           <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p>
+        ) : regFailed ? (
+          <LoadFailed what="Your verification status" retry={() => refreshRegistration()} />
         ) : (
           <div className="space-y-2 text-sm">
             <p className="flex items-center gap-2 font-medium" data-testid="verification-status">
@@ -225,9 +235,11 @@ const BuyerProfile = () => {
         )}
       </Section>
 
-      <Section icon={MapPin} title="Delivery details" done={!!address} testId="buyer-delivery">
+      <Section icon={MapPin} title="Delivery details" done={!!address} unknown={addrLoading || addrFailed} testId="buyer-delivery">
         {addrLoading ? (
           <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p>
+        ) : addrFailed ? (
+          <LoadFailed what="Your delivery details" retry={() => refreshAddress()} />
         ) : (
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0 text-sm" data-testid="buyer-delivery-address">

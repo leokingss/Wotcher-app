@@ -132,9 +132,9 @@ const Charts = () => {
               <h2 className="text-xl font-bold mt-0.5">{username}'s Top 10</h2>
               <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
                 {summary.up > 0 ? (
-                  <span className="text-emerald-400 font-semibold">▲ Up {summary.up} this week</span>
+                  <span className="text-emerald-800 dark:text-emerald-400 font-semibold">▲ Up {summary.up} this week</span>
                 ) : summary.down > 0 ? (
-                  <span className="text-red-400 font-semibold">▼ Down {summary.down} this week</span>
+                  <span className="text-red-700 dark:text-red-400 font-semibold">▼ Down {summary.down} this week</span>
                 ) : (
                   <span>No movement this week</span>
                 )}
