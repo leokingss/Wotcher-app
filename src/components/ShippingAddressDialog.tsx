@@ -70,8 +70,9 @@ const ShippingAddressDialog = ({ open, onOpenChange, onSaved }: Props) => {
 
   const field = (label: string, key: keyof typeof form, placeholder?: string) => (
     <div>
-      <label className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">{label}</label>
+      <label htmlFor={`ship-${key}`} className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">{label}</label>
       <input
+        id={`ship-${key}`}
         value={form[key]}
         onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
         placeholder={placeholder}

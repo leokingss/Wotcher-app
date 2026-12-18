@@ -295,6 +295,20 @@
       "when": 1797597655596,
       "tag": "0041_security_review_followups_chat_and_bidder",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797601679586,
+      "tag": "0042_final_review_admin_self_dealing",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797601698428,
+      "tag": "0043_staff_cannot_change_own_privileged_fields",
+      "breakpoints": true
     }
   ]
 }

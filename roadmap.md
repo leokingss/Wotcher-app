@@ -42,4 +42,8 @@
 - [x] Saved searches and alerts (18 Dec 2026): save Marketplace filters (category, price range, time left, kind of sale), per-search alerts, one notification per matching item, and an "Ending soon" row. Checked in the app with temporary items and in the database with temporary rows that were undone.
 - [x] Quality pass (18 Dec 2026) on 26 screens at phone size: named menu and icon controls, readable grey text in dark mode, one main area per screen, reduced-motion support, clear "couldn't be loaded" states on the feed, messages and orders, and upload size limits enforced in the app and in storage.
 - [x] Quality pass, second half (18 Dec 2026): chat, live rooms, stories, item window, settings and staff screens checked at phone size in dark and light mode; Search, Profile and Buyer profile now show loading and failed-load states. The developer button no longer appears in the published app or over the chat Send button.
-- [ ] Not checked: the checkout window (no real item to buy), a real screen reader and a real slow phone.
+- [x] Checkout tested (18 Dec 2026): a temporary 12.50 item was bought with a test card inside the app; the order showed as Awaiting shipment with a 1.50 fee and 11.00 for the seller. Test rows removed.
+- [x] Slow connection (18 Dec 2026): screens now download one at a time and a loading message shows at once; on a simulated slow phone connection the first screen is ready in about 8-11 seconds.
+- [x] Final deep security review (18 Dec 2026, 13:47): the three earlier fixes held; two new staff-only points fixed (staff changing payout waiting times, staff granting themselves invitations). No findings remain open.
+- [ ] Found while testing checkout, owner to decide: checkout charges in US dollars (Stripe offered the test buyer a converted price); the seller gets no notification when an item sells.
+- [ ] Only a person can do: try the app with a real screen reader (VoiceOver or TalkBack) and on a real phone on mobile data.

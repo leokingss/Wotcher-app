@@ -1,5 +1,12 @@
 import { motion } from "framer-motion";
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
+
+// Shown while a screen's code is still downloading.
+export const ScreenLoading = () => (
+  <div role="status" className="min-h-screen flex items-center justify-center text-muted-foreground text-sm">
+    Loading…
+  </div>
+);
 
 const PageTransition = ({ children }: { children: ReactNode }) => (
   <motion.div
@@ -8,7 +15,7 @@ const PageTransition = ({ children }: { children: ReactNode }) => (
     exit={{ opacity: 0, y: -8 }}
     transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
   >
-    {children}
+    <Suspense fallback={<ScreenLoading />}>{children}</Suspense>
   </motion.div>
 );
 

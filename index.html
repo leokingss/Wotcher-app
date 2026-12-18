@@ -39,7 +39,13 @@
 </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app has downloaded; the app replaces it. -->
+      <div role="status" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-family:system-ui,sans-serif;background:#1B1C1E;color:#c9cbd0">
+        <strong style="font-size:22px;letter-spacing:.02em;color:#fff">Wotcher</strong>
+        <span style="font-size:14px">Loading…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
