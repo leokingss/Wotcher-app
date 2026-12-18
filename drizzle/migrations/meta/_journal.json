@@ -225,6 +225,13 @@
       "when": 1797552051045,
       "tag": "0031_listening_room_descriptions_and_invite_phone_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797588519336,
+      "tag": "0032_close_message_membership_and_scope_room_peer_checks",
+      "breakpoints": true
     }
   ]
 }

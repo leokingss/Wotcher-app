@@ -27,7 +27,7 @@
 ## Completion pass (Stripe excluded)
 - [x] Finish profile music: account-saved bookmarks, real Featured/Single filters, search, working sharing and persistent like/dislike. Profile previews use the one player; opened posts use real comments and uploaded playlist videos play.
 - [x] Check email setup and real invite redemption: email/password enabled, confirmation required, active sender and healthy queue; fresh invite accepted by a verified test member reaching the feed.
-- [ ] Complete real email sign-up end to end: awaits an inbox the owner approves for receiving and opening the confirmation email.
-- [ ] Replace listening-party demos with real rooms where approved guests hear the host's song and playback position together (owner selected all remaining areas).
-- [ ] Fix the remaining non-payment security findings, including private conversations, notification email abuse, scoped account checks, sensitive logs and safe return links; verify with direct access attempts. Stripe and payment findings stay excluded.
-- [ ] Re-run the security review after the fixes and record any findings that still need owner action.
+- [ ] Complete real email sign-up end to end: leonardokingss@hotmail.com is unused and has a live email-bound invite. Owner must enter their own password on Join wotcher and open confirmation; no confirmation email sent yet. Preserve leokingss@hotmail.com existing confirmed account.
+- [x] Real shared listening: saved rooms, uploaded songs, host play/pause, approved guests, live reactions/chat and leave updates passed a simultaneous two-member check. Temporary room and song removed.
+- [ ] Non-payment security completion: private-message forced membership and room takeover blocked in direct tests; email sending tied to real notification events; account/circle checks scoped, sensitive logs removed, map selections signed. Review deeper scan results for remaining findings. Stripe and payment findings stay excluded.
+- [ ] Deeper security review is running; basic checks found no issues. Await the scan notification before reporting all findings resolved.
