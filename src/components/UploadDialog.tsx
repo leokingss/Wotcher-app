@@ -55,6 +55,13 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
   const [geoLocation, setGeoLocation] = useState<SavedLocation | null>(null);
   const [payoutReady, setPayoutReady] = useState<boolean | null>(null);
   const [goLiveOpen, setGoLiveOpen] = useState(false);
+  // Where focus was when the form opened, so closing it puts a screen reader back there.
+  const openerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (open && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      openerRef.current = document.activeElement;
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open || !user) return;
@@ -246,11 +253,15 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="neo-card border-0 max-w-md w-[95vw] p-0 rounded-3xl overflow-hidden max-h-[90vh] flex flex-col">
+      <DialogContent className="neo-card border-0 max-w-md w-[95vw] p-0 rounded-3xl overflow-hidden max-h-[90vh] flex flex-col [&>button.absolute]:hidden"
+        onCloseAutoFocus={(e) => {
+          const opener = openerRef.current;
+          if (opener?.isConnected) { e.preventDefault(); opener.focus(); }
+        }}>
         {/* Header */}
         <DialogHeader className="px-4 py-3 border-b border-border/50 flex-shrink-0">
           <div className="flex items-center justify-between">
-            <button onClick={handleClose} className="neo-button-icon p-2">
+            <button onClick={handleClose} className="neo-button-icon p-2" aria-label="Close">
               <X className="w-5 h-5" />
             </button>
             <DialogTitle className="font-semibold">Create Post</DialogTitle>
@@ -275,12 +286,13 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                   <video
                     src={mediaFiles[currentSlide].preview}
                     className="w-full h-full object-cover"
+                    aria-label={`Video ${currentSlide + 1} of ${mediaFiles.length}`}
                     controls
                   />
                 ) : (
                   <img
                     src={mediaFiles[currentSlide]?.preview}
-                    alt="Preview"
+                    alt={`Photo ${currentSlide + 1} of ${mediaFiles.length}`}
                     className="w-full h-full object-cover"
                   />
                 )}
@@ -291,6 +303,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                     {currentSlide > 0 && (
                       <button
                         onClick={prevSlide}
+                        aria-label="Previous photo or video"
                         className="absolute left-2 top-1/2 -translate-y-1/2 neo-button-icon p-2 bg-background/80 backdrop-blur-sm"
                       >
                         <ChevronLeft className="w-5 h-5" />
@@ -299,6 +312,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                     {currentSlide < mediaFiles.length - 1 && (
                       <button
                         onClick={nextSlide}
+                        aria-label="Next photo or video"
                         className="absolute right-2 top-1/2 -translate-y-1/2 neo-button-icon p-2 bg-background/80 backdrop-blur-sm"
                       >
                         <ChevronRight className="w-5 h-5" />
@@ -309,10 +323,11 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
 
                 {/* Slide Indicators */}
                 {mediaFiles.length > 1 && (
-                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5" aria-hidden="true">
                     {mediaFiles.map((_, index) => (
                       <button
                         key={index}
+                        tabIndex={-1}
                         onClick={() => setCurrentSlide(index)}
                         className={`w-2 h-2 rounded-full transition-all ${
                           index === currentSlide
@@ -327,6 +342,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                 {/* Remove Button */}
                 <button
                   onClick={() => removeMedia(mediaFiles[currentSlide].id)}
+                  aria-label={`Remove this ${mediaFiles[currentSlide]?.type === "video" ? "video" : "photo"}`}
                   className="absolute top-2 right-2 neo-button-icon p-1.5 bg-background/80 backdrop-blur-sm"
                 >
                   <X className="w-4 h-4" />
@@ -340,6 +356,8 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                     <button
                       key={media.id}
                       onClick={() => setCurrentSlide(index)}
+                      aria-label={`Show ${media.type === "video" ? "video" : "photo"} ${index + 1}`}
+                      aria-current={index === currentSlide || undefined}
                       className={`relative flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden ${
                         index === currentSlide ? "ring-2 ring-primary" : ""
                       }`}
@@ -359,6 +377,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                   ))}
                   <button
                     onClick={() => fileInputRef.current?.click()}
+                    aria-label="Add more photos or videos"
                     className="flex-shrink-0 w-14 h-14 neo-button-icon rounded-lg flex items-center justify-center"
                   >
                     <Plus className="w-5 h-5" />
@@ -378,6 +397,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
               <div className="grid grid-cols-3 gap-3 w-full max-w-xs">
                 <button
                   onClick={() => cameraPhotoRef.current?.click()}
+                  aria-label="Take a photo"
                   className="neo-button-icon flex flex-col items-center justify-center gap-2 py-4 rounded-xl"
                 >
                   <Camera className="w-7 h-7 text-primary" />
@@ -385,6 +405,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                 </button>
                 <button
                   onClick={() => cameraVideoRef.current?.click()}
+                  aria-label="Record a video"
                   className="neo-button-icon flex flex-col items-center justify-center gap-2 py-4 rounded-xl"
                 >
                   <Video className="w-7 h-7 text-primary" />
@@ -392,6 +413,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                 </button>
                 <button
                   onClick={() => fileInputRef.current?.click()}
+                  aria-label="Choose from gallery"
                   className="neo-button-icon flex flex-col items-center justify-center gap-2 py-4 rounded-xl"
                 >
                   <Image className="w-7 h-7 text-primary" />
@@ -423,6 +445,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Write a caption..."
+              aria-label="Caption"
               className="w-full bg-transparent resize-none outline-none text-sm min-h-[60px]"
               rows={2}
             />
@@ -472,12 +495,12 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
 
             {forSale && payoutReady !== false && (
               <div className="space-y-3 pt-1">
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setSaleType("fixed")}
+                <div className="flex gap-2" role="group" aria-label="Kind of sale">
+                  <button type="button" onClick={() => setSaleType("fixed")} aria-pressed={saleType === "fixed"}
                     className={`flex-1 py-2 rounded-lg text-xs font-medium ${saleType === "fixed" ? "neo-card-inset text-primary" : "neo-button"}`}>
                     Fixed price
                   </button>
-                  <button type="button" onClick={() => setSaleType("auction")}
+                  <button type="button" onClick={() => setSaleType("auction")} aria-pressed={saleType === "auction"}
                     className={`flex-1 py-2 rounded-lg text-xs font-medium ${saleType === "auction" ? "neo-card-inset text-primary" : "neo-button"}`}>
                     Auction
                   </button>
@@ -497,20 +520,20 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
 
                 {saleType === "fixed" ? (
                   <input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)}
-                    placeholder="Price (USD)"
+                    placeholder="Price (USD)" aria-label="Price in US dollars" inputMode="decimal"
                     className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm" />
                 ) : (
                   <>
                     <input type="number" min="0" step="0.01" value={startingBid} onChange={(e) => setStartingBid(e.target.value)}
-                      placeholder="Starting bid (USD)" aria-label="Starting bid"
+                      placeholder="Starting bid (USD)" aria-label="Starting bid in US dollars" inputMode="decimal"
                       className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm" />
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Bidding starts</p>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <button type="button" onClick={() => setStartNow(true)}
+                    <p aria-hidden="true" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Bidding starts</p>
+                    <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Bidding starts">
+                      <button type="button" onClick={() => setStartNow(true)} aria-pressed={startNow}
                         className={`py-1.5 rounded-lg text-[11px] font-medium ${startNow ? "neo-card-inset text-primary" : "neo-button"}`}>
                         Now
                       </button>
-                      <button type="button" onClick={() => setStartNow(false)}
+                      <button type="button" onClick={() => setStartNow(false)} aria-pressed={!startNow}
                         className={`py-1.5 rounded-lg text-[11px] font-medium ${!startNow ? "neo-card-inset text-primary" : "neo-button"}`}>
                         Schedule
                       </button>
@@ -519,10 +542,11 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                       <input type="datetime-local" aria-label="Start date and time" value={startAt} onChange={(e) => setStartAt(e.target.value)}
                         className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm" />
                     )}
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Bidding ends</p>
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <p aria-hidden="true" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Bidding ends</p>
+                    <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Bidding ends">
                       {(["1d", "3d", "7d", "custom"] as AuctionDuration[]).map((d) => (
-                        <button key={d} type="button" onClick={() => setDuration(d)}
+                        <button key={d} type="button" onClick={() => setDuration(d)} aria-pressed={duration === d}
+                          aria-label={d === "1d" ? "After 24 hours" : d === "3d" ? "After 3 days" : d === "7d" ? "After 7 days" : "At a date and time I choose"}
                           className={`py-1.5 rounded-lg text-[11px] font-medium ${duration === d ? "neo-card-inset text-primary" : "neo-button"}`}>
                           {d === "1d" ? "24h" : d === "custom" ? "Custom" : d}
                         </button>
@@ -532,6 +556,7 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                       <input type="datetime-local" aria-label="End date and time" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)}
                         className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm" />
                     )}
+                    <div aria-live="polite">
                     {(() => {
                       const w = auctionWindow();
                       if (w.ok === false) return (startNow && duration !== "custom") ? null : (
@@ -543,18 +568,19 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
                         </p>
                       );
                     })()}
+                    </div>
                   </>
                 )}
 
                 {/* Fulfillment */}
                 <div className="space-y-1.5">
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Delivery</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button type="button" onClick={() => setFulfillment("shipping")}
+                  <p aria-hidden="true" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Delivery</p>
+                  <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Delivery">
+                    <button type="button" onClick={() => setFulfillment("shipping")} aria-pressed={fulfillment === "shipping"}
                       className={`py-1.5 rounded-lg text-[11px] font-medium ${fulfillment === "shipping" ? "neo-card-inset text-primary" : "neo-button"}`}>
                       Ship to buyer
                     </button>
-                    <button type="button" onClick={() => setFulfillment("pickup")}
+                    <button type="button" onClick={() => setFulfillment("pickup")} aria-pressed={fulfillment === "pickup"}
                       className={`py-1.5 rounded-lg text-[11px] font-medium ${fulfillment === "pickup" ? "neo-card-inset text-primary" : "neo-button"}`}>
                       Local pickup
                     </button>
@@ -563,14 +589,14 @@ const UploadDialog = ({ open, onOpenChange, onUploaded, startForSale }: UploadDi
 
                 {/* Return policy */}
                 <div className="space-y-1.5">
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Returns</p>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <p aria-hidden="true" className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">Returns</p>
+                  <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Returns">
                     {([
                       ["none", "No returns"],
                       ["15_days", "15 days"],
                       ["30_days", "30 days"],
                     ] as const).map(([val, label]) => (
-                      <button key={val} type="button" onClick={() => setReturnPolicy(val)}
+                      <button key={val} type="button" onClick={() => setReturnPolicy(val)} aria-pressed={returnPolicy === val}
                         className={`py-1.5 rounded-lg text-[11px] font-medium ${returnPolicy === val ? "neo-card-inset text-primary" : "neo-button"}`}>
                         {label}
                       </button>

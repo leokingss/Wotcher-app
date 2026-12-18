@@ -275,7 +275,7 @@ const SettingsSheet = ({ open, onOpenChange }: SettingsSheetProps) => {
       items: [
         { icon: HelpCircle, label: "Help", sublabel: "Help center, report a problem", action: () => goTo("help") },
         { icon: FileText, label: "Terms & policies", sublabel: "Terms, privacy, guidelines, buyer and seller protection", action: () => { handleClose(); navigate("/policies"); } },
-        { icon: Info, label: "About Watcher", action: () => goTo("about") },
+        { icon: Info, label: "About Wotcher", action: () => goTo("about") },
       ],
     },
     {

@@ -157,6 +157,8 @@ export default function TagAndLocationPicker({ tagged, setTagged, location, setL
       {/* Action chips */}
       <div className="flex gap-2">
         <button
+          type="button"
+          aria-expanded={openPanel === "people"}
           onClick={() => setOpenPanel("people")}
           className="flex-1 neo-button rounded-xl px-3 py-2.5 flex items-center gap-2 text-xs font-semibold"
         >
@@ -164,6 +166,9 @@ export default function TagAndLocationPicker({ tagged, setTagged, location, setL
           {tagged.length > 0 ? `${tagged.length} tagged` : "Tag people"}
         </button>
         <button
+          type="button"
+          aria-expanded={openPanel === "location"}
+          aria-label={location ? `Location: ${location.name}. Change` : undefined}
           onClick={() => setOpenPanel("location")}
           className="flex-1 neo-button rounded-xl px-3 py-2.5 flex items-center gap-2 text-xs font-semibold"
         >
@@ -208,7 +213,7 @@ export default function TagAndLocationPicker({ tagged, setTagged, location, setL
             <button
               onClick={closePanel}
               className="neo-button-icon p-1 rounded-full"
-              aria-label="Close"
+              aria-label={openPanel === "people" ? "Close tag people" : "Close location search"}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -226,6 +231,7 @@ export default function TagAndLocationPicker({ tagged, setTagged, location, setL
                   : "Search nearby businesses & places"
               }
               maxLength={80}
+              aria-label={openPanel === "people" ? "Search people to tag" : "Search for a place"}
               className="flex-1 bg-transparent outline-none text-sm"
             />
             {openPanel === "location" && !query && (
@@ -239,7 +245,7 @@ export default function TagAndLocationPicker({ tagged, setTagged, location, setL
             <div className="max-h-56 overflow-y-auto space-y-1">
               {isExternalSearch && (
                 <p className="text-[10px] text-primary px-1 font-semibold">
-                  Searching everyone on Watcher
+                  Searching everyone on Wotcher
                 </p>
               )}
               {peopleResults.length === 0 ? (
@@ -252,6 +258,8 @@ export default function TagAndLocationPicker({ tagged, setTagged, location, setL
                   return (
                     <button
                       key={p.handle}
+                      type="button"
+                      aria-pressed={sel}
                       onClick={() => togglePerson(p)}
                       className={`w-full flex items-center gap-3 px-2 py-1.5 rounded-xl transition-colors ${
                         sel ? "bg-primary/15" : "hover:bg-muted/40"
@@ -284,7 +292,7 @@ export default function TagAndLocationPicker({ tagged, setTagged, location, setL
           ) : (
             <div className="max-h-56 overflow-y-auto space-y-2">
               {locLoading && (
-                <div className="flex justify-center py-4 text-muted-foreground">
+                <div className="flex justify-center py-4 text-muted-foreground" role="status" aria-label="Searching places">
                   <Loader2 className="w-4 h-4 animate-spin" />
                 </div>
               )}

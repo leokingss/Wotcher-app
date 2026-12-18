@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -29,6 +29,14 @@ const Auth = ({ join = false }: { join?: boolean }) => {
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [inviteSubmitted, setInviteSubmitted] = useState(false);
+
+  // Each step replaces the whole screen, so move focus to its heading: a screen reader then reads the new step.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    headingRef.current?.focus();
+  }, [sentTo, mode, inviteSubmitted]);
 
   const MIN_AGE = 16;
   const getAge = (iso: string) => {
@@ -180,7 +188,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
       <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
         <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-5 text-center" data-testid="join-check-email">
           <WotcherMark className="w-24" />
-          <h1 className="text-2xl font-bold tracking-tight">Check your email</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">Check your email</h1>
           <p className="text-sm text-muted-foreground">
             We sent a link to <span className="font-semibold text-foreground">{sentTo}</span>. Open it to confirm your
             account — you'll get a short tour of wotcher before your feed.
@@ -200,7 +208,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
           <WotcherMark className="w-36" />
           <div className="space-y-3">
             <p className="text-xs uppercase tracking-[0.2em] text-primary font-semibold">Your invitation starts here</p>
-            <h1 className="text-3xl font-bold tracking-tight">Congratulations!<br />You’re invited.</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-bold tracking-tight outline-none">Congratulations!<br />You’re invited.</h1>
             <p className="text-sm text-muted-foreground">Your feed. Your people. Your rules.</p>
             <p className="text-sm text-muted-foreground">Add your invitation code below and take your first step into wotcher.</p>
           </div>
@@ -212,11 +220,11 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             }
           }}>
             <label htmlFor="welcome-invite" className="block text-xs uppercase tracking-wider text-muted-foreground font-semibold">Invitation code</label>
-            <input id="welcome-invite" type="text" required minLength={6} autoComplete="off" placeholder="Enter your invitation code"
+            <input id="welcome-invite" type="text" required minLength={6} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} aria-describedby="welcome-invite-hint" placeholder="Enter your invitation code"
               value={invite} onChange={(e) => setInvite(e.target.value.toUpperCase())}
               className="neo-card-inset w-full px-4 py-4 rounded-xl bg-transparent outline-none text-center text-sm font-mono tracking-widest" />
-            <button type="submit" disabled={invite.trim().length < 6} className="action-button action-button-primary w-full disabled:opacity-40">Let’s go →</button>
-            <p className="text-xs text-muted-foreground">We’ll check your code with your email on the next step.</p>
+            <button type="submit" disabled={invite.trim().length < 6} className="action-button action-button-primary w-full disabled:opacity-40">Let’s go <span aria-hidden="true">→</span></button>
+            <p id="welcome-invite-hint" className="text-xs text-muted-foreground">We’ll check your code with your email on the next step.</p>
           </form>
           <p className="text-sm text-muted-foreground">Already part of wotcher? <button onClick={() => setMode("signin")} className="text-primary font-medium">Sign in</button></p>
           <Link to="/" className="block text-xs text-muted-foreground">Browse as guest</Link>
@@ -230,26 +238,28 @@ const Auth = ({ join = false }: { join?: boolean }) => {
       <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-6">
         <div className="text-center space-y-1">
           {join && <WotcherMark className="w-28 mb-4" />}
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">
             {mode === "signin" ? "Welcome back" : "Create your account"}
           </h1>
           <p className="text-sm text-muted-foreground">
             {mode === "signin" ? "Sign in to continue" : join ? "Others decide what you see. Here, you decide." : "This app is invite-only"}
           </p>
           {join && mode === "signup" && (
-            <button onClick={() => { setInviteSubmitted(false); setInviteCheck(null); }} className="text-xs text-primary pt-1">← Change invitation code</button>
+            <button onClick={() => { setInviteSubmitted(false); setInviteCheck(null); }} className="text-xs text-primary pt-1"><span aria-hidden="true">← </span>Change invitation code</button>
           )}
         </div>
 
         {mode === "signup" && (
           <div className="space-y-2">
-            <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Invite code</label>
+            <label htmlFor="signup-invite" className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Invite code</label>
             <input
-              type="text" required placeholder="ABCD123XYZ" aria-label="Invite code"
+              id="signup-invite" type="text" required placeholder="ABCD123XYZ" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+              aria-invalid={inviteRejected || undefined} aria-describedby="signup-invite-status"
               value={invite}
               onChange={(e) => setInvite(e.target.value.toUpperCase())}
               className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm font-mono tracking-wider"
             />
+            <div id="signup-invite-status" aria-live="polite" className="space-y-2">
             {inviteCheck && (
               <p className={`text-xs flex items-center gap-1 ${inviteCheck.valid ? "text-primary" : "text-destructive"}`}>
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -263,6 +273,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             {!inviteCheck && invite.trim().length >= 6 && (
               <p className="text-xs text-muted-foreground">We’ll check this code against the email you enter below.</p>
             )}
+            </div>
           </div>
         )}
 
@@ -289,13 +300,13 @@ const Auth = ({ join = false }: { join?: boolean }) => {
         <form onSubmit={handleEmail} className="space-y-3">
           {mode === "signup" && (
             <input
-              type="text" placeholder="Username" aria-label="Username" value={username}
+              type="text" placeholder="Username" aria-label="Username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
             />
           )}
           <input
-            type="email" required placeholder="Email" aria-label="Email" value={email}
+            type="email" required placeholder="Email" aria-label="Email" autoComplete="email" autoCapitalize="none" value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
           />
@@ -312,25 +323,32 @@ const Auth = ({ join = false }: { join?: boolean }) => {
               <input
                 type="password" required minLength={6} placeholder="Repeat password" aria-label="Repeat password"
                 autoComplete="new-password" value={confirmPassword}
+                aria-invalid={(!!confirmPassword && !passwordsMatch) || undefined} aria-describedby="signup-password-match"
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
               />
+              <div id="signup-password-match" aria-live="polite">
               {confirmPassword && !passwordsMatch && (
                 <p className="text-xs text-destructive">The two passwords don’t match.</p>
               )}
+              </div>
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+              <label htmlFor="signup-dob" className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
                 Date of birth
               </label>
               <input
+                id="signup-dob"
                 type="date"
-                aria-label="Date of birth"
+                autoComplete="bday"
+                aria-invalid={(!!dob && !ageOk) || undefined}
+                aria-describedby="signup-dob-status"
                 required
                 max={maxDob}
                 value={dob}
                 onChange={(e) => setDob(e.target.value)}
                 className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
               />
+              <div id="signup-dob-status" aria-live="polite">
               {!dob && (
                 <p className="text-xs text-muted-foreground">Choose the day you were born — it isn’t filled in yet.</p>
               )}
@@ -340,6 +358,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
                   You must be at least {MIN_AGE} years old to join.
                 </p>
               )}
+              </div>
               {dob && ageOk && (
                 <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer pt-1">
                   <input
@@ -361,7 +380,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
                 <Link to="/privacy" className="text-primary underline underline-offset-2">Privacy Policy</Link>.
               </p>
               {stillNeeded.length > 0 && (
-                <p className="text-xs text-muted-foreground" data-testid="signup-still-needed">
+                <p id="signup-still-needed" className="text-xs text-muted-foreground" data-testid="signup-still-needed">
                   Still needed: {stillNeeded.join(", ")}.
                 </p>
               )}
@@ -370,6 +389,8 @@ const Auth = ({ join = false }: { join?: boolean }) => {
           <button
             type="submit"
             disabled={submitting || inviteRejected}
+            aria-busy={submitting || undefined}
+            aria-describedby={stillNeeded.length > 0 ? "signup-still-needed" : undefined}
             className="action-button action-button-primary w-full flex items-center justify-center gap-2 disabled:opacity-40"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}

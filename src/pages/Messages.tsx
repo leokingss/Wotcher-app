@@ -50,6 +50,7 @@ const Messages = () => {
                 onKeyDown={(e) => e.key === "Enter" && startNew()}
                 placeholder="Start chat with @username"
                 aria-label="Username to message"
+                autoCapitalize="none" autoCorrect="off" spellCheck={false}
                 className="flex-1 bg-transparent text-sm outline-none px-2"
                 autoFocus
               />
@@ -97,7 +98,7 @@ const Messages = () => {
                 </div>
                 {it.unread_count > 0 && (
                   <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center shrink-0">
-                    {it.unread_count > 99 ? "99+" : it.unread_count}
+                    {it.unread_count > 99 ? "99+" : it.unread_count}<span className="sr-only"> unread</span>
                   </span>
                 )}
               </Link>

@@ -145,6 +145,7 @@ export function LocationPicker({ value, onChange, triggerLabel = "Add location" 
             <Input
               autoFocus
               placeholder="Search city, place, postcode…"
+              aria-label="Search city, place or postcode"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="pl-9"
@@ -165,7 +166,7 @@ export function LocationPicker({ value, onChange, triggerLabel = "Add location" 
 
           <div className="flex-1 overflow-y-auto -mx-2">
             {loading && (
-              <div className="flex justify-center py-6 text-muted-foreground">
+              <div className="flex justify-center py-6 text-muted-foreground" role="status" aria-label="Searching places">
                 <Loader2 className="h-5 w-5 animate-spin" />
               </div>
             )}

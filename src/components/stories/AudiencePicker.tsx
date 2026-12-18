@@ -24,13 +24,15 @@ const AudiencePicker = ({ value, onChange, noun = "story" }: AudiencePickerProps
   const totalCircled = counts.private + counts.family + counts.friends + counts.groups;
 
   return (
-    <div className="neo-card-inset rounded-xl p-2.5 space-y-2">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1">
+    <div className="neo-card-inset rounded-xl p-2.5 space-y-2" role="group" aria-label="Who can see this">
+      <p aria-hidden="true" className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1">
         Who can see this
       </p>
 
       {/* Public — full-width hero card */}
       <button
+        type="button"
+        aria-pressed={value === null}
         onClick={() => onChange(null)}
         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left ${
           value === null ? "neo-card-inset" : "neo-button"
@@ -41,7 +43,7 @@ const AudiencePicker = ({ value, onChange, noun = "story" }: AudiencePickerProps
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold">Public</div>
-          <div className="text-[11px] text-muted-foreground">Anyone on Watcher</div>
+          <div className="text-[11px] text-muted-foreground">Anyone on Wotcher</div>
         </div>
         {value === null && <Check className="w-4 h-4 text-foreground" />}
       </button>
@@ -56,6 +58,8 @@ const AudiencePicker = ({ value, onChange, noun = "story" }: AudiencePickerProps
           return (
             <button
               key={key}
+              type="button"
+              aria-pressed={active}
               onClick={() => onChange(key)}
               className={`relative flex items-center gap-2 px-2.5 py-2 rounded-xl transition-all text-left ${
                 active ? "neo-card-inset" : "neo-button"
@@ -95,6 +99,7 @@ const AudiencePicker = ({ value, onChange, noun = "story" }: AudiencePickerProps
         })}
       </div>
 
+      <div aria-live="polite">
       {value && (
         <p className="px-1 pt-0.5 text-[10px] text-muted-foreground">
           Only people in your{" "}
@@ -109,6 +114,7 @@ const AudiencePicker = ({ value, onChange, noun = "story" }: AudiencePickerProps
           Tip: organize followers into circles by tapping their follow button.
         </p>
       )}
+      </div>
     </div>
   );
 };

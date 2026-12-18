@@ -46,4 +46,5 @@
 - [x] Slow connection (18 Dec 2026): screens now download one at a time and a loading message shows at once; on a simulated slow phone connection the first screen is ready in about 8-11 seconds.
 - [x] Final deep security review (18 Dec 2026, 13:47): the three earlier fixes held; two new staff-only points fixed (staff changing payout waiting times, staff granting themselves invitations). No findings remain open.
 - [ ] Found while testing checkout, owner to decide: checkout charges in US dollars (Stripe offered the test buyer a converted price); the seller gets no notification when an item sells.
+- [x] Sign-up, listing an item and a private chat walked at phone size by what a screen reader is given; names, states, spoken updates and focus fixed.
 - [ ] Only a person can do: try the app with a real screen reader (VoiceOver or TalkBack) and on a real phone on mobile data.
