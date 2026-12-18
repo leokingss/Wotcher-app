@@ -1157,6 +1157,53 @@ export type Database = {
         }
         Relationships: []
       }
+      listening_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          room_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          id?: string
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listening_reactions_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "live_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listening_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listening_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_favorites: {
         Row: {
           created_at: string
@@ -1443,6 +1490,7 @@ export type Database = {
           bidder_count: number
           cover_url: string | null
           created_at: string
+          description: string | null
           ends_at: string | null
           host_id: string
           id: string
@@ -1451,6 +1499,11 @@ export type Database = {
           listing_id: string | null
           starts_at: string
           status: string
+          sync_changed_at: string
+          sync_playing: boolean
+          sync_position_seconds: number
+          sync_revision: number
+          sync_track_id: string | null
           title: string
           updated_at: string
           viewer_count: number
@@ -1461,6 +1514,7 @@ export type Database = {
           bidder_count?: number
           cover_url?: string | null
           created_at?: string
+          description?: string | null
           ends_at?: string | null
           host_id: string
           id?: string
@@ -1469,6 +1523,11 @@ export type Database = {
           listing_id?: string | null
           starts_at?: string
           status?: string
+          sync_changed_at?: string
+          sync_playing?: boolean
+          sync_position_seconds?: number
+          sync_revision?: number
+          sync_track_id?: string | null
           title: string
           updated_at?: string
           viewer_count?: number
@@ -1478,6 +1537,7 @@ export type Database = {
           bidder_count?: number
           cover_url?: string | null
           created_at?: string
+          description?: string | null
           ends_at?: string | null
           host_id?: string
           id?: string
@@ -1486,6 +1546,11 @@ export type Database = {
           listing_id?: string | null
           starts_at?: string
           status?: string
+          sync_changed_at?: string
+          sync_playing?: boolean
+          sync_position_seconds?: number
+          sync_revision?: number
+          sync_track_id?: string | null
           title?: string
           updated_at?: string
           viewer_count?: number
@@ -1510,6 +1575,13 @@ export type Database = {
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_rooms_sync_track_id_fkey"
+            columns: ["sync_track_id"]
+            isOneToOne: false
+            referencedRelation: "tracks"
             referencedColumns: ["id"]
           },
         ]
@@ -3853,6 +3925,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_invite_for_email: {
+        Args: { _code: string; _email: string }
+        Returns: {
+          claimed_at: string | null
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          invite_type: string
+          invitee_email: string | null
+          invitee_phone: string | null
+          invitee_user_id: string | null
+          inviter_user_id: string
+          metadata: Json | null
+          revoked_at: string | null
+          revoked_by: string | null
+          status: string
+          used_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "invites"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       cleanup_expired_stories: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3872,6 +3970,32 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "account_flags"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      consume_claimed_invite: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          claimed_at: string | null
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          invite_type: string
+          invitee_email: string | null
+          invitee_phone: string | null
+          invitee_user_id: string | null
+          inviter_user_id: string
+          metadata: Json | null
+          revoked_at: string | null
+          revoked_by: string | null
+          status: string
+          used_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "invites"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -4474,6 +4598,44 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_listening_playback: {
+        Args: {
+          _playing: boolean
+          _position: number
+          _room: string
+          _track_id: string
+        }
+        Returns: {
+          auto_join: boolean
+          bidder_count: number
+          cover_url: string | null
+          created_at: string
+          description: string | null
+          ends_at: string | null
+          host_id: string
+          id: string
+          is_live: boolean
+          kind: string
+          listing_id: string | null
+          starts_at: string
+          status: string
+          sync_changed_at: string
+          sync_playing: boolean
+          sync_position_seconds: number
+          sync_revision: number
+          sync_track_id: string | null
+          title: string
+          updated_at: string
+          viewer_count: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "live_rooms"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      settle_due_auctions: { Args: Record<PropertyKey, never>; Returns: Json }
       story_poll_tally: {
         Args: { _sticker_id: string; _story_id: string }
         Returns: {

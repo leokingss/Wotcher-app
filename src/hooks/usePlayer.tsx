@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import { toast } from "sonner";
 import { isLibraryTrackId, nextInQueue, previousInQueue } from "@/lib/playerQueue";
+import { needsListeningCorrection } from "@/lib/listening";
 import { fetchTrackAudio } from "@/lib/trackAudio";
 
 export interface PlayerTrack {
@@ -14,6 +15,11 @@ export interface PlayerTrack {
   external?: boolean;
 }
 
+interface PlayOptions {
+  position?: number;
+  autoplay?: boolean;
+}
+
 interface PlayerContextValue {
   track: PlayerTrack | null;
   /** Id of the song that is playing right now (null while paused). */
@@ -22,7 +28,9 @@ interface PlayerContextValue {
   /** True when the player itself is producing sound for the current song. */
   hasAudio: boolean;
   hasNext: boolean;
-  play: (track: PlayerTrack, queue?: PlayerTrack[]) => void;
+  play: (track: PlayerTrack, queue?: PlayerTrack[], options?: PlayOptions) => void;
+  /** Follow a listening-room host without restarting the song on every update. */
+  syncPlayback: (track: PlayerTrack, position: number, playing: boolean) => void;
   toggle: (track: PlayerTrack, queue?: PlayerTrack[]) => void;
   pause: () => void;
   resume: () => void;
@@ -76,19 +84,27 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     stop();
   }, [stop]);
 
-  const play = useCallback((t: PlayerTrack, q?: PlayerTrack[]) => {
+  const play = useCallback((t: PlayerTrack, q?: PlayerTrack[], options?: PlayOptions) => {
     const audio = getAudio();
     const token = ++tokenRef.current;
+    const autoplay = options?.autoplay ?? true;
     silence();
     setTrack(t);
     setQueue(q ?? []);
-    setIsPlaying(true);
+    setIsPlaying(autoplay);
     setHasAudio(false);
 
     const begin = (url: string) => {
       if (token !== tokenRef.current) return;
       setHasAudio(true);
       audio.src = url;
+      const startAt = Math.max(0, options?.position ?? 0);
+      if (startAt > 0) {
+        const seek = () => { audio.currentTime = startAt; };
+        if (audio.readyState >= 1) seek();
+        else audio.addEventListener("loadedmetadata", seek, { once: true });
+      }
+      if (!autoplay) return;
       audio.play().catch((err) => {
         if (token !== tokenRef.current || err?.name === "AbortError") return;
         // The browser wants a tap first: keep the song ready in the player.
@@ -117,6 +133,18 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     if (live.current.hasAudio) getAudio().play().catch(() => setIsPlaying(false));
     setIsPlaying(true);
   }, [getAudio]);
+
+  const syncPlayback = useCallback((t: PlayerTrack, position: number, playing: boolean) => {
+    const current = live.current;
+    if (current.track?.id !== t.id || !current.hasAudio) {
+      play(t, [], { position, autoplay: playing });
+      return;
+    }
+    const audio = getAudio();
+    if (needsListeningCorrection(audio.currentTime || 0, position)) audio.currentTime = position;
+    if (playing && !current.isPlaying) resume();
+    if (!playing && current.isPlaying) pause();
+  }, [getAudio, play, pause, resume]);
 
   const toggle = useCallback((t: PlayerTrack, q?: PlayerTrack[]) => {
     const cur = live.current;
@@ -166,9 +194,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
       track,
       playingId: isPlaying ? track?.id ?? null : null,
       isPlaying, hasAudio, hasNext,
-      play, toggle, pause, resume, next, previous, stop, getAudio,
+      play, syncPlayback, toggle, pause, resume, next, previous, stop, getAudio,
     }),
-    [track, isPlaying, hasAudio, hasNext, play, toggle, pause, resume, next, previous, stop, getAudio]
+    [track, isPlaying, hasAudio, hasNext, play, syncPlayback, toggle, pause, resume, next, previous, stop, getAudio]
   );
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;

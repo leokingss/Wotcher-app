@@ -220,35 +220,7 @@ export const useListing = (listingId?: string | null) => {
 };
 
 export const placeBid = async (listingId: string, bidderId: string, amount: number) => {
-  // Capture the current top bidder BEFORE inserting (DB trigger will overwrite it)
-  const { data: pre } = await supabase
-    .from("listings")
-    .select("current_bidder_id, title")
-    .eq("id", listingId)
-    .maybeSingle();
-  const prevBidderId = pre?.current_bidder_id ?? null;
-  const itemTitle = pre?.title ?? "an auction";
-
-  const result = await supabase.from("bids").insert({ listing_id: listingId, bidder_id: bidderId, amount });
-
-  // If insert succeeded and there was a previous (different) bidder, email them
-  if (!result.error && prevBidderId && prevBidderId !== bidderId) {
-    supabase.functions
-      .invoke("notify-user", {
-        body: {
-          userId: prevBidderId,
-          templateName: "outbid",
-          idempotencyKey: `outbid-${listingId}-${prevBidderId}-${amount}`,
-          templateData: {
-            itemTitle,
-            newBid: Number(amount).toFixed(2),
-            listingUrl: `${window.location.origin}/?listing=${listingId}`,
-          },
-        },
-      })
-      .catch((e) => console.error("outbid email failed", e));
-  }
-
-  return result;
+  // The database records the outbid recipient and sends from that same event.
+  return supabase.from("bids").insert({ listing_id: listingId, bidder_id: bidderId, amount });
 };
 

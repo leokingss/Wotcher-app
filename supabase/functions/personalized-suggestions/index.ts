@@ -1,3 +1,6 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { z } from "npm:zod@3.25.76";
+
 // Personalized suggestions powered by Lovable AI.
 // Takes a lightweight taste profile + candidate items (with tags) and returns
 // a ranked subset with a one-line reason per pick.
@@ -9,13 +12,19 @@ const corsHeaders = {
 };
 
 type Candidate = { id: string; tags: string[]; kind?: string };
-type TasteProfile = {
-  likedTags?: string[];
-  dislikedTags?: string[];
-  recentInteractions?: { tag: string; weight: number }[];
-  favoriteCategories?: string[];
-  followingStyles?: string[];
-};
+const requestSchema = z.object({
+  profile: z.object({
+    likedTags: z.array(z.string().max(100)).max(50).optional(),
+    dislikedTags: z.array(z.string().max(100)).max(50).optional(),
+    recentInteractions: z.array(z.object({ tag: z.string().max(100), weight: z.number().min(-10).max(10) })).max(50).optional(),
+    favoriteCategories: z.array(z.string().max(100)).max(50).optional(),
+    followingStyles: z.array(z.string().max(100)).max(50).optional(),
+  }),
+  candidates: z.array(z.object({
+    id: z.string().max(200), tags: z.array(z.string().max(100)).max(50), kind: z.string().max(50).optional(),
+  })).max(100),
+  limit: z.number().int().min(1).max(24).default(12),
+}).strict();
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -23,13 +32,27 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { profile, candidates, limit = 12 } = (await req.json()) as {
-      profile: TasteProfile;
-      candidates: Candidate[];
-      limit?: number;
-    };
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const memberClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    });
+    const { data: userData } = await memberClient.auth.getUser();
+    if (!userData.user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
-    if (!Array.isArray(candidates) || candidates.length === 0) {
+    const parsed = requestSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "Invalid suggestion request", fields: parsed.error.flatten() }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { profile, candidates, limit } = parsed.data;
+
+    if (candidates.length === 0) {
       return new Response(JSON.stringify({ ranked: [] }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

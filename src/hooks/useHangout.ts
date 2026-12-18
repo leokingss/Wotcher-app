@@ -10,6 +10,11 @@ export interface HangoutRoomRow {
   status: string;
   kind: string;
   auto_join: boolean;
+  sync_track_id: string | null;
+  sync_playing: boolean;
+  sync_position_seconds: number;
+  sync_changed_at: string;
+  sync_revision: number;
 }
 export interface HangoutGuest { user_id: string; status: GuestStatus }
 export interface HangoutMember { id: string; username: string; display_name: string | null; avatar_url: string | null }
@@ -45,7 +50,7 @@ export const useHangoutRoom = (roomId: string) => {
   const load = useCallback(async () => {
     const { data: r } = await supabase
       .from("live_rooms")
-      .select("id, host_id, title, status, kind, auto_join")
+      .select("id, host_id, title, status, kind, auto_join, sync_track_id, sync_playing, sync_position_seconds, sync_changed_at, sync_revision")
       .eq("id", roomId)
       .maybeSingle();
     setRoom((r as HangoutRoomRow) ?? null);
@@ -117,7 +122,7 @@ export const useHangoutRoom = (roomId: string) => {
     return () => clearInterval(t);
   }, [role, live, roomId, approvedCount]);
 
-  return { room, guests, members, loading, role, live, loadMembers, requestSeat, respond, removeGuest, leave, endRoom };
+  return { room, guests, members, loading, role, live, loadMembers, refresh: load, requestSeat, respond, removeGuest, leave, endRoom };
 };
 
 type SignalKind = "offer" | "answer" | "ice" | "state" | "bye";

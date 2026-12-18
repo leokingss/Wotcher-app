@@ -1,4 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
+import { z } from "npm:zod@3.25.76";
+import { signPlaceSelection } from "../_shared/place-selection.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,6 +44,13 @@ function checkRate(uid: string): boolean {
   b.count++;
   return true;
 }
+
+const withSelectionTokens = async (results: unknown[], userId: string) => Promise.all(
+  (results as { provider_place_id: string }[]).map(async (place) => ({
+    ...place,
+    selection_token: await signPlaceSelection(place.provider_place_id, userId),
+  })),
+);
 
 function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371; // km
@@ -142,11 +151,19 @@ Deno.serve(async (req) => {
       });
     }
 
-    const body = await req.json().catch(() => ({}));
-    const mode: "nearby" | "text" = body.mode === "nearby" ? "nearby" : "text";
-    const lat = typeof body.lat === "number" ? body.lat : undefined;
-    const lng = typeof body.lng === "number" ? body.lng : undefined;
-    const query: string = typeof body.query === "string" ? body.query.trim().slice(0, 200) : "";
+    const parsed = z.object({
+      mode: z.enum(["nearby", "text"]).default("text"),
+      query: z.string().trim().max(200).optional(),
+      lat: z.number().min(-90).max(90).optional(),
+      lng: z.number().min(-180).max(180).optional(),
+    }).strict().safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "Invalid place search", fields: parsed.error.flatten() }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { mode, lat, lng } = parsed.data;
+    const query = parsed.data.query ?? "";
 
     if (mode === "text" && query.length < 1) {
       return new Response(JSON.stringify({ results: [] }), {
@@ -163,7 +180,8 @@ Deno.serve(async (req) => {
     const cacheKey = `${mode}:${query}:${lat ?? ""}:${lng ?? ""}`;
     const cached = getCache(cacheKey);
     if (cached) {
-      return new Response(JSON.stringify(cached), {
+      const cachedResults = (cached as { results: unknown[] }).results;
+      return new Response(JSON.stringify({ results: await withSelectionTokens(cachedResults, user.id) }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -244,7 +262,7 @@ Deno.serve(async (req) => {
 
     const out = { results };
     setCache(cacheKey, out);
-    return new Response(JSON.stringify(out), {
+    return new Response(JSON.stringify({ results: await withSelectionTokens(results, user.id) }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e: unknown) {

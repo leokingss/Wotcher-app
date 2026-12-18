@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAppTour } from "@/hooks/useAppTour";
 import { APP_TOUR_STEPS } from "@/lib/appTour";
 import WotcherMark from "@/components/WotcherMark";
-import { consumeInvite } from "@/hooks/useInvites";
+import { consumeClaimedInvite, consumeInvite } from "@/hooks/useInvites";
 
 const INVITE_STORAGE_KEY = "pending_invite_code";
 
@@ -26,8 +26,8 @@ const Welcome = () => {
   useEffect(() => {
     if (!user) return;
     const code = localStorage.getItem(INVITE_STORAGE_KEY) ?? (user.user_metadata?.invite_code as string | undefined);
-    if (!code) return;
-    consumeInvite(code).catch(() => {}).finally(() => localStorage.removeItem(INVITE_STORAGE_KEY));
+    const redemption = code ? consumeInvite(code) : consumeClaimedInvite();
+    redemption.catch(() => {}).finally(() => localStorage.removeItem(INVITE_STORAGE_KEY));
   }, [user]);
 
   const go = async (tour: boolean) => {

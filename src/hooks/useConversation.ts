@@ -90,7 +90,7 @@ export const useConversation = (conversationId: string | undefined) => {
     const path = `${conversationId}/${crypto.randomUUID()}.${ext}`;
     const { error: upErr } = await supabase.storage.from("dm-media").upload(path, file, { contentType: file.type, upsert: false });
     if (upErr) throw upErr;
-    const { data: signed } = await supabase.storage.from("dm-media").createSignedUrl(path, 60 * 60 * 24 * 365);
+    const { data: signed } = await supabase.storage.from("dm-media").createSignedUrl(path, 60);
     await supabase.from("messages").insert({
       conversation_id: conversationId, sender_id: user.id,
       media_url: signed?.signedUrl ?? null,

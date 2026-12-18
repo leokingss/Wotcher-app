@@ -80,6 +80,35 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
       navigate(`/live/${data.id}`);
       return;
     }
+    // A listening party is saved before anyone joins; the host picks a real song inside.
+    if (kind === "sync") {
+      if (!user) {
+        toast.error("Sign in to start a listening party");
+        navigate("/auth");
+        return;
+      }
+      const mins = Math.max(1, Math.min(240, parseInt(minutes) || 45));
+      const { data, error } = await supabase
+        .from("live_rooms")
+        .insert({
+          host_id: user.id,
+          kind: "sync",
+          title: title.trim() || "Listening Party",
+          description: description.trim() || null,
+          auto_join: autoJoin,
+          ends_at: new Date(Date.now() + mins * 60_000).toISOString(),
+        })
+        .select("id")
+        .single();
+      if (error || !data) {
+        toast.error("Couldn't start the listening party. Please try again.");
+        return;
+      }
+      handleClose(false);
+      refreshRooms();
+      navigate(`/live/${data.id}`);
+      return;
+    }
     // A live auction is a real room on the seller's own auction: bids go to that item.
     if (kind === "auction") {
       if (!user) {
@@ -281,7 +310,7 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
                     className="w-full neo-card-inset rounded-lg px-3 py-2 bg-transparent outline-none text-sm"
                   />
                 </div>
-                {kind === "together" && (
+                {(kind === "together" || kind === "sync") && (
                   <div className="neo-card-inset rounded-xl p-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       {autoJoin ? (

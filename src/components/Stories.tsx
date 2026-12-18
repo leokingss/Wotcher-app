@@ -168,7 +168,7 @@ const Stories = () => {
           {showLive && liveRooms.map((room) => (
             <button
               key={room.id}
-              onClick={() => navigate(room.kind === "sync" ? "/labs" : `/live/${room.id}`)}
+              onClick={() => navigate(`/live/${room.id}`)}
               className="flex flex-col items-center gap-2 flex-shrink-0 group"
               aria-label={`Watch live: ${room.title}`}
             >

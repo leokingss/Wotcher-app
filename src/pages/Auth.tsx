@@ -5,7 +5,7 @@ import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
-import { validateInviteCode, claimInvite, consumeInvite } from "@/hooks/useInvites";
+import { validateInviteCode, claimInviteForEmail, consumeInvite, consumeClaimedInvite } from "@/hooks/useInvites";
 import WotcherMark from "@/components/WotcherMark";
 
 const INVITE_STORAGE_KEY = "pending_invite_code";
@@ -68,17 +68,16 @@ const Auth = ({ join = false }: { join?: boolean }) => {
     if (loading || !user) return;
     const code = localStorage.getItem(INVITE_STORAGE_KEY);
     (async () => {
-      if (code) {
-        try {
-          await consumeInvite(code);
-          toast.success("Invite redeemed");
-        } catch (e: any) {
-          if (!String(e.message).includes("already")) {
-            toast.error(e.message ?? "Could not redeem invite");
-          }
-        } finally {
-          localStorage.removeItem(INVITE_STORAGE_KEY);
+      try {
+        if (code) await consumeInvite(code);
+        else await consumeClaimedInvite();
+        toast.success("Invite redeemed");
+      } catch (e: any) {
+        if (code && !String(e.message).includes("already")) {
+          toast.error(e.message ?? "Could not redeem invite");
         }
+      } finally {
+        localStorage.removeItem(INVITE_STORAGE_KEY);
       }
       navigate("/", { replace: true });
     })();
@@ -96,6 +95,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
         if (!ageConfirmed) throw new Error("Please confirm your age is correct.");
         const r = await validateInviteCode(code, email);
         if (!r.valid) throw new Error(`Invite ${r.reason.replace("_", " ")}`);
+        await claimInviteForEmail(code, email);
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -111,7 +111,6 @@ const Auth = ({ join = false }: { join?: boolean }) => {
         });
         if (error) throw error;
         localStorage.setItem(INVITE_STORAGE_KEY, code);
-        try { await claimInvite(code); } catch {}
         toast.success("Check your email to verify your account");
         setSentTo(email);
       } else {
@@ -132,14 +131,16 @@ const Auth = ({ join = false }: { join?: boolean }) => {
       return;
     }
     if (mode === "signup") {
+      if (!email.trim()) { toast.error("Enter the email for this account first."); return; }
       if (!dob) { toast.error("Please enter your date of birth."); return; }
       if (!ageOk) { toast.error(`You must be at least ${MIN_AGE} years old to join.`); return; }
       if (!ageConfirmed) { toast.error("Please confirm your age is correct."); return; }
-      const r = await validateInviteCode(invite.trim());
+      const r = await validateInviteCode(invite.trim(), email);
       if (!r.valid) { toast.error(`Invite ${r.reason}`); return; }
+      try { await claimInviteForEmail(invite.trim(), email); }
+      catch (error: any) { toast.error(error.message ?? "Could not claim this invite"); return; }
       localStorage.setItem(INVITE_STORAGE_KEY, invite.trim().toUpperCase());
       localStorage.setItem("pending_dob", dob);
-      try { await claimInvite(invite.trim()); } catch {}
     }
     const { error, redirected } = await lovable.auth.signInWithOAuth(provider, {
       redirect_uri: window.location.origin,

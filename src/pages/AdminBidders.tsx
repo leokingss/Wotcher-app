@@ -36,7 +36,7 @@ const COLUMNS =
 const FILTERS = ["pending", "approved", "rejected"] as const;
 
 const openDocument = async (path: string) => {
-  const { data, error } = await supabase.storage.from("bidder-proofs").createSignedUrl(path, 300);
+  const { data, error } = await supabase.storage.from("bidder-proofs").createSignedUrl(path, 60);
   if (error || !data?.signedUrl) { toast.error("That document couldn't be opened"); return; }
   window.open(data.signedUrl, "_blank", "noopener,noreferrer");
 };

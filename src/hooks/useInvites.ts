@@ -90,3 +90,17 @@ export const consumeInvite = async (code: string) => {
 export const claimInvite = async (code: string) => {
   await supabase.rpc("claim_invite" as any, { _code: code });
 };
+
+/** Bind a share or email invite to the address that will own the account. */
+export const claimInviteForEmail = async (code: string, email: string) => {
+  const { error } = await supabase.rpc("claim_invite_for_email" as any, {
+    _code: code.trim().toUpperCase(), _email: email.trim().toLowerCase(),
+  });
+  if (error) throw error;
+};
+
+/** Social sign-in can redeem on another device, where no code was stored. */
+export const consumeClaimedInvite = async () => {
+  const { error } = await supabase.rpc("consume_claimed_invite" as any);
+  if (error) throw error;
+};

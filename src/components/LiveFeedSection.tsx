@@ -28,7 +28,7 @@ const LiveFeedSection = () => {
       {rooms.map((r) => (
         <Link
           key={r.id}
-          to={r.kind === "sync" ? "/labs" : `/live/${r.id}`}
+          to={`/live/${r.id}`}
           className="neo-card rounded-2xl p-3 flex gap-3 items-center"
         >
           <div className="relative w-20 h-24 rounded-xl overflow-hidden shrink-0">

@@ -13,6 +13,7 @@ export interface PlaceResult {
   place_type: string | null;
   distance_km: number | null;
   secondary_text?: string | null;
+  selection_token: string;
 }
 
 export interface SavedLocation {
@@ -42,9 +43,9 @@ export async function searchPlaces(args: {
   return (data?.results ?? []) as PlaceResult[];
 }
 
-export async function resolvePlace(placeId: string): Promise<SavedLocation> {
+export async function resolvePlace(placeId: string, selectionToken: string): Promise<SavedLocation> {
   const { data, error } = await supabase.functions.invoke("places-resolve", {
-    body: { place_id: placeId },
+    body: { place_id: placeId, selection_token: selectionToken },
   });
   if (error) throw error;
   if (!data?.location) throw new Error("No location returned");

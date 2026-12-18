@@ -7,8 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
  * swap it for a link the current viewer is allowed to open.
  */
 const MEDIA_RE = /\/storage\/v1\/object\/(?:public|sign|authenticated)\/media\/([^?#]+)/;
-const TTL_SECONDS = 6 * 60 * 60;
-const REFRESH_MARGIN_MS = 30 * 60 * 1000;
+const TTL_SECONDS = 60;
+const REFRESH_MARGIN_MS = 15 * 1000;
 
 const cache = new Map<string, { url: string; expires: number }>();
 

@@ -8,6 +8,7 @@ import FloatingHearts from "@/components/live/FloatingHearts";
 import TipButton from "@/components/wallet/TipButton";
 import HangOutRoom from "@/components/live/HangOutRoom";
 import LiveAuctionRoom from "@/components/live/LiveAuctionRoom";
+import ListeningRoom from "@/components/live/ListeningRoom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useWallet } from "@/hooks/useWallet";
@@ -26,7 +27,9 @@ const RealRoom = ({ id }: { id: string }) => {
     },
   });
   if (isLoading) return <div className="fixed inset-0 bg-black z-50" />;
-  return kind === "auction" ? <LiveAuctionRoom roomId={id} /> : <HangOutRoom roomId={id} />;
+  if (kind === "auction") return <LiveAuctionRoom roomId={id} />;
+  if (kind === "sync") return <ListeningRoom roomId={id} />;
+  return <HangOutRoom roomId={id} />;
 };
 
 const LiveRoom = () => {

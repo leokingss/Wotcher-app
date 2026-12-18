@@ -77,17 +77,59 @@ const fetchAuctionRooms = async (): Promise<LiveRoom[] | null> => {
   });
 };
 
+const fetchListeningRooms = async (): Promise<LiveRoom[] | null> => {
+  const { data, error } = await supabase
+    .from("live_rooms")
+    .select("id, host_id, title, cover_url, viewer_count, auto_join, description, ends_at, sync_track_id")
+    .eq("kind", "sync")
+    .eq("status", "live")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) return null;
+  const rows = data ?? [];
+  const hostIds = [...new Set(rows.map((r) => r.host_id))];
+  const trackIds = [...new Set(rows.map((r) => r.sync_track_id).filter(Boolean))] as string[];
+  const [{ data: hosts }, { data: tracks }] = await Promise.all([
+    hostIds.length ? supabase.from("profile_directory").select("id, username, display_name, avatar_url").in("id", hostIds) : Promise.resolve({ data: [] as any[] }),
+    trackIds.length ? supabase.from("tracks").select("id, cover_url").in("id", trackIds) : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const signedTracks = await signMediaDeep((tracks ?? []) as any[]);
+  const hostMap = new Map((hosts ?? []).map((h: any) => [h.id, h]));
+  const trackMap = new Map(signedTracks.map((t: any) => [t.id, t]));
+  return rows.map((r) => {
+    const host: any = hostMap.get(r.host_id);
+    const track: any = trackMap.get(r.sync_track_id);
+    const name = host?.username ?? "member";
+    return {
+      id: r.id,
+      kind: "sync" as const,
+      title: r.title,
+      host: { id: r.host_id, name, avatar: host?.avatar_url ?? AV(name) },
+      cover: track?.cover_url ?? r.cover_url ?? host?.avatar_url ?? DEFAULT_HANGOUT_COVER,
+      viewers: Math.max(1, r.viewer_count ?? 1),
+      bidders: 0,
+      endsAt: r.ends_at ?? new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      bidders_avatars: [],
+      autoJoin: r.auto_join,
+      description: r.description ?? undefined,
+      real: true,
+    };
+  });
+};
+
 export const LiveProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   const userId = user?.id;
   const [demoRooms, setRooms] = useState<LiveRoom[]>(mockLiveRooms);
   const [hangoutRooms, setRealRooms] = useState<LiveRoom[]>([]);
   const [auctionRooms, setAuctionRooms] = useState<LiveRoom[]>([]);
-  const realRooms = useMemo(() => [...auctionRooms, ...hangoutRooms], [auctionRooms, hangoutRooms]);
+  const [listeningRooms, setListeningRooms] = useState<LiveRoom[]>([]);
+  const realRooms = useMemo(() => [...auctionRooms, ...listeningRooms, ...hangoutRooms], [auctionRooms, listeningRooms, hangoutRooms]);
 
   // Real rooms that members have opened: live auctions, and Hang Outs (hosts refresh those while live).
   const refreshRooms = useCallback(async () => {
     fetchAuctionRooms().then((found) => { if (found) setAuctionRooms(found); });
+    fetchListeningRooms().then((found) => { if (found) setListeningRooms(found); });
     const fresh = new Date(Date.now() - HANGOUT_STALE_MS).toISOString();
     const { data, error } = await supabase
       .from("live_rooms")
@@ -165,7 +207,7 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [refreshRooms]);
 
-  const realRoomKey = useMemo(() => hangoutRooms.map((r) => r.id).join(","), [hangoutRooms]);
+  const realRoomKey = useMemo(() => [...hangoutRooms, ...listeningRooms].map((r) => r.id).join(","), [hangoutRooms, listeningRooms]);
 
   // A new bid on a live auction updates its price on every open room list.
   const auctionItemKey = useMemo(() => auctionRooms.map((r) => r.item?.id).filter(Boolean).join(","), [auctionRooms]);
@@ -212,7 +254,7 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     };
   }, [userId, realRoomKey, refreshRooms]);
 
-  const rooms = useMemo(() => [...realRooms, ...demoRooms], [realRooms, demoRooms]);
+  const rooms = useMemo(() => [...realRooms, ...demoRooms.filter((r) => r.kind !== "sync")], [realRooms, demoRooms]);
   const [scheduledAuctions, setScheduledAuctions] = useState<ScheduledAuction[]>(mockScheduledAuctions);
   const [feed, setFeed] = useState<Record<string, FeedEvent[]>>({});
   const roomsRef = useRef(rooms);

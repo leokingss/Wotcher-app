@@ -28,4 +28,6 @@
 - [x] Finish profile music: account-saved bookmarks, real Featured/Single filters, search, working sharing and persistent like/dislike. Profile previews use the one player; opened posts use real comments and uploaded playlist videos play.
 - [x] Check email setup and real invite redemption: email/password enabled, confirmation required, active sender and healthy queue; fresh invite accepted by a verified test member reaching the feed.
 - [ ] Complete real email sign-up end to end: awaits an inbox the owner approves for receiving and opening the confirmation email.
-- [ ] Decide scope for replacing listening-party demos and remaining security findings (awaiting owner’s answer to Remaining work). Security scan has 47 unresolved findings including private conversation access and email-sending abuse; do not report launch-ready.
+- [ ] Replace listening-party demos with real rooms where approved guests hear the host's song and playback position together (owner selected all remaining areas).
+- [ ] Fix the remaining non-payment security findings, including private conversations, notification email abuse, scoped account checks, sensitive logs and safe return links; verify with direct access attempts. Stripe and payment findings stay excluded.
+- [ ] Re-run the security review after the fixes and record any findings that still need owner action.

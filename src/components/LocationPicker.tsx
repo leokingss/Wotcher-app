@@ -91,7 +91,7 @@ export function LocationPicker({ value, onChange, triggerLabel = "Add location" 
   async function selectPlace(p: PlaceResult) {
     setResolving(p.provider_place_id);
     try {
-      const loc = await resolvePlace(p.provider_place_id);
+      const loc = await resolvePlace(p.provider_place_id, p.selection_token);
       onChange(loc);
       setOpen(false);
       setQuery("");

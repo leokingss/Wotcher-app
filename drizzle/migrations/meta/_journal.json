@@ -204,6 +204,27 @@
       "when": 1797549564576,
       "tag": "0028_persistent_song_reactions",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797551833148,
+      "tag": "0029_real_listening_rooms_and_account_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797551906936,
+      "tag": "0030_trusted_notification_emails_and_email_bound_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797552051045,
+      "tag": "0031_listening_room_descriptions_and_invite_phone_fix",
+      "breakpoints": true
     }
   ]
 }
