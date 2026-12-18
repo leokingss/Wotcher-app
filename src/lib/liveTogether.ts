@@ -1,14 +1,16 @@
-/** Rules for Go Live Together: one host, up to three invited friends on camera, and a small audience. */
+/** Rules for Go Live Together: one host, guests on camera (invited or admitted from the waiting room), and a small audience. */
 import type { GuestStatus } from "@/lib/hangout";
 
 export const LIVE_TOGETHER_KIND = "broadcast";
 export const LIVE_TOGETHER_NAME = "Go Live Together";
-/** Friends on camera besides the host, so four cameras at most. */
-export const MAX_LIVE_TOGETHER_GUESTS = 3;
+/** Guests on camera besides the host; mirrors live_together_max_guests() in the database. */
+export const MAX_LIVE_TOGETHER_GUESTS = 5;
+/** Members who can wait for the host at once. */
+export const MAX_LIVE_TOGETHER_WAITING = 20;
 /** People watching at once; each one is a direct connection from every camera. */
 export const MAX_LIVE_TOGETHER_VIEWERS = 8;
 
-type Guest = { user_id: string; status: GuestStatus };
+type Guest = { user_id: string; status: GuestStatus; updated_at?: string };
 
 const idsWith = (guests: Guest[], statuses: GuestStatus[]) =>
   [...new Set(guests.filter((g) => statuses.includes(g.status)).map((g) => g.user_id))];
@@ -34,6 +36,37 @@ export const inviteState = (friendId: string, guests: Guest[]): InviteState => {
   return openSeats(guests) > 0 ? "can_invite" : "full";
 };
 
+/** The waiting room: members who asked to come on camera, longest wait first. */
+export const waitingRoom = (guests: Guest[]) =>
+  [...new Set(
+    guests
+      .filter((g) => g.status === "requested")
+      .sort((a, b) => (a.updated_at ?? "").localeCompare(b.updated_at ?? ""))
+      .map((g) => g.user_id),
+  )];
+
+/** How the shared view is divided for a number of tiles: one large picture, then two columns, then three. */
+export const gridShape = (tiles: number): { cols: number; rows: number } => {
+  const n = Math.max(1, tiles);
+  const cols = n === 1 ? 1 : n <= 6 ? 2 : 3;
+  return { cols, rows: Math.ceil(n / cols) };
+};
+
+/**
+ * Every camera sends its picture straight to every other camera and to each person watching,
+ * so the pictures are made lighter as more cameras join. Undefined means no cap.
+ */
+export const cameraBitrates = (cameras: number): { camera: number | undefined; viewer: number } =>
+  cameras <= 4 ? { camera: undefined, viewer: 350_000 }
+    : cameras <= 6 ? { camera: 400_000, viewer: 250_000 }
+    : { camera: 250_000, viewer: 180_000 };
+
+export type ChatBadge = "Host" | "On camera" | null;
+
+/** The label shown beside a chat author, so the audience can tell who is on camera. */
+export const chatBadge = (authorId: string, hostId: string, cameras: string[]): ChatBadge =>
+  authorId === hostId ? "Host" : cameras.includes(authorId) ? "On camera" : null;
+
 /** The room's saved count covers everyone; the audience is whoever is not on camera. */
 export const watchingCount = (viewerCount: number | null | undefined, onCamera: number) =>
   Math.max(0, (viewerCount ?? 0) - onCamera);
@@ -47,8 +80,12 @@ export const liveInvitePath = (metadata?: Record<string, any> | null): string | 
 /** Plain wording for what the backend refused. */
 export const liveTogetherError = (message?: string): string => {
   const m = message ?? "";
-  if (m.includes("all seats are taken")) return "All three seats are taken or waiting for an answer.";
-  if (m.includes("room is full")) return "All three seats are taken now.";
+  if (m.includes("waiting room is full")) return "The waiting room is full right now.";
+  if (m.includes("all seats are taken")) return "Every camera seat is taken or waiting for an answer.";
+  if (m.includes("room is full")) return "Every camera seat is taken now.";
+  if (m.includes("request not found")) return "This member is no longer waiting.";
+  if (m.includes("cannot join")) return "You can't join this broadcast.";
+  if (m.includes("row-level security")) return "You can't post in this chat.";
   if (m.includes("only friends")) return "You can only invite people you follow or who follow you.";
   if (m.includes("invitation not found")) return "This invitation is no longer open.";
   if (m.includes("audience is full")) return "The audience is full right now.";

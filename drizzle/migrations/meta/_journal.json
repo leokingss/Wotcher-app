@@ -330,6 +330,13 @@
       "when": 1797610075132,
       "tag": "0046_notifications_link_to_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797611361490,
+      "tag": "0047_go_live_together_more_guests_waiting_room_chat",
+      "breakpoints": true
     }
   ]
 }

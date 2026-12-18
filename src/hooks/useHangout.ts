@@ -17,7 +17,7 @@ export interface HangoutRoomRow {
   sync_revision: number;
   viewer_count: number;
 }
-export interface HangoutGuest { user_id: string; status: GuestStatus }
+export interface HangoutGuest { user_id: string; status: GuestStatus; updated_at?: string }
 export interface HangoutMember { id: string; username: string; display_name: string | null; avatar_url: string | null }
 
 const tag = () => Math.random().toString(36).slice(2);
@@ -59,7 +59,7 @@ export const useHangoutRoom = (roomId: string, extraViewers = 0) => {
     if (r && user) {
       const { data } = await supabase
         .from("live_room_guests")
-        .select("user_id, status")
+        .select("user_id, status, updated_at")
         .eq("room_id", roomId);
       g = (data ?? []) as HangoutGuest[];
     }
@@ -115,6 +115,10 @@ export const useHangoutRoom = (roomId: string, extraViewers = 0) => {
     act(() => supabase.rpc("cancel_broadcast_invite", { _room: roomId, _user: userId })), [act, roomId]);
   const respondInvite = useCallback((accept: boolean) =>
     act(() => supabase.rpc("respond_broadcast_invite", { _room: roomId, _accept: accept })), [act, roomId]);
+  // Go Live Together waiting room: a member asks to come on camera and the host admits or declines.
+  const requestBroadcastSeat = useCallback(() => act(() => supabase.rpc("request_broadcast_seat", { _room: roomId })), [act, roomId]);
+  const respondBroadcastRequest = useCallback((userId: string, admit: boolean) =>
+    act(() => supabase.rpc("respond_broadcast_request", { _room: roomId, _user: userId, _admit: admit })), [act, roomId]);
   const endRoom = useCallback(() =>
     act(() => supabase.from("live_rooms")
       .update({ status: "ended", is_live: false, ends_at: new Date().toISOString() })
@@ -130,7 +134,7 @@ export const useHangoutRoom = (roomId: string, extraViewers = 0) => {
     return () => clearInterval(t);
   }, [role, live, roomId, approvedCount, extraViewers]);
 
-  return { room, guests, members, loading, role, live, loadMembers, refresh: load, requestSeat, respond, removeGuest, leave, endRoom, invite, cancelInvite, respondInvite };
+  return { room, guests, members, loading, role, live, loadMembers, refresh: load, requestSeat, respond, removeGuest, leave, endRoom, invite, cancelInvite, respondInvite, requestBroadcastSeat, respondBroadcastRequest };
 };
 
 type SignalKind = "offer" | "answer" | "ice" | "state" | "bye";
@@ -140,6 +144,10 @@ export interface CallOptions {
   watchOnly?: boolean;
   /** People on camera also send their camera to members who are only watching. */
   allowViewers?: boolean;
+  /** Cap on the picture sent to each other camera; none when left out. */
+  cameraMaxBitrate?: number;
+  /** Cap on the picture sent to each person watching. */
+  viewerMaxBitrate?: number;
 }
 /** Each person watching costs every camera one more upload, so those streams are kept light. */
 const VIEWER_MAX_BITRATE = 350_000;
@@ -191,6 +199,12 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
   allowViewersRef.current = !!opts.allowViewers;
   // Members who are watching rather than on camera; they are not in the guest list.
   const viewerSet = useRef(new Set<string>());
+  const capsRef = useRef({ camera: opts.cameraMaxBitrate, viewer: opts.viewerMaxBitrate ?? VIEWER_MAX_BITRATE });
+  capsRef.current = { camera: opts.cameraMaxBitrate, viewer: opts.viewerMaxBitrate ?? VIEWER_MAX_BITRATE };
+  const applyBitrate = useCallback((id: string) => {
+    const pc = peers.current.get(id)?.pc;
+    if (pc) setVideoBitrate(pc, viewerSet.current.has(id) ? capsRef.current.viewer : capsRef.current.camera);
+  }, []);
   const [viewerIds, setViewerIds] = useState<string[]>([]);
   const syncViewers = useCallback(() => setViewerIds([...viewerSet.current]), []);
   const lastHello = useRef(new Map<string, number>());
@@ -230,6 +244,7 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
     pc.onconnectionstatechange = () => {
       if (peers.current.get(id)?.pc !== pc) return;
       setConnected((prev) => ({ ...prev, [id]: pc.connectionState === "connected" }));
+      if (pc.connectionState === "connected") applyBitrate(id);
       if (viewerSet.current.has(id) && (pc.connectionState === "failed" || pc.connectionState === "closed")) {
         viewerSet.current.delete(id);
         closePeer(id);
@@ -237,15 +252,15 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
       }
     };
     return peer;
-  }, [closePeer, send, syncViewers]);
+  }, [closePeer, send, syncViewers, applyBitrate]);
 
   const offerTo = useCallback(async (id: string) => {
     const { pc } = createPeer(id);
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    if (viewerSet.current.has(id)) setVideoBitrate(pc, VIEWER_MAX_BITRATE);
+    applyBitrate(id);
     send(id, "offer", { sdp: pc.localDescription?.toJSON() });
-  }, [createPeer, send]);
+  }, [createPeer, send, applyBitrate]);
 
   const flushIce = async (peer: Peer) => {
     const queued = peer.pendingIce.splice(0);
@@ -397,16 +412,14 @@ export const useHangoutCall = (roomId: string, myId: string | null, peerIds: str
   // Drop connections to members who are no longer in the room.
   useEffect(() => {
     // Someone who was watching and is now on camera gets the full-quality stream.
-    peerIdsRef.current.forEach((id) => {
-      if (!viewerSet.current.delete(id)) return;
-      const pc = peers.current.get(id)?.pc;
-      if (pc) setVideoBitrate(pc, undefined);
-    });
+    peerIdsRef.current.forEach((id) => { viewerSet.current.delete(id); });
     [...peers.current.keys()].forEach((id) => {
       if (!peerIdsRef.current.includes(id) && !viewerSet.current.has(id)) closePeer(id);
     });
+    // More or fewer cameras changes how light each picture has to be.
+    [...peers.current.keys()].forEach(applyBitrate);
     syncViewers();
-  }, [peerKey, closePeer, syncViewers]);
+  }, [peerKey, closePeer, syncViewers, applyBitrate, opts.cameraMaxBitrate, opts.viewerMaxBitrate]);
 
   const publishState = useCallback((next: PeerState) => {
     stateRef.current = next;
@@ -450,7 +463,7 @@ export const useHangoutChat = (roomId: string, enabled: boolean, onNewAuthors: (
       .in("kind", ["chat", "join", "leave"])
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
-      .limit(30)
+      .limit(50)
       .then(({ data }) => {
         if (!active) return;
         const rows = ((data ?? []) as HangoutChatLine[]).reverse();
@@ -466,7 +479,7 @@ export const useHangoutChat = (roomId: string, enabled: boolean, onNewAuthors: (
           const row = payload.new as any;
           if (!["chat", "join", "leave"].includes(row.kind) || (row.kind === "chat" && !row.body)) return;
           authorsRef.current([row.user_id]);
-          setLines((prev) => (prev.some((l) => l.id === row.id) ? prev : [...prev, row].slice(-60)));
+          setLines((prev) => (prev.some((l) => l.id === row.id) ? prev : [...prev, row].slice(-200)));
         },
       )
       .subscribe();

@@ -26,7 +26,7 @@ type TypeOption = {
 const TYPES: TypeOption[] = [
   { kind: "auction", label: "Auction", desc: "Take one of your auctions live for bidders", Icon: Gavel, accent: "text-destructive" },
   { kind: "sync", label: "Listening Party", desc: "Spin tracks together in sync", Icon: Headphones, accent: "text-primary" },
-  { kind: "broadcast", label: LIVE_TOGETHER_NAME, desc: "Broadcast with up to three friends on camera", Icon: Video, accent: "text-destructive" },
+  { kind: "broadcast", label: LIVE_TOGETHER_NAME, desc: "Broadcast with friends on camera and a live audience", Icon: Video, accent: "text-destructive" },
   { kind: "together", label: "Hang Out", desc: "Casual live room with your circle", Icon: Users, accent: "text-foreground" },
 ];
 
@@ -326,8 +326,9 @@ const GoLiveDialog = ({ open, onOpenChange, initialKind = null }: Props) => {
             )}
             {kind === "broadcast" && (
               <p className="text-xs text-muted-foreground px-1" data-testid="live-together-intro">
-                You go live first, then invite up to {MAX_LIVE_TOGETHER_GUESTS} friends to join you on camera. All four cameras
-                show in one shared view, and up to {MAX_LIVE_TOGETHER_VIEWERS} other members can watch.
+                You go live first, then bring up to {MAX_LIVE_TOGETHER_GUESTS} guests on camera: invite friends, or admit members
+                from the waiting room. Every camera shows in one shared view, and up to {MAX_LIVE_TOGETHER_VIEWERS} other
+                members can watch and chat.
               </p>
             )}
             {kind !== "auction" && kind !== "broadcast" && (

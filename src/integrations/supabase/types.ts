@@ -4150,6 +4150,10 @@ export type Database = {
       can_bid: { Args: { _amount: number; _user_id: string }; Returns: boolean }
       can_contact_member: { Args: { _recipient: string }; Returns: boolean }
       can_list_items: { Args: { _user_id: string }; Returns: boolean }
+      can_post_live_chat: {
+        Args: { _body: string; _kind: string; _room: string }
+        Returns: boolean
+      }
       can_send_private_message: { Args: { _cid: string }; Returns: boolean }
       can_signal_in_room: {
         Args: { _room: string; _to: string }
@@ -4439,6 +4443,10 @@ export type Database = {
       live_room_seat: {
         Args: { _room: string; _user: string }
         Returns: string
+      }
+      live_together_max_guests: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       mark_order_delivered: {
         Args: { _order_id: string }
@@ -4748,6 +4756,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      request_broadcast_seat: { Args: { _room: string }; Returns: string }
       request_hangout_seat: { Args: { _room: string }; Returns: string }
       resolve_report: {
         Args: {
@@ -4781,6 +4790,10 @@ export type Database = {
       }
       respond_broadcast_invite: {
         Args: { _accept: boolean; _room: string }
+        Returns: string
+      }
+      respond_broadcast_request: {
+        Args: { _admit: boolean; _room: string; _user: string }
         Returns: string
       }
       respond_hangout_request: {
