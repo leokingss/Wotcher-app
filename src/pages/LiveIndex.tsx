@@ -478,15 +478,15 @@ const LiveMap = ({ rooms }: { rooms: any[] }) => {
       <div className="relative w-full aspect-square rounded-3xl neo-card-inset overflow-hidden bg-gradient-to-br from-background to-black/40">
         <svg className="absolute inset-0 w-full h-full opacity-30" viewBox="0 0 100 100">
           {[20, 35, 50].map((r) => (
-            <circle key={r} cx="50" cy="50" r={r} fill="none" stroke="hsl(45, 100%, 50%)" strokeWidth="0.15" />
+            <circle key={r} cx="50" cy="50" r={r} fill="none" stroke="hsl(var(--live))" strokeWidth="0.15" />
           ))}
-          <line x1="50" y1="0" x2="50" y2="100" stroke="hsl(45, 100%, 50%)" strokeWidth="0.15" />
-          <line x1="0" y1="50" x2="100" y2="50" stroke="hsl(45, 100%, 50%)" strokeWidth="0.15" />
+          <line x1="50" y1="0" x2="50" y2="100" stroke="hsl(var(--live))" strokeWidth="0.15" />
+          <line x1="0" y1="50" x2="100" y2="50" stroke="hsl(var(--live))" strokeWidth="0.15" />
         </svg>
 
         <motion.div
           className="absolute top-1/2 left-1/2 w-1/2 h-[2px] origin-left"
-          style={{ background: "linear-gradient(to right, hsl(45, 100%, 50%, 0.6), transparent)" }}
+          style={{ background: "linear-gradient(to right, hsl(var(--live) / 0.6), transparent)" }}
           animate={{ rotate: 360 }}
           transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
         />

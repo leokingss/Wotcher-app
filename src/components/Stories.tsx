@@ -42,7 +42,7 @@ const saveWatched = (ids: string[]) => {
 };
 
 const MusicIconAnim = ({ muted = false }: { muted?: boolean }) => {
-  const color = muted ? "hsl(var(--muted-foreground) / 0.55)" : "hsl(45, 100%, 50%)";
+  const color = muted ? "hsl(var(--muted-foreground) / 0.55)" : "hsl(var(--live))";
   return (
     <div className="relative h-7 mt-2 w-full flex items-center justify-center">
       <Music className={muted ? "" : "story-icon-jiggle"} style={{ color, width: 22, height: 22 }} />
@@ -51,7 +51,7 @@ const MusicIconAnim = ({ muted = false }: { muted?: boolean }) => {
 };
 
 const CameraIconAnim = ({ muted = false }: { muted?: boolean }) => {
-  const color = muted ? "hsl(var(--muted-foreground) / 0.55)" : "hsl(45, 100%, 50%)";
+  const color = muted ? "hsl(var(--muted-foreground) / 0.55)" : "hsl(var(--live))";
   return (
     <div className="relative h-7 mt-2 w-full flex items-center justify-center">
       <Camera className={muted ? "" : "story-icon-flash"} style={{ color, width: 22, height: 22 }} />
@@ -60,7 +60,7 @@ const CameraIconAnim = ({ muted = false }: { muted?: boolean }) => {
 };
 
 const VideoIconAnim = ({ muted = false }: { muted?: boolean }) => {
-  const color = muted ? "hsl(var(--muted-foreground) / 0.55)" : "hsl(45, 100%, 50%)";
+  const color = muted ? "hsl(var(--muted-foreground) / 0.55)" : "hsl(var(--live))";
   return (
     <div className="relative h-7 mt-2 w-full flex items-center justify-center">
       <div className="relative" style={{ width: 22, height: 22 }}>
@@ -175,15 +175,15 @@ const Stories = () => {
               <div
                 className="w-[72px] h-[112px] rounded-full flex flex-col items-center pt-2 transition-transform active:scale-95 neo-button-icon"
                 style={{
-                  backgroundColor: "hsl(45, 100%, 50%, 0.18)",
+                  backgroundColor: "hsl(var(--live) / 0.18)",
                   boxShadow:
-                    "inset 0 0 0 1.5px hsl(45, 100%, 50%, 0.55), 6px 6px 12px hsl(0, 0%, 0%, 0.45), -6px -6px 12px hsl(0, 0%, 100%, 0.04)",
+                    "inset 0 0 0 1.5px hsl(var(--live) / 0.55), 6px 6px 12px hsl(0, 0%, 0%, 0.45), -6px -6px 12px hsl(0, 0%, 100%, 0.04)",
                 }}
               >
                 <div className="relative w-14 h-14">
                   <div
                     className="w-14 h-14 rounded-full p-[2px]"
-                    style={{ backgroundImage: "linear-gradient(135deg, hsl(45, 100%, 50%), hsl(0, 84%, 55%))" }}
+                    style={{ backgroundImage: "linear-gradient(135deg, hsl(var(--live)), hsl(var(--live-2)))" }}
                   >
                     <div className="w-full h-full rounded-full overflow-hidden border-2 border-background">
                       <img src={room.cover} alt={room.title} className="w-full h-full object-cover" />
@@ -197,7 +197,7 @@ const Stories = () => {
                   </span>
                 </div>
                 <div className="relative h-7 mt-2 w-full flex items-center justify-center">
-                  <Radio className="w-[18px] h-[18px] story-icon-pulse" style={{ color: "hsl(45, 100%, 50%)" }} />
+                  <Radio className="w-[18px] h-[18px] story-icon-pulse" style={{ color: "hsl(var(--live))" }} />
                 </div>
               </div>
               <span className="text-xs text-foreground font-medium truncate max-w-[72px]">

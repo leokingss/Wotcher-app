@@ -39,6 +39,10 @@
     --input: 225 25% 88%;
     --ring: 200 90% 26%;
 
+    /* Live colour: the light theme's own deep blue, readable on the pale base */
+    --live: 200 90% 26%;
+    --live-2: 200 70% 45%;
+
     --radius: 1rem;
 
     /* Neomorphic shadows - light mode (subtle, soft) */
@@ -93,6 +97,10 @@
     --border: 220 8% 18%;
     --input: 220 8% 14%;
     --ring: 45 100% 50%;
+
+    /* Live colour: the signature yellow, fading to red */
+    --live: 45 100% 50%;
+    --live-2: 0 84% 55%;
 
     /* Neomorphic shadows - from reference image with exact values */
     /* Drop shadow: x:34 y:34 blur:60% #141414 90%, x:-20 y:-20 blur:60% #333537 50% */
