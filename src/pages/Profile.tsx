@@ -21,7 +21,6 @@ import ProfilePostDialog, { type MediaItem } from "@/components/ProfilePostDialo
 import FollowSheet from "@/components/FollowSheet";
 import FollowRequestsSheet from "@/components/FollowRequestsSheet";
 import { canViewProfileContent, followButtonLabel, type FollowState } from "@/lib/profilePrivacy";
-import HighlightsRail from "@/components/stories/HighlightsRail";
 import AnthemBlock from "@/components/music/AnthemBlock";
 import TipButton from "@/components/wallet/TipButton";
 import VerifiedBadge from "@/components/official/VerifiedBadge";
@@ -606,9 +605,6 @@ const Profile = () => {
           </div>
         ) : (
         <>
-        {/* Story Highlights — pinned past stories */}
-        <HighlightsRail userId={profileUserId} isOwner={!!isOwnProfile} />
-
         {/* Featured Songs - stacked vertically */}
         <div className="flex flex-col gap-0.5 mb-4" data-tour="profile-featured-music">
           {featuredSongs.map((song) => (
