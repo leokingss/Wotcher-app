@@ -2,6 +2,7 @@ import { useState, useRef, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lock, Settings, ChevronDown, Menu, Plus, Grid3X3, Music, Film, UserSquare2, Link as LinkIcon, Bookmark, ChevronRight, Camera, Image, X, ZoomIn, ZoomOut, ShoppingBag, QrCode, Flag } from "lucide-react";
 import ProfileQRDialog from "@/components/ProfileQRDialog";
+import InviteButton from "@/components/InviteButton";
 import ReportDialog from "@/components/ReportDialog";
 import SettingsSheet from "@/components/SettingsSheet";
 import SongCard from "@/components/SongCard";
@@ -536,10 +537,13 @@ const Profile = () => {
         )}
 
         {/* Action Buttons */}
-        <div className="flex gap-3 justify-center mb-6">
+        <div className="flex flex-wrap gap-3 justify-center mb-6">
           {isOwnProfile ? (
             <>
-              <button className="neo-button px-5 py-2 rounded-full text-sm font-medium">Edit profile</button>
+              <div className="flex items-center justify-center gap-3">
+                <button className="neo-button px-5 py-2 rounded-full text-sm font-medium">Edit profile</button>
+                {user && <InviteButton />}
+              </div>
               <button className="neo-button px-5 py-2 rounded-full text-sm font-medium">Statistics</button>
               <button className="action-button action-button-primary">Contact</button>
             </>

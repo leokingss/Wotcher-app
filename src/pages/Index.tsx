@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import Header from "@/components/Header";
-import InviteButton from "@/components/InviteButton";
 import Stories from "@/components/Stories";
 import Feed from "@/components/Feed";
 import Sidebar from "@/components/Sidebar";
@@ -11,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { TAB_TO_MODE, MODE_TO_TAB, feedModeByTab, FeedModeId } from "@/lib/feedModes";
 
 const Index = () => {
-  const { user, profile, setFeedMode } = useAuth();
+  const { profile, setFeedMode } = useAuth();
   const [activeTab, setActiveTab] = useState<FeedModeId>(1);
   const [filter, setFilter] = useState<FeedFilterState>(DEFAULT_FILTER);
 
@@ -36,11 +35,6 @@ const Index = () => {
       <div className="pt-1.5 pb-24">
         <div className="max-w-6xl mx-auto px-0 lg:px-6 lg:flex lg:gap-8 lg:items-start">
           <div className="flex-1 min-w-0">
-            {user && (
-              <div className="max-w-lg mx-auto px-4 pt-1 pb-2 flex justify-end">
-                <InviteButton />
-              </div>
-            )}
             <Stories />
             <div className="max-w-lg mx-auto px-4 pt-2 pb-3 grid grid-cols-[3fr_1fr] items-center gap-2">
               <FeedModeTabs activeTab={activeTab} onTabChange={handleTabChange} />
