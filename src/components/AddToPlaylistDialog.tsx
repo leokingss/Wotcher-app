@@ -161,7 +161,7 @@ const AddToPlaylistDialog = ({ trackId, title, artist, cover }: AddToPlaylistDia
         <div className="space-y-2 border-t border-border/50 pt-4">
           <div>
             <h3 className="text-sm font-semibold">Your named playlists</h3>
-            <p className="text-xs text-muted-foreground">Private collections on your profile</p>
+            <p className="text-xs text-muted-foreground">Collections on your profile, private unless you share them</p>
           </div>
 
           {custom.isLoading ? (
@@ -184,7 +184,10 @@ const AddToPlaylistDialog = ({ trackId, title, artist, cover }: AddToPlaylistDia
                     <ListMusic className={`h-5 w-5 shrink-0 ${includesTrack ? "text-primary" : "text-muted-foreground"}`} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{playlist.name}</span>
-                      <span className="block text-xs text-muted-foreground">{playlist.trackIds.length} {playlist.trackIds.length === 1 ? "song" : "songs"}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {playlist.trackIds.length} {playlist.trackIds.length === 1 ? "song" : "songs"}
+                        {playlist.ownerName ? ` · shared by @${playlist.ownerName}` : playlist.contributorIds?.length ? " · shared with friends" : ""}
+                      </span>
                     </span>
                     {includesTrack && <Check className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}
                   </button>

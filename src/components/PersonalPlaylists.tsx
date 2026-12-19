@@ -1,11 +1,16 @@
 import { FormEvent, useState } from "react";
-import { ArrowLeft, ChevronRight, ListMusic, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, ListMusic, LogOut, Plus, Trash2, Users, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import EmptyState from "./EmptyState";
 import SongCard from "./SongCard";
 import { useMusicPlaylists } from "@/hooks/useMusicPlaylists";
 import { useMusicPlaylistSongs } from "@/hooks/useMusicPlaylistSongs";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { canManageContributors, canRemoveSong } from "@/lib/sharedPlaylists";
+import PlaylistContributorsDialog from "./PlaylistContributorsDialog";
 
 interface PersonalPlaylistsProps {
   openCommentsId: string | number | null;
@@ -19,6 +24,41 @@ const PersonalPlaylists = ({ openCommentsId, onToggleComments }: PersonalPlaylis
   const selectedId = searchParams.get("playlist");
   const selected = playlists.playlists.find((playlist) => playlist.id === selectedId);
   const library = useMusicPlaylistSongs(selectedId, !!selected);
+  const { user } = useAuth();
+  const [contributorsOpen, setContributorsOpen] = useState(false);
+  const shared = !!selected && (selected.role !== "owner" || selected.contributorIds.length > 0);
+  // Names of the people who added songs, shown only on shared playlists.
+  const adderIds = [...new Set(Object.values(library.addedBy).filter(Boolean) as string[])].sort();
+  const adders = useQuery({
+    queryKey: ["playlist-adders", adderIds.join(",")],
+    enabled: shared && adderIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profile_directory").select("id,username").in("id", adderIds);
+      if (error) throw error;
+      return Object.fromEntries((data ?? []).map((member) => [member.id, member.username])) as Record<string, string>;
+    },
+  });
+
+  const removeSong = async (trackId: string, title: string) => {
+    if (!selected) return;
+    try {
+      await playlists.removeFromPlaylist({ playlistId: selected.id, trackId });
+      toast.success(`Removed “${title}”`);
+    } catch (error: any) {
+      toast.error(error?.message ?? "Couldn’t remove the song");
+    }
+  };
+
+  const leavePlaylist = async () => {
+    if (!selected || !user || !window.confirm(`Leave “${selected.name}”? The songs you added stay in it.`)) return;
+    try {
+      await playlists.removeContributor({ playlistId: selected.id, userId: user.id });
+      closePlaylist();
+      toast.success(`You left “${selected.name}”`);
+    } catch (error: any) {
+      toast.error(error?.message ?? "Couldn’t leave the playlist");
+    }
+  };
 
   const closePlaylist = () => {
     setSearchParams((previous) => {
@@ -66,10 +106,24 @@ const PersonalPlaylists = ({ openCommentsId, onToggleComments }: PersonalPlaylis
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Your playlist</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground" data-testid="playlist-kind">
+              {!selected || !shared ? "Your playlist" : selected.role === "owner"
+                ? `Shared with ${selected.contributorIds.length} ${selected.contributorIds.length === 1 ? "friend" : "friends"}`
+                : `Shared by @${selected.ownerName ?? "a friend"}`}
+            </p>
             <h3 className="truncate text-lg font-bold">{selected?.name ?? "Playlist"}</h3>
           </div>
-          {selected && (
+          {selected && canManageContributors(selected.role) && (
+            <button type="button" onClick={() => setContributorsOpen(true)} className="neo-button-icon p-2.5" aria-label={`Choose who can add songs to ${selected.name}`}>
+              <Users className="h-4 w-4" />
+            </button>
+          )}
+          {selected?.role === "contributor" && (
+            <button type="button" onClick={leavePlaylist} disabled={playlists.sharing} className="neo-button-icon p-2.5 text-muted-foreground" aria-label={`Leave playlist ${selected.name}`}>
+              <LogOut className="h-4 w-4" />
+            </button>
+          )}
+          {selected?.role === "owner" && (
             <button type="button" onClick={deletePlaylist} disabled={playlists.deleting} className="neo-button-icon p-2.5 text-muted-foreground" aria-label={`Delete playlist ${selected.name}`}>
               <Trash2 className="h-4 w-4" />
             </button>
@@ -100,6 +154,24 @@ const PersonalPlaylists = ({ openCommentsId, onToggleComments }: PersonalPlaylis
                   onToggleComments={() => onToggleComments(song.id)}
                   showAddToPlaylists
                 />
+                {shared && selected && (
+                  <div className="flex items-center justify-between gap-2 px-2 pt-1 pb-2">
+                    <p className="text-[11px] text-muted-foreground">
+                      {library.addedBy[song.id] === user?.id ? "Added by you" : `Added by @${adders.data?.[library.addedBy[song.id] ?? ""] ?? "a member"}`}
+                    </p>
+                    {canRemoveSong(selected.role, user?.id, library.addedBy[song.id]) && (
+                      <button
+                        type="button"
+                        onClick={() => removeSong(String(song.id), song.title)}
+                        disabled={playlists.changing}
+                        className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground"
+                        aria-label={`Remove ${song.title} from this playlist`}
+                      >
+                        <X className="h-3 w-3" aria-hidden /> Remove
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
             {library.hasNextPage && (
@@ -109,6 +181,7 @@ const PersonalPlaylists = ({ openCommentsId, onToggleComments }: PersonalPlaylis
             )}
           </>
         )}
+        <PlaylistContributorsDialog playlist={selected ?? null} open={contributorsOpen && selected?.role === "owner"} onOpenChange={setContributorsOpen} />
       </div>
     );
   }
@@ -137,7 +210,7 @@ const PersonalPlaylists = ({ openCommentsId, onToggleComments }: PersonalPlaylis
           <button type="button" className="neo-button px-4 py-2" onClick={() => playlists.refetch()}>Try again</button>
         </div>
       ) : playlists.playlists.length === 0 ? (
-        <EmptyState icon={ListMusic} title="No playlists yet" description="Create one here, or use Add to playlist on any song." />
+        <EmptyState icon={ListMusic} title="No playlists yet" description="Create one here, or use Add to playlist on any song. Open a playlist to let friends add songs too." />
       ) : (
         <div className="space-y-2">
           {playlists.playlists.map((playlist) => (
@@ -153,7 +226,10 @@ const PersonalPlaylists = ({ openCommentsId, onToggleComments }: PersonalPlaylis
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{playlist.name}</span>
-                <span className="block text-xs text-muted-foreground">{playlist.trackIds.length} {playlist.trackIds.length === 1 ? "song" : "songs"}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {playlist.trackIds.length} {playlist.trackIds.length === 1 ? "song" : "songs"}
+                  {playlist.role === "contributor" ? ` · shared by @${playlist.ownerName ?? "a friend"}` : playlist.contributorIds.length ? ` · shared with ${playlist.contributorIds.length}` : ""}
+                </span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </button>

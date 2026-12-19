@@ -16,6 +16,12 @@ export interface HangoutRoomRow {
   sync_changed_at: string;
   sync_revision: number;
   viewer_count: number;
+  /** A live event is a broadcast about one of the host's posts. */
+  post_id: string | null;
+  /** The shared playlist linked to a broadcast. */
+  playlist_id: string | null;
+  starts_at: string;
+  description: string | null;
 }
 export interface HangoutGuest { user_id: string; status: GuestStatus; updated_at?: string }
 export interface HangoutMember { id: string; username: string; display_name: string | null; avatar_url: string | null }
@@ -51,7 +57,7 @@ export const useHangoutRoom = (roomId: string, extraViewers = 0) => {
   const load = useCallback(async () => {
     const { data: r } = await supabase
       .from("live_rooms")
-      .select("id, host_id, title, status, kind, auto_join, sync_track_id, sync_playing, sync_position_seconds, sync_changed_at, sync_revision, viewer_count")
+      .select("id, host_id, title, status, kind, auto_join, sync_track_id, sync_playing, sync_position_seconds, sync_changed_at, sync_revision, viewer_count, post_id, playlist_id, starts_at, description")
       .eq("id", roomId)
       .maybeSingle();
     setRoom((r as HangoutRoomRow) ?? null);

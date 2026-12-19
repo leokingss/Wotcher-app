@@ -18,25 +18,11 @@ import {
   liveTogetherError, openSeats, pendingInvites, waitingRoom, watchingCount,
 } from "@/lib/liveTogether";
 import { toast } from "sonner";
+import { useFriends } from "@/hooks/useFriends";
+import RoomPlaylist from "@/components/live/RoomPlaylist";
+import { LiveEventChips, LiveEventLobby } from "@/components/live/LiveEventPanel";
 
 type WatchState = "idle" | "watching" | "refused";
-
-/** The host's friends: people they follow and people who follow them. */
-const useFriends = (userId: string | undefined, enabled: boolean) =>
-  useQuery({
-    queryKey: ["live-together-friends", userId],
-    enabled: !!userId && enabled,
-    queryFn: async () => {
-      const [following, followers] = await Promise.all([
-        supabase.rpc("profile_follow_list", { _user_id: userId!, _type: "following" }),
-        supabase.rpc("profile_follow_list", { _user_id: userId!, _type: "followers" }),
-      ]);
-      if (following.error || followers.error) throw new Error("load failed");
-      const seen = new Map<string, HangoutMember>();
-      [...(following.data ?? []), ...(followers.data ?? [])].forEach((m: any) => { if (m.id !== userId) seen.set(m.id, m); });
-      return [...seen.values()].sort((a, b) => a.username.localeCompare(b.username));
-    },
-  });
 
 const LiveTogetherRoom = ({ roomId }: { roomId: string }) => {
   const navigate = useNavigate();
@@ -193,6 +179,20 @@ const LiveTogetherRoom = ({ roomId }: { roomId: string }) => {
     );
   }
 
+  // A planned event waits here until its host starts it.
+  if (room && isBroadcast && room.status === "scheduled") {
+    return (
+      <LiveEventLobby
+        roomId={roomId}
+        room={room}
+        isHost={isHost}
+        hostName={members[room.host_id]?.username ?? "the host"}
+        refresh={refresh}
+        onCancel={endRoom}
+      />
+    );
+  }
+
   if (!room || !isBroadcast || !live) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 p-6">
@@ -244,8 +244,13 @@ const LiveTogetherRoom = ({ roomId }: { roomId: string }) => {
         </div>
 
         <div className="px-3 pb-2">
-          <p className="text-[10px] uppercase tracking-wider font-bold text-primary">{LIVE_TOGETHER_NAME}</p>
+          <p className="text-[10px] uppercase tracking-wider font-bold text-primary">{room.post_id ? "Live event" : LIVE_TOGETHER_NAME}</p>
           <h1 className="text-sm text-white font-semibold line-clamp-1">{room.title}</h1>
+          {/* The event's post and items, and the playlist linked to the broadcast */}
+          <div className="mt-1.5 flex items-center gap-2 overflow-x-auto empty:hidden">
+            <LiveEventChips roomId={roomId} room={room} isHost={isHost} />
+            <RoomPlaylist roomId={roomId} room={room} isHost={isHost} canHear={onCamera || (watching && soundOn)} refresh={refresh} />
+          </div>
         </div>
 
         {/* One shared view: every camera, or one enlarged with the rest in a row */}

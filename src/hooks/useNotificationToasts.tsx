@@ -1,11 +1,12 @@
 import { LIVE_INVITE_TEXT, liveInvitePath } from "@/lib/liveTogether";
+import { PLAYLIST_INVITE_TEXT, playlistInvitePath } from "@/lib/sharedPlaylists";
 import { systemNotificationText } from "@/lib/marketNotifications";
 import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Heart, HeartCrack, MessageCircle, UserPlus, Gavel, Trophy, Tag, Clock, Sparkles, Bell } from "lucide-react";
+import { Heart, HeartCrack, MessageCircle, UserPlus, Gavel, Trophy, Tag, Clock, Sparkles, Bell, ListMusic } from "lucide-react";
 import { createElement } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -26,6 +27,7 @@ const typeIcon: Record<string, any> = {
   new_listing: Sparkles,
   message: MessageCircle,
   live_invite: UserPlus,
+  playlist_invite: ListMusic,
 };
 
 const actionText: Record<string, string> = {
@@ -40,6 +42,7 @@ const actionText: Record<string, string> = {
   new_listing: "posted a new listing",
   message: "sent you a message",
   live_invite: LIVE_INVITE_TEXT,
+  playlist_invite: PLAYLIST_INVITE_TEXT,
 };
 
 const settingsMap: Record<string, keyof NotifSettings> = {
@@ -183,6 +186,8 @@ export const useNotificationToasts = () => {
                   navigate(savedSearchItemPath(n.listing_id));
                 } else if (n.type === "live_invite" && liveInvitePath(n.metadata)) {
                   navigate(liveInvitePath(n.metadata)!);
+                } else if (n.type === "playlist_invite" && playlistInvitePath(n.metadata)) {
+                  navigate(playlistInvitePath(n.metadata)!);
                 } else {
                   navigate("/activity");
                 }

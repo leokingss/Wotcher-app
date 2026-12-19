@@ -911,7 +911,9 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          media_seconds: number | null
           post_id: string | null
+          seconds_played: number
           track_id: string | null
           user_id: string
           video_id: string | null
@@ -921,7 +923,9 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          media_seconds?: number | null
           post_id?: string | null
+          seconds_played?: number
           track_id?: string | null
           user_id: string
           video_id?: string | null
@@ -930,7 +934,9 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          media_seconds?: number | null
           post_id?: string | null
+          seconds_played?: number
           track_id?: string | null
           user_id?: string
           video_id?: string | null
@@ -1509,6 +1515,43 @@ export type Database = {
           },
         ]
       }
+      live_room_items: {
+        Row: {
+          created_at: string
+          listing_id: string
+          position: number
+          room_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          listing_id: string
+          position?: number
+          room_id: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          position?: number
+          room_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_room_items_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_room_items_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "live_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       live_room_signals: {
         Row: {
           created_at: string
@@ -1633,6 +1676,8 @@ export type Database = {
           is_live: boolean
           kind: string
           listing_id: string | null
+          playlist_id: string | null
+          post_id: string | null
           starts_at: string
           status: string
           sync_changed_at: string
@@ -1657,6 +1702,8 @@ export type Database = {
           is_live?: boolean
           kind: string
           listing_id?: string | null
+          playlist_id?: string | null
+          post_id?: string | null
           starts_at?: string
           status?: string
           sync_changed_at?: string
@@ -1680,6 +1727,8 @@ export type Database = {
           is_live?: boolean
           kind?: string
           listing_id?: string | null
+          playlist_id?: string | null
+          post_id?: string | null
           starts_at?: string
           status?: string
           sync_changed_at?: string
@@ -1711,6 +1760,20 @@ export type Database = {
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_rooms_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "music_playlists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_rooms_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
             referencedColumns: ["id"]
           },
           {
@@ -1919,24 +1982,82 @@ export type Database = {
           },
         ]
       }
+      music_playlist_members: {
+        Row: {
+          added_at: string
+          playlist_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          playlist_id: string
+          user_id: string
+        }
+        Update: {
+          added_at?: string
+          playlist_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_playlist_members_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "music_playlists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_playlist_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_playlist_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       music_playlist_tracks: {
         Row: {
           added_at: string
+          added_by: string | null
           playlist_id: string
           track_id: string
         }
         ComputedFields: never
         Insert: {
           added_at?: string
+          added_by?: string | null
           playlist_id: string
           track_id: string
         }
         Update: {
           added_at?: string
+          added_by?: string | null
           playlist_id?: string
           track_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "music_playlist_tracks_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profile_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_playlist_tracks_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "music_playlist_tracks_playlist_id_fkey"
             columns: ["playlist_id"]
@@ -4128,6 +4249,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_playlist_contributor: {
+        Args: { _playlist: string; _user: string }
+        Returns: undefined
+      }
       admin_extend_hold: {
         Args: { _extra_days: number; _notes: string; _order_id: string }
         Returns: {
@@ -4447,6 +4572,16 @@ export type Database = {
           signal_weight: number
         }[]
       }
+      for_you_play_time: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_id: string
+          kind: string
+          media_seconds: number
+          media_type: string
+          seconds_played: number
+        }[]
+      }
       generate_invite_code: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4522,6 +4657,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      live_playlist_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       live_room_seat: {
         Args: { _room: string; _user: string }
         Returns: string
@@ -4719,6 +4855,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      my_playlist_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_seller_earnings: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4808,6 +4945,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_feed_media_progress: {
+        Args: {
+          _kind: string
+          _media_seconds?: number
+          _post_id?: string
+          _seconds?: number
+          _track_id?: string
+          _video_id?: string
+        }
+        Returns: undefined
+      }
       remove_hangout_guest: {
         Args: { _room: string; _user: string }
         Returns: undefined
@@ -4846,6 +4994,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      remove_playlist_contributor: {
+        Args: { _playlist: string; _user: string }
+        Returns: undefined
       }
       request_broadcast_seat: { Args: { _room: string }; Returns: string }
       request_hangout_seat: { Args: { _room: string }; Returns: string }
@@ -5009,6 +5161,8 @@ export type Database = {
           is_live: boolean
           kind: string
           listing_id: string | null
+          playlist_id: string | null
+          post_id: string | null
           starts_at: string
           status: string
           sync_changed_at: string
@@ -5204,6 +5358,7 @@ export type Database = {
         | "auction_opened"
         | "payout_sent"
         | "live_invite"
+        | "playlist_invite"
       reaction_type: "like" | "dislike"
       release_type: "single" | "ep" | "album"
       saved_item_type: "post" | "listing"
@@ -5357,6 +5512,7 @@ export const Constants = {
         "auction_opened",
         "payout_sent",
         "live_invite",
+        "playlist_invite",
       ],
       reaction_type: ["like", "dislike"],
       release_type: ["single", "ep", "album"],

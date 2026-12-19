@@ -6,6 +6,7 @@ import MediaComments from "./MediaComments";
 import { TextPostSlides } from "./text/TextSlideCard";
 import { usePlayer } from "@/hooks/usePlayer";
 import { isUuid, recordFeedMediaActivity } from "@/lib/feedActivity";
+import { useVideoPlayTime } from "@/hooks/useVideoPlayTime";
 
 export type MediaKind = "photo" | "song" | "video" | "text";
 
@@ -46,6 +47,7 @@ const MediaBody = ({ item, onDoubleTap }: { item: MediaItem; onDoubleTap: () => 
   const player = usePlayer();
   const songId = item.id.replace(/^song-/, "");
   const playing = player.playingId === songId;
+  const playTime = useVideoPlayTime(item.kind === "video" ? item.id.replace(/^video-/, "") : null);
   const toggleAudio = () => player.toggle({ id: songId, title: item.title ?? "Song", artist: item.artist ?? item.username, cover: item.image, audioUrl: item.audioUrl });
 
   if (item.kind === "video") {
@@ -61,6 +63,7 @@ const MediaBody = ({ item, onDoubleTap }: { item: MediaItem; onDoubleTap: () => 
               const videoId = item.id.replace(/^video-/, "");
               if (isUuid(videoId)) void recordFeedMediaActivity({ kind: "watch", videoId });
             }}
+            {...playTime}
             playsInline
             className="w-full max-h-[65vh] object-contain"
           />

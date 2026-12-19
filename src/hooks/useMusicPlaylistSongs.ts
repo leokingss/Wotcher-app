@@ -7,17 +7,18 @@ import { useAuth } from "./useAuth";
 
 const PAGE = 20;
 
-export function useMusicPlaylistSongs(playlistId: string | null, enabled = true) {
+export function useMusicPlaylistSongs(playlistId: string | null, enabled = true, refetchInterval?: number) {
   const { user } = useAuth();
   const query = useInfiniteQuery({
     queryKey: ["music-playlist-songs", user?.id, playlistId],
     enabled: enabled && !!user && !!playlistId,
     initialPageParam: 0,
+    refetchInterval,
     queryFn: async ({ pageParam }) => {
       const columns = "id,title,artist_id,audio_url,cover_url,duration_seconds,release_type,is_featured,created_at";
       const { data, error } = await supabase
         .from("music_playlist_tracks")
-        .select(`added_at,track:tracks!inner(${columns})`)
+        .select(`added_at,added_by,track:tracks!inner(${columns})`)
         .eq("playlist_id", playlistId!)
         .order("added_at", { ascending: false })
         .order("track_id")
@@ -25,6 +26,7 @@ export function useMusicPlaylistSongs(playlistId: string | null, enabled = true)
       if (error) throw error;
 
       const rows = (data ?? []).map((entry) => entry.track);
+      const addedBy = Object.fromEntries((data ?? []).map((entry) => [entry.track.id, entry.added_by]));
       const artistIds = [...new Set(rows.map((track) => track.artist_id))];
       const { data: artists, error: artistError } = artistIds.length
         ? await supabase.from("profile_directory").select("id,username,display_name").in("id", artistIds)
@@ -44,10 +46,15 @@ export function useMusicPlaylistSongs(playlistId: string | null, enabled = true)
         comments: 0,
         isFeatured: track.is_featured,
       }));
-      return { songs, next: rows.length === PAGE ? pageParam + rows.length : undefined };
+      return { songs, addedBy, next: rows.length === PAGE ? pageParam + rows.length : undefined };
     },
     getNextPageParam: (last) => last.next,
   });
 
-  return { ...query, songs: query.data?.pages.flatMap((page) => page.songs) ?? [] };
+  return {
+    ...query,
+    songs: query.data?.pages.flatMap((page) => page.songs) ?? [],
+    /** Who added each song, by song id. */
+    addedBy: Object.assign({}, ...(query.data?.pages.map((page) => page.addedBy) ?? [])) as Record<string, string | null>,
+  };
 }

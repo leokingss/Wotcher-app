@@ -202,7 +202,10 @@ const LiveIndex = () => {
             <>
               <LiveCarousel rooms={filtered} tab={tab} query={query} />
               {tab !== "following" && tab !== "followers" && !query && (
-                <UpcomingAuctions items={scheduledAuctions} />
+                <>
+                  <UpcomingEvents />
+                  <UpcomingAuctions items={scheduledAuctions} />
+                </>
               )}
             </>
           )}
@@ -372,6 +375,43 @@ const WorldDiscover = ({ room, onShuffle }: { room: any; onShuffle: () => void }
       <p className="text-center text-[11px] text-muted-foreground">
         A random live auction from around the world. Reshuffles every 12s.
       </p>
+    </section>
+  );
+};
+
+/* ------------------------- UPCOMING EVENTS ------------------------- */
+
+/** Planned live events: a broadcast about one of the host's posts, opened by its host at the start time. */
+const UpcomingEvents = () => {
+  const navigate = useNavigate();
+  const { events } = useOpenLiveEvents();
+  const planned = events.filter((event) => event.status === "scheduled");
+  if (!planned.length) return null;
+  return (
+    <section className="px-4 mb-5" data-testid="upcoming-events">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <CalendarClock className="w-3.5 h-3.5" /> Upcoming events
+        </h2>
+        <span className="text-[10px] text-muted-foreground">{planned.length} planned</span>
+      </div>
+      <div className="space-y-2.5">
+        {planned.map((event) => (
+          <button
+            key={event.id}
+            onClick={() => navigate(`/live/${event.id}`)}
+            className="neo-card flex w-full items-center gap-3 rounded-2xl p-3 text-left"
+          >
+            <span className="neo-button-icon flex h-10 w-10 shrink-0 items-center justify-center">
+              <CalendarClock className="h-4 w-4 text-primary" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold">{event.title}</span>
+              <span className="block text-xs text-muted-foreground">@{event.hostName} · {eventStartLabel(event.starts_at)}</span>
+            </span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 };

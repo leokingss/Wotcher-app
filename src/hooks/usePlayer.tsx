@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { isLibraryTrackId, nextInQueue, previousInQueue } from "@/lib/playerQueue";
 import { needsListeningCorrection } from "@/lib/listening";
 import { fetchTrackAudio } from "@/lib/trackAudio";
-import { recordFeedMediaActivity } from "@/lib/feedActivity";
+import { recordFeedMediaActivity, reportPlayTime } from "@/lib/feedActivity";
+import { createPlayClock, PLAY_TIME_REPORT_MS } from "@/lib/playTime";
 
 export interface PlayerTrack {
   id: string | number;
@@ -179,19 +180,42 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const audio = getAudio();
     const onEnded = () => next();
     const onError = () => { if (audio.getAttribute("src") && live.current.hasAudio) fail(); };
+    // Listening time is counted for the song that was sounding, even after the player has moved on.
+    const clock = createPlayClock();
+    let heard: { id: string; length: number | null } | null = null;
+    const flush = () => {
+      const seconds = clock.take(Date.now());
+      if (heard) void reportPlayTime({ kind: "listen", trackId: heard.id, seconds, mediaSeconds: heard.length });
+    };
+    const onStop = () => { clock.stop(Date.now()); flush(); };
     const onPlaying = () => {
       const current = live.current.track;
-      if (current && isLibraryTrackId(current.id)) {
-        void recordFeedMediaActivity({ kind: "listen", trackId: current.id });
-      }
+      if (!current || !isLibraryTrackId(current.id)) { heard = null; return; }
+      if (heard && heard.id !== current.id) flush();
+      heard = { id: String(current.id), length: Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : null };
+      clock.start(Date.now());
+      void recordFeedMediaActivity({ kind: "listen", trackId: current.id });
     };
+    const timer = window.setInterval(() => { if (clock.running()) flush(); }, PLAY_TIME_REPORT_MS);
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
     audio.addEventListener("playing", onPlaying);
+    audio.addEventListener("pause", onStop);
+    audio.addEventListener("ended", onStop);
+    audio.addEventListener("waiting", onStop);
+    audio.addEventListener("emptied", onStop);
+    window.addEventListener("pagehide", onStop);
     return () => {
+      window.clearInterval(timer);
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
       audio.removeEventListener("playing", onPlaying);
+      audio.removeEventListener("pause", onStop);
+      audio.removeEventListener("ended", onStop);
+      audio.removeEventListener("waiting", onStop);
+      audio.removeEventListener("emptied", onStop);
+      window.removeEventListener("pagehide", onStop);
+      onStop();
       audio.pause();
     };
   }, [getAudio, next, fail]);

@@ -1,4 +1,5 @@
 import { LIVE_INVITE_TEXT, liveInvitePath } from "@/lib/liveTogether";
+import { PLAYLIST_INVITE_TEXT, playlistInvitePath } from "@/lib/sharedPlaylists";
 import { systemNotificationText } from "@/lib/marketNotifications";
 import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
@@ -8,12 +9,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useWallet } from "@/hooks/useWallet";
 import { formatRelative } from "@/lib/time";
-import { Heart, HeartCrack, MessageCircle, UserPlus, Bell, Gavel, Trophy, Tag, Sparkles, Clock, CheckCheck, AtSign, Gift, PartyPopper, Radio } from "lucide-react";
+import { Heart, HeartCrack, MessageCircle, UserPlus, Bell, Gavel, Trophy, Tag, Sparkles, Clock, CheckCheck, AtSign, Gift, PartyPopper, Radio, ListMusic } from "lucide-react";
 import EmptyState from "@/components/EmptyState";
 import ActivityPinnedDrops from "@/components/wallet/ActivityPinnedDrops";
 import { useNavigate } from "react-router-dom";
 
-type NType = "live_invite" | "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "drop" | "packet";
+type NType = "playlist_invite" | "live_invite" | "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "drop" | "packet";
 
 
 interface Notif {
@@ -36,6 +37,7 @@ const typeIcon: Record<NType, any> = {
   follow: UserPlus,
   mention: AtSign,
   live_invite: Radio,
+  playlist_invite: ListMusic,
   outbid: Gavel,
   auction_won: Trophy,
   item_sold: Tag,
@@ -54,6 +56,7 @@ const actionText: Record<NType, string> = {
   follow: "started following you",
   mention: "mentioned you in a story",
   live_invite: LIVE_INVITE_TEXT,
+  playlist_invite: PLAYLIST_INVITE_TEXT,
   outbid: "outbid you",
   auction_won: "— you won the auction!",
   item_sold: "bought your item",
@@ -93,7 +96,7 @@ const TIMES: { id: TimeRange; label: string }[] = [
   { id: "month", label: "This month" },
 ];
 
-const SOCIAL_TYPES: NType[] = ["like", "dislike", "comment", "follow", "mention", "live_invite"];
+const SOCIAL_TYPES: NType[] = ["like", "dislike", "comment", "follow", "mention", "live_invite", "playlist_invite"];
 const MARKET_TYPES: NType[] = ["outbid", "auction_won", "item_sold", "auction_ending", "auction_opened", "payout_sent", "new_listing"];
 
 const Activity = () => {
@@ -236,6 +239,10 @@ const Activity = () => {
     }
     if (n.type === "live_invite" && liveInvitePath(n.metadata)) {
       navigate(liveInvitePath(n.metadata)!);
+      return;
+    }
+    if (n.type === "playlist_invite" && playlistInvitePath(n.metadata)) {
+      navigate(playlistInvitePath(n.metadata)!);
       return;
     }
     if ((n.type === "follow" || n.type === "mention") && n.actor?.username) {

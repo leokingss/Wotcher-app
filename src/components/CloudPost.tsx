@@ -16,6 +16,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { CalendarClock, Radio } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import HostEventDialog from "./live/HostEventDialog";
+import { useOpenLiveEvents } from "@/hooks/useLiveEvents";
+import { eventStartLabel } from "@/lib/liveEvents";
 
 interface Props {
   post: FeedPost;
@@ -96,6 +101,10 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
   const username = post.profile?.username ?? "user";
   const avatar = post.profile?.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${username}`;
   const isTextPost = post.media_type === "text" && post.text_slides.length > 0;
+  // A live event about this post, planned or live now.
+  const liveEvent = useOpenLiveEvents().byPost.get(post.id);
+  const [eventOpen, setEventOpen] = useState(false);
+  const isOwnPost = !!user && user.id === post.user_id;
 
   return (
     <PostContextMenu label={`@${username}'s post`}>
@@ -132,10 +141,57 @@ const CloudPost = ({ post, onReactionChanged, matchReason }: Props) => {
               )}
             </div>
           </div>
-          <button className="neo-button-icon p-2" aria-label="More options">
-            <MoreHorizontal className="w-5 h-5" />
-          </button>
+          {isOwnPost ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="neo-button-icon p-2" aria-label="More options">
+                  <MoreHorizontal className="w-5 h-5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {liveEvent ? (
+                  <DropdownMenuItem onSelect={() => navigate(`/live/${liveEvent.id}`)}>
+                    <Radio className="mr-2 h-4 w-4" aria-hidden /> Open your live event
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem onSelect={() => setEventOpen(true)}>
+                    <CalendarClock className="mr-2 h-4 w-4" aria-hidden /> Host a live event
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <button className="neo-button-icon p-2" aria-label="More options">
+              <MoreHorizontal className="w-5 h-5" />
+            </button>
+          )}
         </div>
+
+        {liveEvent && (
+          <button
+            onClick={() => navigate(`/live/${liveEvent.id}`)}
+            data-testid="post-live-event"
+            className="mx-4 mb-3 flex w-[calc(100%-2rem)] items-center gap-2 rounded-xl neo-card-inset px-3 py-2 text-left"
+          >
+            {liveEvent.status === "live"
+              ? <Radio className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
+              : <CalendarClock className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-xs font-semibold">{liveEvent.title}</span>
+              <span className="block text-[11px] text-muted-foreground">
+                {liveEvent.status === "live" ? "Live event · happening now" : `Live event · ${eventStartLabel(liveEvent.starts_at).toLowerCase()}`}
+              </span>
+            </span>
+            <span className="text-xs font-semibold text-primary">{liveEvent.status === "live" ? "Join" : "View"}</span>
+          </button>
+        )}
+        {isOwnPost && (
+          <HostEventDialog
+            open={eventOpen}
+            onOpenChange={setEventOpen}
+            post={{ id: post.id, caption: post.caption ?? null, text: post.text_slides[0] ?? null }}
+          />
+        )}
 
         <div
           className="relative aspect-[4/5] bg-muted cursor-pointer mx-4 rounded-2xl overflow-hidden neo-card-inset"

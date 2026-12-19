@@ -1,11 +1,12 @@
 import { LIVE_INVITE_TEXT, liveInvitePath } from "@/lib/liveTogether";
+import { PLAYLIST_INVITE_TEXT, playlistInvitePath } from "@/lib/sharedPlaylists";
 import { systemNotificationText } from "@/lib/marketNotifications";
 import { SAVED_SEARCH_NOTIFICATION_TEXT, savedSearchItemPath } from "@/lib/savedSearches";
 import { reminderNotificationText } from "@/lib/auctionReminders";
 import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { MessageCircle, Video, Camera, Grid3X3, Trash2, Heart, HeartCrack, Play, Music, Loader2, Bell, UserPlus, AtSign, Gavel, Trophy, Tag, Sparkles, Clock, Gift, PartyPopper, Radio } from "lucide-react";
+import { MessageCircle, Video, Camera, Grid3X3, Trash2, Heart, HeartCrack, Play, Music, Loader2, Bell, UserPlus, AtSign, Gavel, Trophy, Tag, Sparkles, Clock, Gift, PartyPopper, Radio, ListMusic } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useWallet } from "@/hooks/useWallet";
@@ -25,7 +26,7 @@ import {
 
 type Tab = "inbox" | "posts" | "comments" | "videos" | "stories";
 
-type NType = "live_invite" | "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "drop" | "packet";
+type NType = "playlist_invite" | "live_invite" | "like" | "dislike" | "comment" | "follow" | "mention" | "outbid" | "auction_won" | "item_sold" | "auction_ending" | "auction_opened" | "payout_sent" | "new_listing" | "drop" | "packet";
 
 interface Notif {
   id: string;
@@ -47,6 +48,7 @@ const typeIcon: Record<NType, any> = {
   follow: UserPlus,
   mention: AtSign,
   live_invite: Radio,
+  playlist_invite: ListMusic,
   outbid: Gavel,
   auction_won: Trophy,
   item_sold: Tag,
@@ -65,6 +67,7 @@ const actionText: Record<NType, string> = {
   follow: "started following you",
   mention: "mentioned you in a story",
   live_invite: LIVE_INVITE_TEXT,
+  playlist_invite: PLAYLIST_INVITE_TEXT,
   outbid: "outbid you",
   auction_won: "— you won the auction!",
   item_sold: "bought your item",
@@ -326,6 +329,10 @@ const ActivityView = () => {
     }
     if (n.type === "live_invite" && liveInvitePath(n.metadata)) {
       navigate(liveInvitePath(n.metadata)!);
+      return;
+    }
+    if (n.type === "playlist_invite" && playlistInvitePath(n.metadata)) {
+      navigate(playlistInvitePath(n.metadata)!);
       return;
     }
     if ((n.type === "follow" || n.type === "mention") && n.actor?.username) {

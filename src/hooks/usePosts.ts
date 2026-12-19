@@ -2,7 +2,7 @@ import { signMediaDeep, signedQuery } from "@/lib/mediaUrl";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
-import { ForYouActivitySignal, rankForYouPosts } from "@/lib/forYouPersonalization";
+import { ForYouActivitySignal, PlayTimeRow, playTimeSignals, rankForYouPosts } from "@/lib/forYouPersonalization";
 
 export type PostMediaType = "image" | "video" | "audio" | "text";
 
@@ -93,8 +93,12 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
     const activityPromise = (mode === "algorithm" && user)
       ? supabase.rpc("for_you_activity_signals")
       : Promise.resolve({ data: [] as ForYouActivitySignal[] });
+    // How long the member stayed with each video and song decides how much it counts.
+    const playTimePromise = (mode === "algorithm" && user)
+      ? supabase.rpc("for_you_play_time")
+      : Promise.resolve({ data: [] as PlayTimeRow[] });
 
-    const [reactions, comments, mine, follows, listings, activity] = await Promise.all([
+    const [reactions, comments, mine, follows, listings, activity, playTime] = await Promise.all([
       supabase.from("post_reactions").select("post_id, reaction").in("post_id", ids),
       supabase.from("comments").select("post_id").in("post_id", ids),
       user
@@ -108,6 +112,7 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
         .in("status", ["active", "sold", "ended"])
         .order("created_at", { ascending: false }),
       activityPromise,
+      playTimePromise,
     ]);
     const likeMap = new Map<string, number>();
     const dislikeMap = new Map<string, number>();
@@ -158,10 +163,13 @@ export const usePosts = (filterUserId?: string, mode: FeedMode = "live") => {
       result = rankForYouPosts(
         result,
         followingSet,
-        ((activity.data ?? []) as ForYouActivitySignal[]).map((s) => ({
-          ...s,
-          signal_weight: Number(s.signal_weight),
-        })),
+        [
+          ...((activity.data ?? []) as ForYouActivitySignal[]).map((s) => ({
+            ...s,
+            signal_weight: Number(s.signal_weight),
+          })),
+          ...playTimeSignals((playTime.data ?? []) as PlayTimeRow[]),
+        ],
       );
     }
     // "live" stays in chronological order from the query

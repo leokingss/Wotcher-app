@@ -5,6 +5,46 @@ export interface ForYouActivitySignal {
   signal_weight: number;
 }
 
+/** One watch or listen from the member's private history. */
+export interface PlayTimeRow {
+  author_id: string;
+  media_type: string;
+  kind: "watch" | "listen";
+  seconds_played: number | string;
+  media_seconds: number | string | null;
+}
+
+/** When a video or song's length is unknown, this much play counts as the whole of it. */
+export const PLAY_TIME_ASSUMED_LENGTH = 60;
+/** Replays count, up to one and a half times through. */
+export const PLAY_TIME_MAX_SHARE = 1.5;
+/** One creator and media type can gain at most this much from play time. */
+export const PLAY_TIME_SIGNAL_CAP = 36;
+
+/**
+ * How much one watch or listen says about the member's taste: pressing play counts for 1,
+ * and the share of the video or song they stayed for adds up to 9 more (a full play is 10).
+ */
+export const playTimeWeight = (secondsPlayed: number, mediaSeconds?: number | null): number => {
+  const seconds = Math.max(0, Number(secondsPlayed) || 0);
+  const length = Number(mediaSeconds) > 0 ? Number(mediaSeconds) : PLAY_TIME_ASSUMED_LENGTH;
+  const share = Math.min(PLAY_TIME_MAX_SHARE, seconds / length);
+  return Math.round((1 + 9 * share) * 10) / 10;
+};
+
+/** Turns the member's watch and listen times into For You signals, one per creator, media type and kind. */
+export const playTimeSignals = (rows: PlayTimeRow[]): ForYouActivitySignal[] => {
+  const totals = new Map<string, ForYouActivitySignal>();
+  rows.forEach((row) => {
+    const key = `${row.author_id}|${row.media_type}|${row.kind}`;
+    const weight = playTimeWeight(Number(row.seconds_played), row.media_seconds === null ? null : Number(row.media_seconds));
+    const existing = totals.get(key);
+    if (existing) existing.signal_weight = Math.min(PLAY_TIME_SIGNAL_CAP, existing.signal_weight + weight);
+    else totals.set(key, { author_id: row.author_id, media_type: row.media_type, signal: row.kind, signal_weight: Math.min(PLAY_TIME_SIGNAL_CAP, weight) });
+  });
+  return [...totals.values()];
+};
+
 export interface ForYouScoringPost {
   id: string;
   user_id: string;
