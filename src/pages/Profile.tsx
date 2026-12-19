@@ -447,6 +447,11 @@ const Profile = () => {
         <h1 className="sr-only">Profile</h1>
         {/* Profile Stats - hero with grain texture */}
         <div className="grain-overlay rounded-3xl">
+        {isOwnProfile && user && (
+          <div className="flex justify-end pt-2">
+            <InviteButton />
+          </div>
+        )}
         <div className="flex items-center justify-center gap-8 py-6">
           <button onClick={() => setFollowSheet("followers")} disabled={locked} className="text-center group">
             <p className="neo-button px-3 py-1.5 rounded-xl font-bold text-lg mb-1 group-hover:text-primary transition-colors">{followers ?? "…"}</p>
@@ -536,13 +541,10 @@ const Profile = () => {
         )}
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap gap-3 justify-center mb-6">
+        <div className="flex gap-3 justify-center mb-6">
           {isOwnProfile ? (
             <>
-              <div className="flex items-center justify-center gap-3">
-                <button className="neo-button px-5 py-2 rounded-full text-sm font-medium">Edit profile</button>
-                {user && <InviteButton />}
-              </div>
+              <button className="neo-button px-5 py-2 rounded-full text-sm font-medium">Edit profile</button>
               <button className="neo-button px-5 py-2 rounded-full text-sm font-medium">Statistics</button>
               <button className="action-button action-button-primary">Contact</button>
             </>
