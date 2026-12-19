@@ -48,8 +48,18 @@ export const useInvitesLeft = () => {
 export const fetchGateStatus = async (): Promise<GateStatus> => {
   const { data, error } = await supabase.rpc("signup_gate_status" as any);
   if (error) throw error;
+  if (data !== "open" && data !== "paused" && data !== "full") throw new Error("Admission status is unavailable");
   return parseGateStatus(data);
 };
+
+/** Public admission status, refreshed while the waiting screen is open and on return. */
+export const useSignupGate = (enabled = true) => useQuery({
+  queryKey: ["signup-gate-status"],
+  queryFn: fetchGateStatus,
+  enabled,
+  refetchInterval: 30_000,
+  refetchOnWindowFocus: "always",
+});
 
 export const useInvites = () => {
   const { user } = useAuth();

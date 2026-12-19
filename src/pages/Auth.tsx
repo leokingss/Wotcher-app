@@ -5,9 +5,10 @@ import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
-import { validateInviteCode, claimInviteForEmail, consumeInvite, consumeClaimedInvite, fetchGateStatus } from "@/hooks/useInvites";
+import { validateInviteCode, claimInviteForEmail, consumeInvite, consumeClaimedInvite, fetchGateStatus, useSignupGate } from "@/hooks/useInvites";
 import { SIGNUP_REFUSED_TEXT, gateMessage, isSignupRefused, type GateStatus } from "@/lib/invitations";
 import WotcherMark from "@/components/WotcherMark";
+import AdmissionStatus from "@/components/AdmissionStatus";
 
 const INVITE_STORAGE_KEY = "pending_invite_code";
 
@@ -31,16 +32,14 @@ const Auth = ({ join = false }: { join?: boolean }) => {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [inviteSubmitted, setInviteSubmitted] = useState(false);
   // Whether new members are being admitted. While they are not, an invited person saves their place instead.
-  const [gate, setGate] = useState<GateStatus>("open");
+  const [gate, setGate] = useState<GateStatus>("paused");
+  const gateQuery = useSignupGate(mode === "signup");
   const [placeSavedFor, setPlaceSavedFor] = useState<string | null>(null);
   const gateClosed = gate !== "open";
 
   useEffect(() => {
-    if (mode !== "signup") return;
-    let cancelled = false;
-    fetchGateStatus().then((g) => { if (!cancelled) setGate(g); }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [mode]);
+    if (gateQuery.data) setGate(gateQuery.data);
+  }, [gateQuery.data]);
 
   // Each step replaces the whole screen, so move focus to its heading: a screen reader then reads the new step.
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -204,6 +203,20 @@ const Auth = ({ join = false }: { join?: boolean }) => {
   ].filter(Boolean) as string[];
   const passwordsMatch = password === confirmPassword;
 
+  const admissionStatus = <AdmissionStatus status={gateQuery.data} failed={gateQuery.isError}
+    checking={gateQuery.isFetching} refresh={() => { void gateQuery.refetch(); }} />;
+
+  if (mode === "signup" && !sentTo && (gateQuery.isPending || gateQuery.isError)) {
+    return <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
+      <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-5">
+        <WotcherMark className="w-24" />
+        <h1 className="text-2xl font-bold text-center">Joining Wotcher</h1>
+        {admissionStatus}
+        <button onClick={() => setMode("signin")} className="block mx-auto text-sm text-primary">Back to sign in</button>
+      </div>
+    </div>;
+  }
+
   if (sentTo) {
     return (
       <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
@@ -247,12 +260,15 @@ const Auth = ({ join = false }: { join?: boolean }) => {
       <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
         <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-5 text-center" data-testid="join-place-saved">
           <WotcherMark className="w-24" />
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">Your place is saved</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">{gate === "open" ? "You're ready to join" : "You're on the waiting list"}</h1>
           <p className="text-sm text-muted-foreground">
-            {gateMessage(gate) || "Wotcher isn't admitting new members just now."} Your invitation is held for{" "}
+            Your invitation was saved for{" "}
             <span className="font-semibold text-foreground">{placeSavedFor}</span> for the next 30 days. Open the same
-            invitation link again to finish joining once the doors reopen.
+            invitation link again to check it and finish joining once the doors reopen. This isn't a numbered queue or a guaranteed admission.
           </p>
+          {admissionStatus}
+          {gate === "open" && <button onClick={() => { setPlaceSavedFor(null); setInviteSubmitted(true); }}
+            className="action-button action-button-primary w-full">Continue joining</button>}
           <button onClick={() => { setPlaceSavedFor(null); setMode("signin"); }} className="text-sm text-primary font-medium">
             Back to sign in
           </button>
@@ -272,6 +288,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
               {gateMessage(gate)} Add your invitation code and email, and your place is kept for when the doors reopen.
             </p>
           </div>
+          {admissionStatus}
           <form onSubmit={savePlace} className="space-y-3">
             <input
               type="text" required minLength={6} placeholder="Invitation code" aria-label="Invitation code" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
