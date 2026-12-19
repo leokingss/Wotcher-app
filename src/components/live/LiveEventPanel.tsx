@@ -241,7 +241,7 @@ export const LiveEventLobby = ({ roomId, room, isHost, hostName, refresh, onCanc
           <div className="space-y-2">
             <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">About this post</h2>
             <PostPreview post={post.data} />
-            {post.data.caption && <p className="text-sm">{post.data.caption}</p>}
+            {post.data.caption && post.data.media_type !== "text" && <p className="text-sm">{post.data.caption}</p>}
           </div>
         )}
 

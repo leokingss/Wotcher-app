@@ -2,12 +2,14 @@ import { useState, useMemo, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ChevronLeft, Users, Radio, Gavel, Map as MapIcon, Layers, Clock,
-  UserPlus, UserCheck, Globe2, Search, X, Video,
+  UserPlus, UserCheck, Globe2, Search, X, Video, CalendarClock,
 } from "lucide-react";
 import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import { useLive } from "@/hooks/useLiveStore";
 import { mockFollowingIds, mockFollowerIds } from "@/data/mockLive";
 import GoLiveDialog from "@/components/live/GoLiveDialog";
+import { useOpenLiveEvents } from "@/hooks/useLiveEvents";
+import { eventStartLabel } from "@/lib/liveEvents";
 
 type TabId = "all" | "auction" | "following" | "followers" | "world" | "map";
 
