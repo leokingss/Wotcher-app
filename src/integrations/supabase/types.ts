@@ -3326,6 +3326,34 @@ export type Database = {
         }
         Relationships: []
       }
+      signup_gate: {
+        Row: {
+          id: boolean
+          invitations_required: boolean
+          member_cap: number | null
+          paused: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          invitations_required?: boolean
+          member_cap?: number | null
+          paused?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: boolean
+          invitations_required?: boolean
+          member_cap?: number | null
+          paused?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       stories: {
         Row: {
           ar_effect_id: string | null
@@ -4337,6 +4365,17 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_signup_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          invitations_required: boolean
+          member_cap: number
+          members: number
+          paused: boolean
+          reserved: number
+          status: string
+        }[]
+      }
       buy_listing: {
         Args: { _listing_id: string; _shipping: Json }
         Returns: {
@@ -5181,7 +5220,30 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_signup_gate: {
+        Args: {
+          _invitations_required: boolean
+          _member_cap: number
+          _paused: boolean
+        }
+        Returns: {
+          id: boolean
+          invitations_required: boolean
+          member_cap: number | null
+          paused: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "signup_gate"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       settle_due_auctions: { Args: Record<PropertyKey, never>; Returns: Json }
+      signup_gate_status: { Args: Record<PropertyKey, never>; Returns: string }
+      signup_refusal: { Args: { _email: string }; Returns: string }
       stop_watching_broadcast: { Args: { _room: string }; Returns: undefined }
       story_poll_tally: {
         Args: { _sticker_id: string; _story_id: string }

@@ -1,62 +1,85 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Mail, Phone, Link2, Copy, Share2, Trash2, CheckCircle2, Clock, XCircle, Sparkles } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Copy, Link2, Mail, MessageCircle, MessageSquareText, Share2, Trash2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useInvites, inviteUrl, type Invite } from "@/hooks/useInvites";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
+import {
+  INVITE_VIEW_LABEL, daysLeft, inviteError, inviteMessage, inviteView, reservesPlace,
+  textMessageLink, whatsappLink, type InviteView,
+} from "@/lib/invitations";
 import { formatRelative } from "@/lib/time";
 
-const statusMeta: Record<Invite["status"], { label: string; tone: string; Icon: typeof Clock }> = {
-  pending: { label: "Pending", tone: "text-muted-foreground", Icon: Clock },
-  claimed: { label: "Started", tone: "text-primary", Icon: Clock },
-  used: { label: "Joined", tone: "text-primary", Icon: CheckCircle2 },
-  expired: { label: "Expired", tone: "text-muted-foreground", Icon: XCircle },
-  revoked: { label: "Revoked", tone: "text-destructive", Icon: XCircle },
+const VIEW_META: Record<InviteView, { tone: string; Icon: typeof Clock }> = {
+  pending: { tone: "text-muted-foreground", Icon: Clock },
+  started: { tone: "text-primary", Icon: Clock },
+  joined: { tone: "text-primary", Icon: CheckCircle2 },
+  expired: { tone: "text-muted-foreground", Icon: XCircle },
+  cancelled: { tone: "text-muted-foreground", Icon: XCircle },
 };
+
+const shareRow = "neo-button-inset w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm hover:text-primary transition-all";
 
 const InviteFriends = () => {
   const navigate = useNavigate();
   const { invites, allowance, usedCount, pendingCount, remaining, loading, createInvite, revokeInvite } = useInvites();
+  const [lockToEmail, setLockToEmail] = useState(false);
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [submitting, setSubmitting] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [sharing, setSharing] = useState<Invite | null>(null);
+  const [cancelling, setCancelling] = useState<Invite | null>(null);
 
-  const send = async (type: "email" | "sms" | "share_link") => {
-    setSubmitting(type);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const canCreate = remaining > 0 && !creating && (!lockToEmail || emailOk);
+
+  const create = async () => {
+    setCreating(true);
     try {
-      const invite = await createInvite({
-        invite_type: type,
-        invitee_email: type === "email" ? email : undefined,
-        invitee_phone: type === "sms" ? phone : undefined,
-      });
-      const url = inviteUrl(invite.code);
-      if (type === "share_link") {
-        await navigator.clipboard.writeText(url);
-        toast.success("Invite link copied");
-      } else if (type === "email") {
-        toast.success("Invite created — copy the link to send");
-        await navigator.clipboard.writeText(url);
-        setEmail("");
-      } else {
-        toast.success("Invite created — copy the link to send");
-        await navigator.clipboard.writeText(url);
-        setPhone("");
-      }
+      const invite = await createInvite(
+        lockToEmail ? { invite_type: "email", invitee_email: email.trim() } : { invite_type: "share_link" },
+      );
+      setEmail("");
+      setLockToEmail(false);
+      setSharing(invite);
     } catch (e: any) {
-      toast.error(e.message ?? "Failed to create invite");
+      toast.error(inviteError(e?.message));
     } finally {
-      setSubmitting(null);
+      setCreating(false);
     }
   };
 
-  const share = async (invite: Invite) => {
-    const url = inviteUrl(invite.code);
-    const text = `Join me on Wotcher — use my invite: ${url}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: "Wotcher invite", text, url }); return; } catch {}
+  const copy = async (invite: Invite) => {
+    try {
+      await navigator.clipboard.writeText(inviteUrl(invite.code));
+      toast.success("Invitation link copied");
+    } catch {
+      toast.error("Couldn't copy. Press and hold the link to copy it.");
     }
-    await navigator.clipboard.writeText(url);
-    toast.success("Link copied");
   };
+
+  const shareMore = async (invite: Invite) => {
+    const url = inviteUrl(invite.code);
+    try { await navigator.share({ title: "Your Wotcher invitation", text: inviteMessage(url) }); } catch { /* closed by the member */ }
+  };
+
+  const cancel = async () => {
+    if (!cancelling) return;
+    try {
+      await revokeInvite(cancelling.id);
+      toast.success("Invitation cancelled. Its place is yours again.");
+    } catch {
+      toast.error("The invitation couldn't be cancelled. Try again.");
+    } finally {
+      setCancelling(null);
+    }
+  };
+
+  const message = sharing ? inviteMessage(inviteUrl(sharing.code)) : "";
 
   return (
     <div className="min-h-screen pb-32 px-5 pt-6 max-w-xl mx-auto">
@@ -65,121 +88,151 @@ const InviteFriends = () => {
       </button>
 
       <div className="space-y-1 mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Invite Friends</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Invite friends</h1>
         <p className="text-sm text-muted-foreground">
-          You can invite up to {allowance} people. Only verified signups count.
+          Wotcher is invitation only. You have {allowance} invitations, and each link lets one friend join.
         </p>
       </div>
 
       <div className="grid grid-cols-3 gap-3 mb-6">
-        <Stat label="Remaining" value={remaining} accent />
+        <Stat label="Left" value={remaining} accent />
         <Stat label="Joined" value={usedCount} />
-        <Stat label="Pending" value={pendingCount} />
+        <Stat label="Waiting" value={pendingCount} />
       </div>
 
-      <section className="neo-card rounded-3xl p-5 space-y-4 mb-4">
-        <h2 className="text-sm font-semibold flex items-center gap-2"><Mail className="w-4 h-4" /> Invite by email</h2>
-        <div className="flex gap-2">
-          <input
-            type="email" placeholder="friend@example.com" value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="neo-card-inset flex-1 min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
-          />
-          <button
-            disabled={!email || submitting === "email" || remaining <= 0}
-            onClick={() => send("email")}
-            className="action-button action-button-primary px-4 disabled:opacity-50"
-          >Send</button>
+      <section className="neo-card rounded-3xl p-5 space-y-4 mb-6">
+        <div className="space-y-1">
+          <h2 className="text-sm font-semibold flex items-center gap-2"><Link2 className="w-4 h-4" /> New invitation</h2>
+          <p className="text-xs text-muted-foreground">
+            Create a link, then send it by WhatsApp or text. It holds one of your places for 30 days, and you get the place back if you cancel it or it expires.
+          </p>
         </div>
-      </section>
 
-      <section className="neo-card rounded-3xl p-5 space-y-4 mb-4">
-        <h2 className="text-sm font-semibold flex items-center gap-2"><Phone className="w-4 h-4" /> Invite by phone</h2>
-        <div className="flex gap-2">
-          <input
-            type="tel" placeholder="+1 555 123 4567" value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="neo-card-inset flex-1 min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
-          />
-          <button
-            disabled={!phone || submitting === "sms" || remaining <= 0}
-            onClick={() => send("sms")}
-            className="action-button action-button-primary px-4 disabled:opacity-50"
-          >Send</button>
-        </div>
-      </section>
+        <label className="flex items-center justify-between gap-3 text-sm">
+          <span>Only for one email address</span>
+          <Switch checked={lockToEmail} onCheckedChange={setLockToEmail} aria-label="Only for one email address" />
+        </label>
+        {lockToEmail && (
+          <div className="space-y-1.5">
+            <input
+              type="email" placeholder="friend@example.com" aria-label="Friend's email address" autoComplete="off" value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+            />
+            <p className="text-xs text-muted-foreground">Only someone joining with this email can use the link.</p>
+          </div>
+        )}
 
-      <section className="neo-card rounded-3xl p-5 space-y-3 mb-6">
-        <h2 className="text-sm font-semibold flex items-center gap-2"><Link2 className="w-4 h-4" /> Shareable link</h2>
-        <p className="text-xs text-muted-foreground">
-          Generate a single-use link. Share it on WhatsApp, Instagram, iMessage, anywhere.
-        </p>
         <button
-          disabled={submitting === "share_link" || remaining <= 0}
-          onClick={() => send("share_link")}
-          className="action-button w-full flex items-center justify-center gap-2 disabled:opacity-50"
+          disabled={!canCreate}
+          onClick={create}
+          className="action-button action-button-primary w-full disabled:opacity-50"
         >
-          <Sparkles className="w-4 h-4" /> Generate & copy invite link
+          {creating ? "Creating…" : "Create invitation link"}
         </button>
+        <div aria-live="polite">
+          {!loading && remaining <= 0 && (
+            <p className="text-xs text-muted-foreground">
+              You have no invitations left{pendingCount > 0 ? ". Cancel one that's still waiting to get its place back." : "."}
+            </p>
+          )}
+        </div>
       </section>
 
-      <h2 className="text-sm font-semibold mb-3 px-1">Invite history</h2>
+      <h2 className="text-sm font-semibold mb-3 px-1">Your invitations</h2>
       {loading ? (
         <p className="text-sm text-muted-foreground px-1">Loading…</p>
       ) : invites.length === 0 ? (
-        <p className="text-sm text-muted-foreground px-1">No invites yet.</p>
+        <p className="text-sm text-muted-foreground px-1">You haven't invited anyone yet.</p>
       ) : (
-        <div className="space-y-2">
+        <ul className="space-y-2">
           {invites.map((i) => {
-            const m = statusMeta[i.status];
-            const Icon = m.Icon;
-            const recipient = i.invitee_email ?? i.invitee_phone ?? "Shareable link";
-            const canRevoke = i.status === "pending" || i.status === "claimed";
+            const view = inviteView(i);
+            const { tone, Icon } = VIEW_META[view];
+            const waiting = reservesPlace(i);
+            const days = daysLeft(i.expires_at);
             return (
-              <div key={i.id} className="neo-card rounded-2xl p-4 flex items-center gap-3">
-                <div className={`shrink-0 ${m.tone}`}><Icon className="w-5 h-5" /></div>
+              <li key={i.id} className="neo-card rounded-2xl p-4 flex items-center gap-3" data-testid="invite-row">
+                <div className={`shrink-0 ${tone}`}><Icon className="w-5 h-5" /></div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium truncate">{recipient}</div>
+                  <div className="text-sm font-medium truncate">{i.invitee_email ?? "Invitation link"}</div>
                   <div className="text-xs text-muted-foreground">
-                    {m.label} · {formatRelative(i.created_at)} · code <span className="font-mono">{i.code}</span>
+                    {INVITE_VIEW_LABEL[view]} · sent {formatRelative(i.created_at)}
+                    {waiting && <> · {days === 0 ? "expires today" : `${days} ${days === 1 ? "day" : "days"} left`}</>}
                   </div>
                 </div>
-                {canRevoke && (
+                {waiting && (
                   <>
-                    <button onClick={() => share(i)} className="neo-button-icon p-2" aria-label="Share">
+                    <button onClick={() => setSharing(i)} className="neo-button-icon p-2" aria-label="Send this invitation">
                       <Share2 className="w-4 h-4" />
                     </button>
-                    <button
-                      onClick={async () => {
-                        await navigator.clipboard.writeText(inviteUrl(i.code));
-                        toast.success("Link copied");
-                      }}
-                      className="neo-button-icon p-2" aria-label="Copy">
-                      <Copy className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={async () => {
-                        if (!confirm("Revoke this invite?")) return;
-                        try { await revokeInvite(i.id); toast.success("Revoked"); }
-                        catch (e: any) { toast.error(e.message); }
-                      }}
-                      className="neo-button-icon p-2 text-destructive" aria-label="Revoke">
+                    <button onClick={() => setCancelling(i)} className="neo-button-icon p-2 text-destructive" aria-label="Cancel this invitation">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
+
+      <Dialog open={!!sharing} onOpenChange={(open) => { if (!open) setSharing(null); }}>
+        <DialogContent className="max-w-sm rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>Send your invitation</DialogTitle>
+            <DialogDescription>
+              {sharing?.invitee_email
+                ? `This link only works for ${sharing.invitee_email}.`
+                : "This link works once, for the first friend who joins with it."}
+            </DialogDescription>
+          </DialogHeader>
+          {sharing && (
+            <div className="space-y-2">
+              <a href={whatsappLink(message)} target="_blank" rel="noopener noreferrer" className={shareRow}>
+                <span>WhatsApp</span><MessageCircle className="w-5 h-5 text-primary" />
+              </a>
+              <a href={textMessageLink(message)} className={shareRow}>
+                <span>Text message</span><MessageSquareText className="w-5 h-5 text-primary" />
+              </a>
+              {sharing.invitee_email && (
+                <a href={`mailto:${sharing.invitee_email}?subject=${encodeURIComponent("Your Wotcher invitation")}&body=${encodeURIComponent(message)}`} className={shareRow}>
+                  <span>Email</span><Mail className="w-5 h-5 text-primary" />
+                </a>
+              )}
+              <button onClick={() => copy(sharing)} className={shareRow}>
+                <span>Copy link</span><Copy className="w-5 h-5 text-primary" />
+              </button>
+              {typeof navigator.share === "function" && (
+                <button onClick={() => shareMore(sharing)} className={shareRow}>
+                  <span>More options</span><Share2 className="w-5 h-5 text-primary" />
+                </button>
+              )}
+              <p className="text-xs text-muted-foreground break-all pt-1" data-testid="invite-link">{inviteUrl(sharing.code)}</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!cancelling} onOpenChange={(open) => { if (!open) setCancelling(null); }}>
+        <AlertDialogContent className="max-w-sm rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel this invitation?</AlertDialogTitle>
+            <AlertDialogDescription>The link will stop working and you get its place back.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction onClick={cancel}>Cancel invitation</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
 
 const Stat = ({ label, value, accent }: { label: string; value: number; accent?: boolean }) => (
-  <div className={`neo-card rounded-2xl p-4 text-center ${accent ? "" : ""}`}>
-    <div className={`text-2xl font-bold tabular-nums ${accent ? "text-primary" : ""}`}>{value}</div>
+  <div className="neo-card rounded-2xl p-4 text-center">
+    <div className={`text-2xl font-bold tabular-nums ${accent ? "text-primary" : ""}`} data-testid={`invite-stat-${label.toLowerCase()}`}>{value}</div>
     <div className="text-[11px] uppercase tracking-wider text-muted-foreground mt-1">{label}</div>
   </div>
 );

@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/hooks/useTheme";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import PageTransition, { ScreenLoading } from "@/components/PageTransition";
 import MiniPlayer from "@/components/MiniPlayer";
+import SignupRefusedNotice from "@/components/SignupRefusedNotice";
 import { PlayerProvider } from "@/hooks/usePlayer";
 import { SavedListsProvider } from "@/hooks/useSavedLists";
 import { ChartsProvider } from "@/hooks/useChartsStore";
@@ -168,6 +169,7 @@ const App = () => (
                                 <Toaster />
                                 <Sonner />
                                 <NotificationToastManager />
+                                <SignupRefusedNotice />
                                 <AnimatedRoutes />
                                 <DevPanel />
                                 <AppTourOverlay />

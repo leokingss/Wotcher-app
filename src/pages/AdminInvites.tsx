@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { formatRelative } from "@/lib/time";
+import LaunchControls from "@/components/admin/LaunchControls";
 
 interface Row {
   id: string; code: string; status: string; invite_type: string;
@@ -72,13 +73,15 @@ const AdminInvites = () => {
       </button>
 
       <h1 className="text-2xl font-bold tracking-tight mb-1">Invites</h1>
-      <p className="text-sm text-muted-foreground mb-6">Manage invite codes, conversion, and allowances.</p>
+      <p className="text-sm text-muted-foreground mb-6">Control who can join, and manage invitations and allowances.</p>
 
       <div className="grid grid-cols-3 gap-3 mb-6">
         <Stat label="Total" value={stats.total} />
         <Stat label="Joined" value={stats.used} accent />
         <Stat label="Pending" value={stats.pending} />
       </div>
+
+      <LaunchControls />
 
       <section className="neo-card rounded-3xl p-5 mb-6">
         <h2 className="text-sm font-semibold mb-3 flex items-center gap-2"><Plus className="w-4 h-4" /> Grant extra invites</h2>

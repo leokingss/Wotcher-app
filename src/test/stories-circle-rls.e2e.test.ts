@@ -27,6 +27,10 @@ const PASSWORD = "Test#Password!2026";
 const stamp = Date.now();
 const emailFor = (role: string) => `rls-${role}-${stamp}-${Math.random().toString(36).slice(2, 8)}@example.test`;
 
+/** Belongs to no member, so these invitations take nobody's place. */
+const TEST_INVITER_ID = "00000000-0000-4000-8000-00000000e2e0";
+const TEST_INVITE_PREFIX = "RLSTEST";
+
 interface SeededUser {
   id: string;
   email: string;
@@ -35,6 +39,14 @@ interface SeededUser {
 
 const adminCreate = async (admin: SupabaseClient, label: string): Promise<SeededUser> => {
   const email = emailFor(label);
+  // Sign-up is invitation only, so each throwaway account needs an invitation issued to its email.
+  const { error: inviteErr } = await admin.from("invites").insert({
+    code: `${TEST_INVITE_PREFIX}${crypto.randomUUID().replace(/-/g, "").toUpperCase()}`,
+    inviter_user_id: TEST_INVITER_ID,
+    invitee_email: email,
+    invite_type: "email",
+  });
+  if (inviteErr) throw inviteErr;
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password: PASSWORD,
@@ -143,6 +155,7 @@ describe.skipIf(!ENABLED)("stories audience_circle RLS (e2e)", () => {
           .filter((u): u is SeededUser => !!u)
           .map((u) => admin.auth.admin.deleteUser(u.id).catch(() => undefined)),
       );
+      await admin.from("invites").delete().eq("inviter_user_id", TEST_INVITER_ID);
     }
   }, 60_000);
 });

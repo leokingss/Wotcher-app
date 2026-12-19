@@ -4,6 +4,7 @@ import HeaderDropdown from "./HeaderDropdown";
 import WotcherLogo from "./WotcherLogo";
 import StreakBadge from "./StreakBadge";
 import NotificationsPanel from "./NotificationsPanel";
+import InviteButton from "./InviteButton";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnreadMessages } from "@/hooks/useUnreadMessages";
 
@@ -36,6 +37,7 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
         <WotcherLogo />
 
         <div className="flex items-center gap-1.5">
+          {user && <InviteButton />}
           {user && <StreakBadge />}
           {user && <NotificationsPanel />}
           <HeaderDropdown activeTab={activeTab} onTabChange={onTabChange} />

@@ -358,6 +358,27 @@
       "when": 1797678055539,
       "tag": "0050_play_time_live_events_shared_playlists",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797685394703,
+      "tag": "0051_invitation_only_signup_and_launch_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797685605260,
+      "tag": "0052_signup_gate_trusted_server_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797685656740,
+      "tag": "0053_signup_gate_no_server_mark",
+      "breakpoints": true
     }
   ]
 }

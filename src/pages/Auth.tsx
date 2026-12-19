@@ -5,7 +5,8 @@ import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "lucide-react";
-import { validateInviteCode, claimInviteForEmail, consumeInvite, consumeClaimedInvite } from "@/hooks/useInvites";
+import { validateInviteCode, claimInviteForEmail, consumeInvite, consumeClaimedInvite, fetchGateStatus } from "@/hooks/useInvites";
+import { SIGNUP_REFUSED_TEXT, gateMessage, isSignupRefused, type GateStatus } from "@/lib/invitations";
 import WotcherMark from "@/components/WotcherMark";
 
 const INVITE_STORAGE_KEY = "pending_invite_code";
@@ -29,6 +30,17 @@ const Auth = ({ join = false }: { join?: boolean }) => {
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [inviteSubmitted, setInviteSubmitted] = useState(false);
+  // Whether new members are being admitted. While they are not, an invited person saves their place instead.
+  const [gate, setGate] = useState<GateStatus>("open");
+  const [placeSavedFor, setPlaceSavedFor] = useState<string | null>(null);
+  const gateClosed = gate !== "open";
+
+  useEffect(() => {
+    if (mode !== "signup") return;
+    let cancelled = false;
+    fetchGateStatus().then((g) => { if (!cancelled) setGate(g); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [mode]);
 
   // Each step replaces the whole screen, so move focus to its heading: a screen reader then reads the new step.
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -36,7 +48,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
   useEffect(() => {
     if (firstStep.current) { firstStep.current = false; return; }
     headingRef.current?.focus();
-  }, [sentTo, mode, inviteSubmitted]);
+  }, [sentTo, mode, inviteSubmitted, placeSavedFor]);
 
   const MIN_AGE = 16;
   const getAge = (iso: string) => {
@@ -110,6 +122,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
         const r = await validateInviteCode(code, email);
         if (!r.valid) throw new Error(`Invite ${r.reason.replace("_", " ")}`);
         await claimInviteForEmail(code, email);
+        if ((await fetchGateStatus().catch(() => gate)) !== "open") { setPlaceSavedFor(email.trim()); return; }
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -123,7 +136,15 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             },
           },
         });
-        if (error) throw error;
+        if (error) {
+          if (isSignupRefused(error.message)) {
+            const now = await fetchGateStatus().catch(() => "open" as GateStatus);
+            setGate(now);
+            if (now !== "open") { setPlaceSavedFor(email.trim()); return; }
+            throw new Error("This invitation can't be used with that email. Check the link you were sent.");
+          }
+          throw error;
+        }
         localStorage.setItem(INVITE_STORAGE_KEY, code);
         toast.success("Check your email to verify your account");
         setSentTo(email);
@@ -159,7 +180,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
     const { error, redirected } = await lovable.auth.signInWithOAuth(provider, {
       redirect_uri: window.location.origin,
     });
-    if (error) toast.error(error.message ?? "OAuth failed");
+    if (error) toast.error(isSignupRefused(error.message) ? SIGNUP_REFUSED_TEXT : error.message ?? "Sign-in failed");
     if (!redirected && !error) navigate("/", { replace: true });
   };
 
@@ -196,6 +217,81 @@ const Auth = ({ join = false }: { join?: boolean }) => {
           <button onClick={() => { setSentTo(null); setMode("signin"); }} className="text-sm text-primary font-medium">
             Back to sign in
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  const savePlace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const code = invite.trim().toUpperCase();
+      const r = await validateInviteCode(code, email);
+      if (!r.valid) {
+        throw new Error(r.reason === "email_mismatch"
+          ? "Use the email address this invitation was issued to."
+          : "That invitation code isn't valid any more. Ask your friend for a new one.");
+      }
+      await claimInviteForEmail(code, email);
+      setPlaceSavedFor(email.trim());
+    } catch (err: any) {
+      toast.error(err.message ?? "Your place couldn't be saved. Try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (placeSavedFor) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
+        <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-5 text-center" data-testid="join-place-saved">
+          <WotcherMark className="w-24" />
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">Your place is saved</h1>
+          <p className="text-sm text-muted-foreground">
+            {gateMessage(gate) || "Wotcher isn't admitting new members just now."} Your invitation is held for{" "}
+            <span className="font-semibold text-foreground">{placeSavedFor}</span> for the next 30 days. Open the same
+            invitation link again to finish joining once the doors reopen.
+          </p>
+          <button onClick={() => { setPlaceSavedFor(null); setMode("signin"); }} className="text-sm text-primary font-medium">
+            Back to sign in
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (mode === "signup" && gateClosed && (!join || inviteSubmitted)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
+        <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-6" data-testid="join-waiting">
+          <div className="text-center space-y-2">
+            <WotcherMark className="w-28 mb-2" />
+            <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">Keep your place</h1>
+            <p className="text-sm text-muted-foreground">
+              {gateMessage(gate)} Add your invitation code and email, and your place is kept for when the doors reopen.
+            </p>
+          </div>
+          <form onSubmit={savePlace} className="space-y-3">
+            <input
+              type="text" required minLength={6} placeholder="Invitation code" aria-label="Invitation code" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+              value={invite} onChange={(e) => setInvite(e.target.value.toUpperCase())}
+              className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm font-mono tracking-wider"
+            />
+            <input
+              type="email" required placeholder="Email" aria-label="Email" autoComplete="email" autoCapitalize="none" value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+            />
+            <button type="submit" disabled={submitting} aria-busy={submitting || undefined}
+              className="action-button action-button-primary w-full flex items-center justify-center gap-2 disabled:opacity-40">
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              Keep my place
+            </button>
+          </form>
+          <p className="text-center text-sm text-muted-foreground">
+            Already have an account? <button onClick={() => setMode("signin")} className="text-primary font-medium">Sign in</button>
+          </p>
         </div>
       </div>
     );

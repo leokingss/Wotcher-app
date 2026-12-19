@@ -1,8 +1,11 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { INVITE_ALLOWANCE, inviteLink, inviteView, parseGateStatus, placesLeft, reservesPlace, type GateStatus } from "@/lib/invitations";
 
-export type InviteStatus = "pending" | "claimed" | "used" | "expired" | "revoked";
+export type { InviteStatus } from "@/lib/invitations";
+import type { InviteStatus } from "@/lib/invitations";
 export type InviteType = "email" | "sms" | "share_link";
 
 export interface Invite {
@@ -21,13 +24,36 @@ export interface Invite {
   revoked_at: string | null;
 }
 
-const ALLOWANCE_DEFAULT = 17;
+const ALLOWANCE_DEFAULT = INVITE_ALLOWANCE;
 
-export const inviteUrl = (code: string) =>
-  `${window.location.origin}/join?invite=${encodeURIComponent(code)}`;
+export const inviteUrl = (code: string) => inviteLink(window.location.origin, code);
+
+const LEFT_KEY = "invites-left";
+
+/** Places the signed-in member can still give away, for the button at the top of the app. */
+export const useInvitesLeft = () => {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: [LEFT_KEY, user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("invites_remaining" as any, { _user_id: user!.id });
+      if (error) throw error;
+      return (data as unknown as number) ?? 0;
+    },
+  });
+};
+
+/** Whether new members are being admitted: open, paused or full. */
+export const fetchGateStatus = async (): Promise<GateStatus> => {
+  const { data, error } = await supabase.rpc("signup_gate_status" as any);
+  if (error) throw error;
+  return parseGateStatus(data);
+};
 
 export const useInvites = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [invites, setInvites] = useState<Invite[]>([]);
   const [allowance, setAllowance] = useState(ALLOWANCE_DEFAULT);
   const [loading, setLoading] = useState(true);
@@ -42,13 +68,14 @@ export const useInvites = () => {
     setInvites(((inv as any) ?? []) as Invite[]);
     setAllowance(((prof as any)?.invite_allowance ?? ALLOWANCE_DEFAULT) as number);
     setLoading(false);
-  }, [user]);
+    queryClient.invalidateQueries({ queryKey: [LEFT_KEY] });
+  }, [user, queryClient]);
 
   useEffect(() => { reload(); }, [reload]);
 
-  const usedCount = invites.filter(i => i.status === "used").length;
-  const pendingCount = invites.filter(i => i.status === "pending" || i.status === "claimed").length;
-  const remaining = Math.max(0, allowance - usedCount);
+  const usedCount = invites.filter(i => inviteView(i) === "joined").length;
+  const pendingCount = invites.filter(i => reservesPlace(i)).length;
+  const remaining = placesLeft(allowance, invites);
 
   const createInvite = useCallback(async (payload: {
     invite_type: InviteType; invitee_email?: string; invitee_phone?: string;
