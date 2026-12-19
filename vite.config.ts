@@ -14,6 +14,17 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
+    // Lazy-loaded screens must share the same React and router contexts.
+    dedupe: [
+      "react",
+      "react-dom",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "react-router",
+      "react-router-dom",
+      "@tanstack/react-query",
+      "@tanstack/query-core",
+    ],
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
