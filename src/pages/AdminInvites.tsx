@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { formatRelative } from "@/lib/time";
 import LaunchControls from "@/components/admin/LaunchControls";
+import LaunchWaitlist from "@/components/admin/LaunchWaitlist";
 
 interface Row {
   id: string; code: string; status: string; invite_type: string;
@@ -82,6 +83,7 @@ const AdminInvites = () => {
       </div>
 
       <LaunchControls />
+      <LaunchWaitlist />
 
       <section className="neo-card rounded-3xl p-5 mb-6">
         <h2 className="text-sm font-semibold mb-3 flex items-center gap-2"><Plus className="w-4 h-4" /> Grant extra invites</h2>

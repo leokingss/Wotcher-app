@@ -1,4 +1,6 @@
 # Current work
+- [x] Pre-launch landing page: animated pink Wotcher logo, stored email waiting list, staff list, duplicate preservation, and owner notification verified.
+- [ ] Automatic launch invitation emails to waiting-list members: not included in the landing-page request; launch sending remains to be configured.
 - [x] Invitation waiting screen: checks paused/full/open every 30 seconds and on return; manual check and Continue joining when open, without promising a reopening date or a queue position.
 - [x] Member private-message contact choices: following, followers or everyone; enforced for new and existing chats, item messages and story replies. Seven two-member browser checks and 138 automated tests passed; temporary chats removed.
 - [x] Add time-left filtering and full-catalogue navigation for active and upcoming auctions (owner request, 18 Dec 2026). Six browser checks passed with temporary fixtures; no real active auctions existed.

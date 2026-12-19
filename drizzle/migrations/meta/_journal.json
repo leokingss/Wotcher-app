@@ -379,6 +379,13 @@
       "when": 1797685656740,
       "tag": "0053_signup_gate_no_server_mark",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797693086893,
+      "tag": "0054_public_launch_waitlist",
+      "breakpoints": true
     }
   ]
 }

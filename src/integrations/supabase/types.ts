@@ -1252,6 +1252,25 @@ export type Database = {
         }
         Relationships: []
       }
+      launch_waitlist: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
       listening_reactions: {
         Row: {
           created_at: string
