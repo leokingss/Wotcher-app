@@ -13,10 +13,16 @@ const InviteButton = () => {
       aria-label={label}
       title={label}
       data-testid="invite-button"
-      className="neo-button-icon flex items-center gap-1 px-2 py-1.5 rounded-full text-xs font-bold"
+      className="neo-button-icon inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium text-foreground whitespace-nowrap"
     >
-      <UserPlus className="w-3.5 h-3.5 text-primary" />
-      {left !== undefined && <span className="tabular-nums">{left}</span>}
+      <UserPlus className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+      <span>Invite friends</span>
+      {left !== undefined && (
+        <span className="text-muted-foreground">
+          <span aria-hidden="true">· </span>
+          <span className="tabular-nums">{left}</span> left
+        </span>
+      )}
     </button>
   );
 };

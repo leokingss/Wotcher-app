@@ -4,7 +4,6 @@ import HeaderDropdown from "./HeaderDropdown";
 import WotcherLogo from "./WotcherLogo";
 import StreakBadge from "./StreakBadge";
 import NotificationsPanel from "./NotificationsPanel";
-import InviteButton from "./InviteButton";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnreadMessages } from "@/hooks/useUnreadMessages";
 
@@ -34,7 +33,6 @@ const Header = ({ activeTab, onTabChange }: HeaderProps) => {
               </span>
             )}
           </button>
-          {user && <InviteButton />}
         </div>
 
         <WotcherLogo />
