@@ -207,8 +207,8 @@ const Auth = ({ join = false }: { join?: boolean }) => {
     checking={gateQuery.isFetching} refresh={() => { void gateQuery.refetch(); }} />;
 
   if (mode === "signup" && !sentTo && (gateQuery.isPending || gateQuery.isError)) {
-    return <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
-      <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-5">
+    return <div className="min-h-screen min-h-[100dvh] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10 bg-background">
+      <div className="neo-card w-full max-w-sm rounded-3xl p-5 sm:p-7 space-y-5">
         <WotcherMark className="w-24" />
         <h1 className="text-2xl font-bold text-center">Joining Wotcher</h1>
         {admissionStatus}
@@ -219,12 +219,12 @@ const Auth = ({ join = false }: { join?: boolean }) => {
 
   if (sentTo) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
-        <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-5 text-center" data-testid="join-check-email">
+      <div className="min-h-screen min-h-[100dvh] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10 bg-background">
+        <div className="neo-card w-full max-w-sm rounded-3xl p-5 sm:p-7 space-y-5 text-center" data-testid="join-check-email">
           <WotcherMark className="w-24" />
           <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">Check your email</h1>
           <p className="text-sm text-muted-foreground">
-            We sent a link to <span className="font-semibold text-foreground">{sentTo}</span>. Open it to confirm your
+            We sent a link to <span className="font-semibold text-foreground break-all">{sentTo}</span>. Open it to confirm your
             account — you'll get a short tour of wotcher before your feed.
           </p>
           <button onClick={() => { setSentTo(null); setMode("signin"); }} className="text-sm text-primary font-medium">
@@ -257,13 +257,13 @@ const Auth = ({ join = false }: { join?: boolean }) => {
 
   if (placeSavedFor) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
-        <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-5 text-center" data-testid="join-place-saved">
+      <div className="min-h-screen min-h-[100dvh] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10 bg-background">
+        <div className="neo-card w-full max-w-sm rounded-3xl p-5 sm:p-7 space-y-5 text-center" data-testid="join-place-saved">
           <WotcherMark className="w-24" />
           <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">{gate === "open" ? "You're ready to join" : "You're on the waiting list"}</h1>
           <p className="text-sm text-muted-foreground">
             Your invitation was saved for{" "}
-            <span className="font-semibold text-foreground">{placeSavedFor}</span> for the next 30 days. Open the same
+            <span className="font-semibold text-foreground break-all">{placeSavedFor}</span> for the next 30 days. Open the same
             invitation link again to check it and finish joining once the doors reopen. This isn't a numbered queue or a guaranteed admission.
           </p>
           {admissionStatus}
@@ -279,8 +279,8 @@ const Auth = ({ join = false }: { join?: boolean }) => {
 
   if (mode === "signup" && gateClosed && (!join || inviteSubmitted)) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
-        <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-6" data-testid="join-waiting">
+      <div className="min-h-screen min-h-[100dvh] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10 bg-background">
+        <div className="neo-card w-full max-w-sm rounded-3xl p-5 sm:p-7 space-y-6" data-testid="join-waiting">
           <div className="text-center space-y-2">
             <WotcherMark className="w-28 mb-2" />
             <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">Keep your place</h1>
@@ -293,12 +293,12 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             <input
               type="text" required minLength={6} placeholder="Invitation code" aria-label="Invitation code" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
               value={invite} onChange={(e) => setInvite(e.target.value.toUpperCase())}
-              className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm font-mono tracking-wider"
+              className="neo-card-inset w-full min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-base sm:text-sm font-mono tracking-wider"
             />
             <input
               type="email" required placeholder="Email" aria-label="Email" autoComplete="email" autoCapitalize="none" value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+              className="neo-card-inset w-full min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-base sm:text-sm"
             />
             <button type="submit" disabled={submitting} aria-busy={submitting || undefined}
               className="action-button action-button-primary w-full flex items-center justify-center gap-2 disabled:opacity-40">
@@ -316,8 +316,8 @@ const Auth = ({ join = false }: { join?: boolean }) => {
 
   if (join && mode === "signup" && !inviteSubmitted) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
-        <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-7 text-center">
+      <div className="min-h-screen min-h-[100dvh] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10 bg-background">
+        <div className="neo-card w-full max-w-sm rounded-3xl p-5 sm:p-7 space-y-7 text-center">
           <WotcherMark className="w-36" />
           <div className="space-y-3">
             <p className="text-xs uppercase tracking-[0.2em] text-primary font-semibold">Your invitation starts here</p>
@@ -335,7 +335,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             <label htmlFor="welcome-invite" className="block text-xs uppercase tracking-wider text-muted-foreground font-semibold">Invitation code</label>
             <input id="welcome-invite" type="text" required minLength={6} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} aria-describedby="welcome-invite-hint" placeholder="Enter your invitation code"
               value={invite} onChange={(e) => setInvite(e.target.value.toUpperCase())}
-              className="neo-card-inset w-full px-4 py-4 rounded-xl bg-transparent outline-none text-center text-sm font-mono tracking-widest" />
+              className="neo-card-inset w-full px-4 py-4 rounded-xl bg-transparent outline-none text-center text-base sm:text-sm font-mono tracking-widest" />
             <button type="submit" disabled={invite.trim().length < 6} className="action-button action-button-primary w-full disabled:opacity-40">Let’s go <span aria-hidden="true">→</span></button>
             <p id="welcome-invite-hint" className="text-xs text-muted-foreground">We’ll check your code with your email on the next step.</p>
           </form>
@@ -347,8 +347,8 @@ const Auth = ({ join = false }: { join?: boolean }) => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 py-10 bg-background">
-      <div className="neo-card w-full max-w-sm rounded-3xl p-7 space-y-6">
+    <div className="min-h-screen min-h-[100dvh] flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10 bg-background">
+      <div className={`neo-card w-full min-w-0 ${mode === "signup" ? "max-w-lg" : "max-w-sm"} rounded-3xl p-5 sm:p-7 space-y-6`}>
         <div className="text-center space-y-1">
           {join && <WotcherMark className="w-28 mb-4" />}
           <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight outline-none">
@@ -370,7 +370,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
               aria-invalid={inviteRejected || undefined} aria-describedby="signup-invite-status"
               value={invite}
               onChange={(e) => setInvite(e.target.value.toUpperCase())}
-              className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm font-mono tracking-wider"
+              className="neo-card-inset w-full min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-base sm:text-sm font-mono tracking-wider"
             />
             <div id="signup-invite-status" aria-live="polite" className="space-y-2">
             {inviteCheck && (
@@ -410,18 +410,18 @@ const Auth = ({ join = false }: { join?: boolean }) => {
           </>
         )}
 
-        <form onSubmit={handleEmail} className="space-y-3">
+        <form onSubmit={handleEmail} className={mode === "signup" ? "grid grid-cols-1 sm:grid-cols-2 gap-3 [&>*]:min-w-0 sm:[&>*]:col-span-2 sm:[&>input]:col-span-1" : "space-y-3"}>
           {mode === "signup" && (
             <input
               type="text" placeholder="Username" aria-label="Username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+              className="neo-card-inset w-full min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-base sm:text-sm"
             />
           )}
           <input
             type="email" required placeholder="Email" aria-label="Email" autoComplete="email" autoCapitalize="none" value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+            className="neo-card-inset w-full min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-base sm:text-sm"
           />
           <input
             type="password" required minLength={6} aria-label="Password"
@@ -429,7 +429,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+            className="neo-card-inset w-full min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-base sm:text-sm"
           />
           {mode === "signup" && (
             <>
@@ -438,7 +438,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
                 autoComplete="new-password" value={confirmPassword}
                 aria-invalid={(!!confirmPassword && !passwordsMatch) || undefined} aria-describedby="signup-password-match"
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+                className="neo-card-inset w-full min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-base sm:text-sm"
               />
               <div id="signup-password-match" aria-live="polite">
               {confirmPassword && !passwordsMatch && (
@@ -459,7 +459,7 @@ const Auth = ({ join = false }: { join?: boolean }) => {
                 max={maxDob}
                 value={dob}
                 onChange={(e) => setDob(e.target.value)}
-                className="neo-card-inset w-full px-4 py-3 rounded-xl bg-transparent outline-none text-sm"
+                className="neo-card-inset w-full min-w-0 px-4 py-3 rounded-xl bg-transparent outline-none text-base sm:text-sm"
               />
               <div id="signup-dob-status" aria-live="polite">
               {!dob && (
